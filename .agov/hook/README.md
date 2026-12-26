@@ -180,16 +180,18 @@ WorkBuddy 事件没有 `turn_id`，授权按会话级绑定（`workbuddy:<sid>` 
 
 `PreToolUse` 并非所有宿主都会对所有工具触发。接入后必须逐个对写/删工具做无害探针：在 plan 下尝试调用，确认被拒且 `audit.jsonl` 有记录；没有审计记录就说明该工具未被 hook 覆盖。
 
-2026-12 在 Trae 实测：
+2026-12 在 Trae 实测（2026-12-27 Trae CN 3.4.44 复测：4 个 run 日志 2200+ 条事件 + 本会话实时探针）：
 
 | 工具 | 触发 PreToolUse | 行为 |
 |---|---|---|
-| `Read` / `Grep` / `Glob` / `Write` / `Edit` / `Shell` | 是 | 按规则放行或拒绝；Shell 在审计中记作 `RunCommand` |
-| `DeleteFile` | **否** | plan 下也可删除文件，**删除红线与 plan 写保护存在绕过缺口** |
-| `TodoWrite` | 否 | 只改待办列表，不碰文件系统，风险低 |
-| `Agent`/`subagent` | 否（外层） | plan/build 都放行；子代理内部工具沿用同一会话模式（未覆盖宿主的内部写靠宿主沙箱/审批兜底） |
-| `DeferExecuteTool` | 未测 | plan/build 都按委托类放行；内部工具是否触发 hook 需宿主兜底 |
-| `Schedule` | 是 | 仅 `action=get/list` 在 plan 放行；`create/update/pause/resume/delete/trigger` 仅 build |
+| `Read` / `Grep` / `Glob` / `Write` / `Edit` / `Shell` | 是 | 按规则放行或拒绝；Shell 在审计中记作 `RunCommand`（payload 另有 `llm_tool_name: Shell`） |
+| `DeleteFile` | **否** | plan 下也可删除文件，**删除红线与 plan 写保护存在绕过缺口**；3.4.44 实测删除成功且无审计；`activeProfileId=auto_approval`（自动审批）时 `deleteToolApproval` 不生效（无审批弹窗）——保持自动审批靠约定禁 DeleteFile + Shell 删除红线 + git 恢复，仅愿意接受用户弹窗时才切自定义 |
+| `TodoWrite` / `ToolSearch` | **否** | 只改待办/工具发现，不碰文件系统；3.4.44 实测无 PreToolUse 日志与审计 |
+| `Agent`/`subagent` | 否（外层）/ 是（子代理内部） | 外层 `Agent` 调用不触发（实测无日志/审计）；子代理内部工具触发 PreToolUse，`session_id`/`agent_id`/`agent_type` 与父会话相同（`solo_agent`）、无 `parent_session_id`，沿用父 session 槽继承模式（无独立子槽；未覆盖宿主的内部写靠宿主沙箱/审批兜底） |
+| `DeferExecuteTool` | **否**（3.4.44 实测） | plan/build 都按委托类放行；内部工具是否触发 hook 需宿主兜底 |
+| `Schedule` | 是（早前实测，3.4.44 未复测） | 仅 `action=get/list` 在 plan 放行；`create/update/pause/resume/delete/trigger` 仅 build |
+
+Trae 事件字段（2026-12-27 Trae CN 3.4.44 实测，脱敏样例见 `evaluation/host-evidence/trae-3.4.44/`）：`UserPromptSubmit` stdin 键为 `prompt`/`session_id`/`cwd`/`hook_event_name`/`workspace_roots`/`agent_id`/`agent_type`；`PreToolUse` 另有 `tool_use_id`/`tool_name`/`llm_tool_name`/`tool_input`。两事件都无 `turn_id`、`parent_session_id`、`permission_mode`；`agent_id`/`agent_type` 恒为 `solo_agent`（含子代理内部调用，无法区分父子）。模板只订阅这两个事件，不提供宿主权限/审批与执行结果证据（`doctor` 的 approval/execution 保持未知）。宿主侧 `Agent Hooks` 日志（`%APPDATA%/Trae CN/logs/<run>/Modular/agent-hooks.log`）记录 Session/Agent/Event/Hook/Command/CWD/Timeout/ExecEnv(Sandbox)/stdin/Status/Exit Code/Duration；超时（30s）记为 `Status: TimedOut`/`Exit Code: -1`，超时后工具是否执行未知且被杀 hook 无审计。
 
 对未覆盖的写/删工具：在宿主侧禁用，或用 OS 只读权限/容器沙箱隔离；不要只依赖 hook。
 
@@ -217,6 +219,8 @@ pi 2026-12 探针清单（待实测回填）：`read`/`grep`/`find`/`ls`/`tool_s
 默认放在 git 目录（`<repo>/.git/agent-governance/`）：不进版本库，每个 worktree 各自独立。不是 git 仓库时回落到 `.agov/state/`。可用 `AGENT_GOVERNANCE_STATE` 覆盖；若 Hook 跑在沙箱里写不进 `.git`，就把它设成 `.agov/state`。
 
 **“state 目录看 `.agov/state`”的误判来源**：`protected_paths` 默认仍列 `.agov/state`（保护名单不等于实际状态目录），加上非 git 仓库回落路径、旧版示例与部分沙箱说明都写到 `.agov/state`，容易把保护项/回落示例误当成默认状态目录。真实 `_common.state_location()` 优先级是：`AGENT_GOVERNANCE_STATE` 环境变量 → git 目录 `<repo>/.git/agent-governance`（worktree 按 `.git` 文件里的 `gitdir` 解析）→ 仅非 git 仓库才回落 `<repo>/.agov/state`。`doctor.py` 的 `state` 行打印实际路径与 `source`（`environment`/`git`/`repository`），并附“状态说明”行；排障时以该输出为准，不要直接翻 `.agov/state`。
+
+状态目录不可写（2026-12-27 Trae 3.4.44/Windows 实测）：路径不可创建时 gate/mode 均 exit 2（`R-GATE-CRASH`/`R-MODE-CRASH`）；目录存在但只读时 gate 仍按规则判定并在 stderr 报 `[agent-hook] 审计不可写（13）`，mode.py 写槽失败 exit 2（槽不更新，后续按 plan）。
 
 | 路径 | 内容 |
 |---|---|

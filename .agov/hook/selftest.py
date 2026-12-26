@@ -3768,13 +3768,16 @@ def _():
     event = {"session_id": "host-session", "turn_id": "turn", "tool_use_id": "call",
              "hook_event_name": "PreToolUse", "tool_name": "Bash"}
     eq(C.codex_scope(event, "PreToolUse"), ("codex:host-session", "turn"))
-    # 四宿主多代理血缘矩阵：pi/workbuddy 已实测；其余标待探针，不推断（D-065/T-053/T-056）
+    # 四宿主多代理血缘矩阵：pi/workbuddy/trae 已实测；codex 标待探针，不推断（D-065/T-053/T-056/T-026）
     matrix = {h: st for h, st, _ in doctor.multiagent_matrix()}
     eq(set(matrix), {"pi", "codex", "workbuddy", "trae"}, "矩阵覆盖四宿主")
     eq(matrix.get("pi"), "已实测", "pi 已实测")
     eq(matrix.get("workbuddy"), "已实测", "workbuddy 已实测")
-    for host in ("codex", "trae"):
-        eq(matrix.get(host), "待探针", "%s 待探针" % host)
+    eq(matrix.get("trae"), "已实测", "trae 已实测")
+    eq(matrix.get("codex"), "待探针", "codex 待探针")
+    trae_detail = next(desc for host, _, desc in doctor.multiagent_matrix() if host == "trae")
+    if "solo_agent" not in trae_detail or "parent_session_id" not in trae_detail:
+        raise AssertionError("trae 血缘说明缺证据字段：%r" % trae_detail)
     eq(C.codex_scope({**event, "turn_id": ""}, "PreToolUse"), ("", ""))
     with patch.dict(os.environ, {"AGENT_GOVERNANCE_HOST": "1", "AGENT_GOVERNANCE_ADAPTER": "codex"}):
         first = C.event_metadata(event, "policy")

@@ -27,7 +27,9 @@ import trigger_digest as TD
 AGENTS_MAX_CHARS = 8000
 HOST_COVERAGE_NOTES = (
     (".trae/hooks.json",
-     "Trae：DeleteFile 不触发 PreToolUse（删除红线与 plan 写保护需宿主权限审批兜底）；"
+     "Trae：DeleteFile/TodoWrite/ToolSearch/DeferExecuteTool/Agent 不触发 PreToolUse（删除红线与 plan 写保护无 hook 兜底："
+     "自动审批下 deleteToolApproval 不生效，默认保持自动审批时靠约定禁 DeleteFile + Shell 红线 + git 恢复，"
+     "或切自定义启用用户删除弹窗）；"
      "当前模板只有 UserPromptSubmit/PreToolUse，缺 SubagentStart/PostToolUse；"
      "接入后按 .agov/hook/README.md「宿主工具覆盖检查」逐项探针"),
     (".codex/hooks.json",
@@ -269,7 +271,7 @@ MULTIAGENT_MATRIX = (
     ("pi", "已实测", "env AGENT_GOVERNANCE_SESSION_ID → parent_session_id → delegated 槽"),
     ("codex", "待探针", "存在 SubagentStart 事件；父会话/子代理标识字段未知"),
     ("workbuddy", "已实测", "子代理工具调用触发 PreToolUse 并沿用父 session 槽（继承父模式，无独立子槽）；事件无 parent_session_id/agent_id 字段，模板未订阅 SubagentStart"),
-    ("trae", "待探针", "模板缺 SubagentStart/PostToolUse；父子血缘字段未知"),
+    ("trae", "已实测", "子代理工具调用触发 PreToolUse 并沿用父 session 槽（继承父模式，无独立子槽）；payload 无 parent_session_id，agent_id/agent_type 恒为 solo_agent 无法区分父子；外层 Agent 不触发 PreToolUse，模板未订阅 SubagentStart/PostToolUse"),
 )
 
 

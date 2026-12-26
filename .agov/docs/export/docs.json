@@ -9597,7 +9597,7 @@
       "updated": "2026-12-27",
       "supersedes": null,
       "deleted_at": null,
-      "anchor": "skill/references/02-宿主接入.md;.agov/hook/README.md;evaluation/host-evidence/trae-3.4.44/summary.json;tools/trae-host-evidence.patch",
+      "anchor": "skill/references/02-宿主接入.md;.agov/hook/README.md;evaluation/host-evidence/trae-3.4.44/summary.json",
       "verify": "",
       "readiness": "",
       "sections": [
@@ -9810,6 +9810,11 @@
           "rev": 11,
           "ts": "2026-12-27T03:39:14",
           "op": "update"
+        },
+        {
+          "rev": 12,
+          "ts": "2026-12-27T03:42:38",
+          "op": "anchor"
         }
       ]
     },

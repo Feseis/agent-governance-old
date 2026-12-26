@@ -14,9 +14,13 @@
   --no-push        跳过提交后的自动推送（源仓库与有远端的产物仓库）
   --no-tag         跳过发布 tag（默认推送后自动打 v<YYYY-MM-DD> 并推送，触发 GitHub Actions 构建 agov.pyz 附件）
   --commit-message MSG  自定义自动提交说明（默认 chore(release): 校验并重建产物）
-  --dry-run        只检查与打印计划，不写文件、不跑校验/打包/安装
+  --close IDS      发布校验/打包/宿主更新通过后自动关闭的待办（逗号分隔 T-xxx；补丁文件名含 T-xxx 时自动收集）
+  --dry-run        只检查与打印计划，不写文件；会打印将自动关闭的待办
 
 规则层补丁：启动时自动扫描 tools/*.patch 逐个 `git apply`，已应用的自动识别并清理，应用失败即停并报文件与 git 输出。
+补丁文件名含 T-xxx（如 T-026-xxx.patch）视为“发布通过即验收”：校验/打包/宿主更新全部通过后自动关闭对应待办
+（状态→已完成、进展追加一行、刷新 dump/export/view 并跑 ai_doc check + check_consistency，已完成的跳过；
+需人工二次验收的任务不要把 T-xxx 写进补丁文件名）。`--close T-026` 用于无补丁或补丁已应用后的显式关闭。
 校验顺序：selftest.py → selftest_docs.py → tools/ci.py，全部通过后才打包与更新宿主接线。
 宿主更新后用产物模板逐个回读校验命令与 timeout；随后自动 `git add -A` 并提交本轮改动
 （命中禁止入库文件时停止提交并报错；`--no-commit` 可改回手动提交），再提交有改动的产物仓库；
@@ -341,6 +345,95 @@ def remap_patch_anchors(maps: list) -> None:
         "、".join("%s→%s" % pair for pair in moved), lines[-1] if lines else "完成"))
 
 
+TODO_ID_RE = re.compile(r"(?<![A-Za-z0-9])T-(\d{3})(?!\d)")
+
+
+def patch_todo_ids(rel: str) -> list:
+    """补丁文件名里的 T-xxx（约定：文件名含 T-xxx 表示发布通过即验收，release 自动关闭）。"""
+    return ["T-" + m.group(1) for m in TODO_ID_RE.finditer(Path(rel).name)]
+
+
+def parse_close_ids(text: str) -> list:
+    """解析 --close 逗号分隔的 T-xxx（去重、规范化大写）。"""
+    out = []
+    for part in str(text or "").split(","):
+        s = part.strip().upper()
+        if not s:
+            continue
+        if not re.fullmatch(r"T-\d{3}", s):
+            raise ReleaseError("--close 编号格式应为 T-xxx：%s" % part.strip())
+        if s not in out:
+            out.append(s)
+    return out
+
+
+def collect_close_ids(patch_maps: list, explicit: str = "") -> list:
+    """合并 --close 与已处理补丁文件名里的 T-xxx（去重，保持顺序）。"""
+    ids = parse_close_ids(explicit)
+    for rel, _targets in patch_maps or []:
+        for tid in patch_todo_ids(rel):
+            if tid not in ids:
+                ids.append(tid)
+    return ids
+
+
+def todo_status(ai: Path, tid: str):
+    """只读查询待办当前状态；不存在或读取失败返回 None。"""
+    proc = _run([PY, ai, "--read-only", "get", tid], timeout=120)
+    if proc.returncode != 0:
+        return None
+    match = re.search(r"(?m)^-\s*状态：\s*(\S+)", proc.stdout or "")
+    return match.group(1).strip() if match else None
+
+
+def close_todos(ids: list, patch_rels=None, fingerprint: str = "") -> list:
+    """发布全部通过后自动关闭待办：状态→已完成、进展追加、刷新派生并校验；幂等跳过已完成。"""
+    if not ids:
+        return []
+    ai = ROOT / ".agov" / "docs" / "ai_doc.py"
+    if not ai.is_file():
+        print("[release] 自动关闭待办：跳过（缺少 .agov/docs/ai_doc.py）")
+        return []
+    by_patch = {}
+    for rel in patch_rels or []:
+        for tid in patch_todo_ids(rel):
+            by_patch.setdefault(tid, []).append(rel)
+    closed = []
+    for tid in ids:
+        status = todo_status(ai, tid)
+        if status is None:
+            raise ReleaseError("自动关闭待办失败：未找到待办 %s" % tid)
+        if status == "已完成":
+            print("[release] 待办 %s 已是已完成，跳过" % tid)
+            continue
+        _step("关闭待办 %s" % tid, [PY, ai, "set", tid, "--status", "已完成", "--no-dump"])
+        note = "%s release.py 发布收尾自动关闭" % time.strftime("%Y-%m-%d")
+        if tid in by_patch:
+            note += "（补丁 %s 已应用）" % "、".join(by_patch[tid])
+        else:
+            note += "（--close 指定）"
+        if fingerprint:
+            note += "；产物指纹 %s" % fingerprint
+        note += "。"
+        proc = _run([PY, ai, "edit", tid, "--section", "进展", "--append",
+                     "--text", note, "--no-dump"], timeout=120)
+        if proc.returncode != 0:
+            proc = _run([PY, ai, "edit", tid, "--section", "进展", "--create",
+                         "--text", note, "--no-dump"], timeout=120)
+        if proc.returncode != 0:
+            raise ReleaseError("待办 %s 进展写入失败：%s" % (
+                tid, _tail(proc.stderr or proc.stdout, 4)))
+        closed.append(tid)
+        print("  已关闭：%s（%s）" % (tid, note))
+    if not closed:
+        return []
+    refresh_docs_derived()
+    _step("关闭后协议一致性", [PY, ROOT / "tools" / "check_consistency.py"], timeout=300)
+    _step("关闭后文档库校验", [PY, ai, "check"], timeout=300)
+    print("[release] 自动关闭待办：%s" % "、".join(closed))
+    return closed
+
+
 def apply_patches(dry_run: bool = False) -> list:
     """扫描 tools/*.patch：未应用则 git apply 后删除；已应用则清理；失败即停并报文件。
 
@@ -491,7 +584,8 @@ def print_final_block(hosts: list, product: Path, failed: bool = False,
                       dry_run: bool = False, commit_hash: str = "",
                       auto_commit: bool = True,
                       product_commit: str = "", pushes: dict = None,
-                      no_push: bool = False, tag: dict = None) -> None:
+                      no_push: bool = False, tag: dict = None,
+                      closed: list = None) -> None:
     """固定「需要你输入的指令」块：成功/失败/dry-run 都输出可直接复制的下一步命令。"""
     dirty = []
     if not failed and not dry_run and not auto_commit:
@@ -525,6 +619,8 @@ def print_final_block(hosts: list, product: Path, failed: bool = False,
         print("    git commit -m %s" % json.dumps(DEFAULT_COMMIT_MESSAGE, ensure_ascii=False))
     else:
         print("  2) 源仓库工作区干净，无需提交")
+    if closed:
+        print("     已自动关闭待办：%s" % "、".join(closed))
     if product_commit:
         print("     产物仓库已提交（%s）" % product_commit)
     if pushes:
@@ -570,6 +666,8 @@ def main() -> int:
                         help="跳过发布 tag（默认推送后自动打 v<YYYY-MM-DD> 并推送，触发 GitHub Actions 构建 agov.pyz）")
     parser.add_argument("--commit-message", default=DEFAULT_COMMIT_MESSAGE,
                         help="自动提交说明（默认：%s）" % DEFAULT_COMMIT_MESSAGE)
+    parser.add_argument("--close", default="",
+                        help="发布通过后自动关闭的待办编号（逗号分隔 T-xxx；补丁文件名含 T-xxx 时自动收集）")
     parser.add_argument("--dry-run", action="store_true", help="只检查与打印计划，不写文件")
     args = parser.parse_args()
     product = Path(args.product).expanduser().resolve()
@@ -586,7 +684,10 @@ def main() -> int:
                 " 跳过" if args.skip_product_commit else "",
                 "跳过" if args.no_push else "源仓库 + 产物仓库（有远端时）",
                 "跳过" if args.no_tag else "v<日期>（触发 GitHub Actions 构建 agov.pyz 附件）"))
-            apply_patches(dry_run=True)
+            dry_patches = apply_patches(dry_run=True)
+            dry_close = collect_close_ids(dry_patches, args.close)
+            if dry_close:
+                print("[release] 将自动关闭待办：%s" % "、".join(dry_close))
             print("[release] 将重建 whatis 标识页（build_whatis.py）")
             install_hosts(hosts, product, True)
             dry_tag = None if args.no_tag else push_release_tag(dry_run=True)
@@ -603,6 +704,8 @@ def main() -> int:
         if not args.skip_package:
             fingerprint = package(product)
         install_hosts(hosts, product, False)
+        close_ids = collect_close_ids(patch_maps, args.close)
+        closed = close_todos(close_ids, [rel for rel, _ in patch_maps], fingerprint)
         commit_hash = ""
         if not args.no_commit:
             commit_hash = auto_commit_changes(args.commit_message)
@@ -625,16 +728,17 @@ def main() -> int:
             push_note = "｜源推送 %s｜产物推送 %s" % (
                 summary_status.get(push_src.get("status"), push_src.get("status")),
                 summary_status.get(push_prod.get("status"), push_prod.get("status")))
-        print("\n[release] 完成%s%s%s%s" % (
+        print("\n[release] 完成%s%s%s%s%s" % (
             ("：产物指纹 %s" % fingerprint) if fingerprint else "",
             ("｜源提交 %s" % commit_hash) if commit_hash else "",
             ("｜产物提交 %s" % product_commit) if product_commit else "",
+            ("｜关闭待办 %s" % "、".join(closed)) if closed else "",
             push_note))
         print_final_block(hosts, product, commit_hash=commit_hash,
                           auto_commit=not args.no_commit,
                           product_commit=product_commit,
                           pushes={"source": push_src, "product": push_prod},
-                          no_push=args.no_push, tag=tag_res)
+                          no_push=args.no_push, tag=tag_res, closed=closed)
         return 1 if push_failed else 0
     except ReleaseError as exc:
         print("\n[release] 失败：%s" % exc, file=sys.stderr)

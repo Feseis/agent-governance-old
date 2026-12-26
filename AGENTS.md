@@ -20,7 +20,7 @@ agent-governance：给仓库提供「授权闸门 + 文档资产 + 短索引」�
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打印每步耗时） | 自检 + AGENTS 形态 + 打包哈希 + 临时安装验证 |
 | 打包 | `py -3 tools/package.py --to ..\agent-governance-installer --commit` | ci.py 全过后自动重建产物并提交/推送产物仓库 |
 | 单文件安装器 | `py -3 tools/build_zipapp.py` | 产出 `dist/agov.pyz`（GitHub Release 附件；推送 `v*` tag 后 Actions 自动构建） |
-| 人工发布收尾 | `py -3 tools/release.py` 或 `release.cmd` | 人工终端：应用/清理补丁→校验→重建产物→全宿主更新→提交推送→打 tag 出 `agov.pyz`（详见 `--help`） |
+| 人工发布收尾 | `py -3 tools/release.py` 或 `release.cmd` | 人工终端：应用/清理补丁→校验→重建产物→全宿主更新→自动关闭待办（补丁名含 T-xxx 或 `--close`）→提交推送→打 tag 出 `agov.pyz`（详见 `--help`） |
 | 接线/审计 | `py -3 .agov/hook/doctor.py` | 确认 hook 被宿主调用；`--stats`/`--denies`/`--feedback` 审计 |
 | 文档校验 | `py -3 .agov/docs/ai_doc.py check` | 改文档资产后必跑；单条收尾 `check --doc <编号>`；`--verify` 人工终端/CI |
 | 文档回溯 | `py -3 .agov/docs/ai_doc.py --read-only brief` | 新会话查看待办，按需加 `--path 路径` 或 `--task "关键词"` |
@@ -42,7 +42,7 @@ agent-governance：给仓库提供「授权闸门 + 文档资产 + 短索引」�
 ## 非常规约定
 
 - 联网默认允许资料访问，依赖安装/拉取仍需授权；`Agent`/`subagent` 等子代理默认放行并**继承当前会话 plan/build 模式**，子任务文本不授权；受保护路径（`.agov/hook`、`.agov/state`）仍只读。
-- 只用 Python 标准库 + SQLite；治理文件（`.agov/hook`、`.agov/state`）对 agent 只读；源仓库自举与升级同样走人工终端：改 `.agov/hook` 放补丁到 `tools/*.patch` 后运行 `tools/release.py`，`install.py --only hook|knowledge` 与全量安装同样；build 只做 `--only docs` 与文档数据。
+- 只用 Python 标准库 + SQLite；治理文件（`.agov/hook`、`.agov/state`）对 agent 只读；源仓库自举与升级同样走人工终端：改 `.agov/hook` 放补丁到 `tools/*.patch` 后运行 `tools/release.py`，`install.py --only hook|knowledge` 与全量安装同样；build 只做 `--only docs` 与文档数据。补丁文件名含 `T-xxx` 视为发布通过即验收，release 校验/打包/宿主更新通过后自动关闭对应待办并记进展；`--close T-xxx` 用于无补丁或补丁已应用后的显式关闭（需人工二次验收的任务不要把 T-xxx 写进补丁名）。
 - 发布产物单向生成：`tools/ci.py` 全过后自动 `tools/package.py --to ..\agent-governance-installer --commit` 重建并提交/推送产物仓库，不反向同步；目标项目独立，复制产物到根目录双击 `install.cmd` 安装/升级。
 - 修改规则后必须同步更新 `selftest.py` 与文档中的用例数（当前 107；文档回归 52）；任何更新都统一更新全宿主（含 pi），新增宿主直接进全宿主清单。
 - 每次改动规则层、模板或文档后在 `skill/CHANGELOG.md` 顶部补条目（改动/升级/验证）；改能力/命令/注入/收尾协议同步修订 `prompts/06-反馈.md`；改规则文案/契约后运行 `tools/build_whatis.py` 重建标识页。

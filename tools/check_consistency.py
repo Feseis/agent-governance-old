@@ -76,6 +76,9 @@ STALE_PHRASES = (
     "push 归用户", "默认不推送；用户消息末词 do 授权后可普通",
     "无需人工终端指令", "固定给「【需要你输入的指令】」代码块",
     "禁只写无需沉淀", "plan 基础每轮", "每次用户消息注入触发摘要",
+    "双击 install.cmd", "双击其中的 `install.cmd`", "安装器合并写入",
+    "重跑安装器（幂等）", "【贴给 AI 的安装/升级指令】",
+    "生成/追加 `AGENTS.md`", "默认全宿主 `trae,codex,workbuddy,pi`",
 )
 CHECK_ALL_FILES = (
     "AGENTS.md.template", "skill/assets/example-AGENTS.md", "docs/使用说明书.md",

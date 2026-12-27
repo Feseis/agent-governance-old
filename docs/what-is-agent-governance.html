@@ -585,8 +585,8 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
     </div>
     <div class="start-grid">
       <div class="panel" style="padding:8px 20px">
-        <div class="s-step"><span class="s-num">1</span><div><h3>用打包产物安装骨架</h3><p>从 Release 下载产物（或用单文件安装器 <code>agov.pyz</code>），把规则层、文档工具、知识库骨架与忽略规则写进目标仓库。不覆盖你的 <code>AGENTS.md</code> 与工作流文件。</p></div></div>
-        <div class="s-step"><span class="s-num">2</span><div><h3>宿主接线一次写齐</h3><p>Trae 在设置里启用并信任项目级 hooks；Codex 用 <code>/hooks</code> 审核并信任（升级改命令串后需重新信任）；WorkBuddy 写用户级配置；pi 写项目级扩展并确认 project trust。</p></div></div>
+        <div class="s-step"><span class="s-num">1</span><div><h3>一条命令，只多一个 .agov/</h3><p>在项目根目录执行单文件安装器 <code>agov.pyz</code>：只写 <code>.agov/</code>（规则层、文档工具、知识库骨架、唯一首读入口、宿主模板、校验脚本），根目录其他文件一律不动。</p></div></div>
+        <div class="s-step"><span class="s-num">2</span><div><h3>对 AI 说：看一眼 .agov</h3><p>AI 读 <code>.agov/README.md</code> 按固定步骤完成：创建/对齐 <code>AGENTS.md</code>、按 <code>.agov/host/</code> 模板接线全宿主（Trae 设置启用并信任、Codex <code>/hooks</code>、WorkBuddy 用户级配置、pi 项目级扩展与 project trust）、跑 <code>finalize.py</code> 并验收。</p></div></div>
         <div class="s-step"><span class="s-num">3</span><div><h3>跑校验并做覆盖探针</h3><p>运行 <code>doctor.py</code> 看 hook 调用记录；再发一条不带 <code>do</code> 的改动请求，确认 AI 被拦在 plan 只读模式。</p></div></div>
       </div>
       <div class="ctx-card">

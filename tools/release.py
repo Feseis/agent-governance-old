@@ -26,7 +26,7 @@
 （命中禁止入库文件时停止提交并报错；`--no-commit` 可改回手动提交），再提交有改动的产物仓库；
 提交后按「commit 后直接 push」口径推送：源仓库与有远端的产物仓库有上游直接 push，无上游但有 origin 时
 `git push -u origin HEAD`，无远端则跳过；推送失败不 force、不改远端，照常报告并在结束码返回 1（`--no-push` 跳过）。
-结束（成功/失败/dry-run）固定输出「【需要你输入的指令】」块；目标仓库安装由用户手工把产物目录复制到目标仓库根目录后双击 install.cmd 完成。
+结束（成功/失败/dry-run）固定输出「【需要你输入的指令】」块；目标仓库安装由用户在目标项目根目录执行 agov.pyz 单文件安装器完成（只写 .agov/，其余由项目 AI 按 .agov/README.md 完成）。
 """
 from __future__ import annotations
 
@@ -135,25 +135,34 @@ def host_paths(host: str) -> list:
     return [home / ".workbuddy" / "settings.json"]
 
 
+def _host_templates(product: Path) -> Path:
+    """宿主接线模板目录：优先产物 assets/.agov/host，回落源仓库 skill/assets/hooks。"""
+    product_host = product / "assets" / ".agov" / "host"
+    if product_host.is_dir():
+        return product_host
+    return ROOT / "skill" / "assets" / "hooks"
+
+
 def verify_hosts(hosts: list, product: Path) -> None:
     """回读宿主配置：JSON 宿主核对模板命令与 timeout；pi 核对扩展文件与模板一致。"""
     problems, checked = [], []
+    templates = _host_templates(product)
     for host in hosts:
         if host == PI_HOST:
-            tpl_path = product / "assets" / "hooks" / "pi.ts"
+            tpl_path = templates / "pi.ts"
             for path in host_paths(host):
                 if not tpl_path.is_file():
-                    problems.append("pi：产物缺少模板 %s" % tpl_path)
+                    problems.append("pi：缺少模板 %s" % tpl_path)
                 elif not path.is_file():
                     problems.append("pi：扩展不存在 %s" % path)
                 elif path.read_bytes() != tpl_path.read_bytes():
-                    problems.append("pi：%s 未写入最新模板（重跑 install.py --host pi）" % path)
+                    problems.append("pi：%s 未写入最新模板（重跑 wire_hosts.py --host pi）" % path)
                 else:
                     checked.append("pi：%s" % path)
             continue
-        tpl_path = product / "assets" / "hooks" / ("%s.json" % host)
+        tpl_path = templates / ("%s.json" % host)
         if not tpl_path.is_file():
-            problems.append("%s：产物缺少模板 %s" % (host, tpl_path))
+            problems.append("%s：缺少模板 %s" % (host, tpl_path))
             continue
         try:
             tpl = json.loads(tpl_path.read_text(encoding="utf-8"))
@@ -210,14 +219,15 @@ def install_hosts(hosts: list, product: Path, dry_run: bool) -> None:
             for path in host_paths(host):
                 print("  %s：%s" % (host, path))
         return
-    installer = product / "scripts" / "install.py"
-    if not installer.is_file():
-        raise ReleaseError("产物中缺少 scripts/install.py：%s（先重建产物或去掉 --skip-package）" % product)
+    wire = ROOT / "skill" / "scripts" / "wire_hosts.py"
+    if not wire.is_file():
+        raise ReleaseError("缺少维护者接线脚本：%s" % wire)
+    templates = _host_templates(product)
     print("[release] 更新宿主接线（%s）" % ", ".join(hosts))
     # 发布收尾要覆盖 WorkBuddy 全部已存在配置目录：清除单目录隔离变量（CI 才用 WORKBUDDY_CONFIG_DIR 隔离）。
-    install_env = {k: v for k, v in _env().items() if k != "WORKBUDDY_CONFIG_DIR"}
-    proc = _run([PY, installer, "--target", ROOT, "--host", ",".join(hosts),
-                 "--skill-dir", product], timeout=900, env=install_env)
+    wire_env = {k: v for k, v in _env().items() if k != "WORKBUDDY_CONFIG_DIR"}
+    proc = _run([PY, wire, "--target", ROOT, "--host", ",".join(hosts),
+                 "--templates", templates], timeout=900, env=wire_env)
     if proc.returncode != 0:
         if proc.stdout:
             print(_tail(proc.stdout, 12))
@@ -225,7 +235,7 @@ def install_hosts(hosts: list, product: Path, dry_run: bool) -> None:
             print(_tail(proc.stderr, 8), file=sys.stderr)
         raise ReleaseError("宿主接线更新失败（退出码 %d）" % proc.returncode)
     for line in (proc.stdout or "").splitlines():
-        if any(host in line for host in hosts) or "hook 配置" in line:
+        if any(host in line for host in hosts):
             print("  " + line.strip())
     verify_hosts(hosts, product)
 
@@ -644,8 +654,9 @@ def print_final_block(hosts: list, product: Path, failed: bool = False,
         else:
             print("     发布 tag 失败（%s）；修复后手动 git push origin %s" % (
                 tag.get("detail") or "未知错误", tag.get("tag") or "<tag>"))
-    print("  3) 目标仓库安装：把产物目录 %s 复制到任意目标项目根目录，双击其中的 install.cmd 安装/升级" % product)
-    print("     （agent-governance 与 fall 等目标项目彼此独立，release 不自动同步任何目标仓库）")
+    print("  3) 目标仓库安装/升级：在目标项目根目录执行")
+    print("     irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz; if ($?) { del agov.pyz }")
+    print("     （只新增 .agov/；然后对项目 AI 说「看一眼 .agov」；agent-governance 与 fall 等目标项目彼此独立）")
 
 
 def main() -> int:

@@ -24,13 +24,11 @@
   assets/.agov/knowledge/    （来自 .agov/knowledge）
   assets/.agov/workflows/README.md （工作流目录说明；项目自有配方不入包、升级不覆盖）
   assets/.agov/CHANGELOG.md  （来自 skill/CHANGELOG.md，随 install 进目标仓库）
-  assets/hooks/trae.json
-  assets/hooks/codex.json
-  assets/hooks/workbuddy.json
-  assets/hooks/pi.ts
+  assets/.agov/README.md     （唯一首读入口，来自 skill/assets/agov-README.md）
+  assets/.agov/.gitignore    （只作用于 .agov/ 的忽略规则，来自 skill/assets/agov-gitignore）
+  assets/.agov/host/{trae.json,codex.json,workbuddy.json,pi.ts} （宿主接线模板，来自 skill/assets/hooks）
   assets/AGENTS.md.template
   assets/UPSTREAM.md.template
-  assets/gitignore.append
   assets/SNAPSHOT.txt
 """
 from __future__ import annotations
@@ -67,15 +65,17 @@ DIRS = [
      or "_template" in p.relative_to(ROOT / ".agov" / "knowledge").parts),
     (".agov/workflows", "assets/.agov/workflows",
      lambda p: p.name == "README.md"),          # 只带目录说明；项目自有配方不入包、升级不覆盖
+    ("skill/assets/hooks", "assets/.agov/host", None),  # 宿主接线模板随 .agov/ 分发
 ]
 
 FILES = [
     ("skill/SKILL.md", "SKILL.md"),
     ("skill/CHANGELOG.md", "CHANGELOG.md"),
     ("skill/CHANGELOG.md", "assets/.agov/CHANGELOG.md"),
+    ("skill/assets/agov-README.md", "assets/.agov/README.md"),
+    ("skill/assets/agov-gitignore", "assets/.agov/.gitignore"),
     ("skill/assets/installer-README.md", "README.md"),
     ("skill/assets/installer-AGENTS.md", "AGENTS.md"),
-    ("skill/assets/install.cmd", "install.cmd"),
     ("skill/assets/INSTALL.md", "INSTALL.md"),
     ("skill/assets/UPGRADE.md", "UPGRADE.md"),
     ("skill/assets/AGENTS-MIGRATION.md", "AGENTS-MIGRATION.md"),
@@ -85,15 +85,9 @@ FILES = [
     ("skill/assets/example-AGENTS.md", "assets/example-AGENTS.md"),
     ("skill/assets/UPSTREAM.md.template", "assets/UPSTREAM.md.template"),
     ("AGENTS.md.template", "assets/AGENTS.md.template"),
-    (".trae/hooks.json", "assets/hooks/trae.json"),
-    (".codex/hooks.json", "assets/hooks/codex.json"),
-    ("skill/assets/hooks/workbuddy.json", "assets/hooks/workbuddy.json"),
-    ("skill/assets/hooks/pi.ts", "assets/hooks/pi.ts"),
+    (".trae/hooks.json", "assets/.agov/host/trae.json"),
+    (".codex/hooks.json", "assets/.agov/host/codex.json"),
 ]
-
-GITIGNORE = (".agov/state/\n.agov/.install-journal.json\n.agov/.install-lock.db*\n"
-             ".agov/docs/docs.db\n.agov/docs/docs.db-*\n"
-             ".agov/docs/backup/\n.agov/view/\n__pycache__/\nAGENTS.md.bak-*\n")
 
 
 def sha12(path: Path) -> str:
@@ -138,8 +132,6 @@ def collect(target: Path) -> list:
 
 def write_snapshot(target: Path, pairs: list) -> None:
     entries = [(sha12(target / rel), str(rel).replace("\\", "/")) for _, rel in pairs]
-    gi = target / "assets" / "gitignore.append"
-    entries.append((sha12(gi), "assets/gitignore.append"))
     entries.sort(key=lambda x: x[1])
     lines = [
         "agent-governance skill snapshot",
@@ -189,7 +181,7 @@ def main() -> int:
     print("源：%s" % ROOT)
     print("时间：%s" % datetime.now().isoformat(timespec="seconds"))
     print("产物：%s" % target)
-    print("文件：%d 个" % (len(pairs) + 2))   # +gitignore +SNAPSHOT
+    print("文件：%d 个" % (len(pairs) + 1))   # +SNAPSHOT
     for _, rel in pairs:
         print("  + %s" % str(rel).replace("\\", "/"))
 
@@ -241,8 +233,6 @@ def main() -> int:
         else:
             shutil.copy2(src, out)
 
-    (target / "assets").mkdir(parents=True, exist_ok=True)
-    (target / "assets" / "gitignore.append").write_text(GITIGNORE, encoding="utf-8")
     write_snapshot(target, pairs)
 
     if args.commit:

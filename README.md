@@ -37,36 +37,35 @@ Hook 只约束宿主实际交给它的操作。权限隔离依靠宿主审批和
 
 ```powershell
 # Windows（PowerShell）
-irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz
+irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz; if ($?) { del agov.pyz }
 ```
 
 ```bash
 # macOS / Linux
-curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz
+curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz && rm -f agov.pyz
 ```
 
-1. （备用）把 `agent-governance-installer/` 整个目录复制到目标仓库根目录，双击其中的 `install.cmd`（自动写入 `.agov/` 并迁移旧 `agent/` 目录，也可用包内 `scripts/install.py --target <仓库>` 手动安装）。包根 `README.md` 是包导航，`AGENTS.md` 是 AI 薄索引，完整协议在包内 `references/`。
-2. 确认 hook 已写入宿主配置（模板见 `.agov/hook/README.md` 与安装清单），把 `gate.py` / `mode.py` 配进宿主的 hook 事件（Trae 用项目级 `.trae/hooks.json`，Codex 用 `.codex/hooks.json`，WorkBuddy 用**用户级** `settings.json` 合并写入 `hooks` 键并保留其它设置——桌面端 `~/.workbuddy-ai/settings.json`，`$WORKBUDDY_CONFIG_DIR` 优先，CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；pi 用项目级扩展 `.pi/extensions/agent-governance.ts`，模板 `assets/hooks/pi.ts`，需 project trust；本仓库已带 Trae/Codex 两份、WorkBuddy 与 pi 模板见产物 `assets/hooks/`；安装器 `--host` 默认**全宿主** `trae,codex,workbuddy,pi` 一次写齐全部宿主，也可单独写 `--host trae` 等或 `--host none`）。**只接工具事件不够**：没有用户消息事件时，上一轮的 build 会一直沿用，直到状态被覆盖。
-3. 新装由安装器按模板生成 `AGENTS.md`（首行带 `<!-- agov:managed -->` 托管标记，占位符由项目 AI 填写）；已有 `AGENTS.md` 的项目由下游 AI 按 `.agov/AGENTS-MIGRATION.md` 对齐到模板结构（不整篇覆盖）。
-4. 安装/升级结束后把安装器输出的「【贴给 AI 的安装/升级指令】」贴给项目 AI：新装读 `.agov/INSTALL.md`，升级读 `.agov/UPGRADE.md` 与 `.agov/UPGRADE-TODO.md`，逐项完成待办并跑验收命令后回报。
+1. 安装器**只写 `.agov/`**（框架、`README.md` 唯一首读入口、`.gitignore`、`.agov/host/` 全宿主接线模板、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json`、校验与收尾脚本），项目根目录其他文件一律不动。终端只提示：`agov 已就绪 → .agov/README.md` 与 `对 AI 说：看一眼 .agov`。
+2. 对项目 AI 说「看一眼 `.agov`」：AI 读 `.agov/README.md`，按固定步骤在仓库根创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线（Trae `.trae/hooks.json`、Codex `.codex/hooks.json`、pi 项目级扩展 `.pi/extensions/agent-governance.ts` 需 project trust；WorkBuddy 用用户级 `settings.json` 合并 `hooks` 键，桌面端 `~/.workbuddy-ai/settings.json`、`$WORKBUDDY_CONFIG_DIR` 优先，CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；写仓库外配置前先征得用户同意并备份）、运行 `py -3 .agov/scripts/finalize.py` 并跑验收。
+3. 验收全过后按 `finalize.py` 打印的 git 命令提交。**只接工具事件不够**：没有用户消息事件时，上一轮的 build 会一直沿用，直到状态被覆盖。
 
-四个宿主（全宿主统一更新）都要同时接工具调用前与用户消息事件：Trae 在 设置 → Hooks 里启用并信任目录；Codex 在 `/hooks` 里浏览并信任这些命令，命令串（哈希）一改信任即失效、hook 会被跳过，升级后要重新信任（`codex --dangerously-bypass-hook-trust` 仅 CI 临时环境考虑，谨慎使用）；WorkBuddy 确认 hooks 已加载（CLI 可用 `/hooks` 审核；配置改动后重启或开新会话确认，`doctor.py` 看 host 调用记录）；pi 需 project trust 才会加载 `.pi/extensions/agent-governance.ts`（未信任则不加载、无审计）。版本前提：只支持带 hooks 的 Codex 版本，更老的版本装了也不会执行，此时只有 `AGENTS.md` 约定、不构成强制。WorkBuddy 与 pi 事件无 `turn_id`，授权槽为会话级（WorkBuddy `workbuddy:<session_id>`，语义同 Trae，不绑轮次；pi 用其 `session_id` 原样入槽），`is_internal_continuation: true` 的内部续跑消息（WorkBuddy）与扩展注入消息（pi）不改写槽、不输出上下文；WorkBuddy Windows 下命令由内置 PortableGit 的 `bash.exe` 执行，模板为 POSIX bash；pi 没有外部命令 hook，扩展是薄传输层（`input` → `mode.py set --stdin-json`、`context` → 临时注入当轮判定说明、`tool_call` → `gate.py`），脚本/解释器缺失、超时（30 秒）与异常一律 fail-closed 阻断；用户级配置为 `$WORKBUDDY_CONFIG_DIR/settings.json`，未设置时取桌面端 `~/.workbuddy-ai/settings.json`（CLI 回落 `~/.workbuddy` 或 `~/.codebuddy`）。
+宿主信任仍由用户在宿主界面完成：Trae 在 设置 → Hooks 里启用并信任目录；Codex 在 `/hooks` 里浏览并信任这些命令（命令串一改信任即失效，升级后要重新信任；`codex --dangerously-bypass-hook-trust` 仅 CI 临时环境考虑，谨慎使用）；WorkBuddy 确认 hooks 已加载（CLI 可用 `/hooks` 审核；配置改动后重启或开新会话确认，`doctor.py` 看 host 调用记录）；pi 需 project trust 才会加载 `.pi/extensions/agent-governance.ts`。版本前提：只支持带 hooks 的 Codex 版本，更老的版本装了也不会执行，此时只有 `AGENTS.md` 约定、不构成强制。WorkBuddy 与 pi 事件无 `turn_id`，授权槽为会话级；WorkBuddy Windows 下命令由内置 PortableGit 的 `bash.exe` 执行，pi 没有外部命令 hook，扩展是薄传输层，脚本/解释器缺失、超时与异常一律 fail-closed 阻断。
 
 环境要求：Python 3.9+（只用标准库）。Windows 上若 `python` 不可用，把命令里的 `python` 换成 `py -3`。
 
-### 从 Release 安装
+### 从 Release 安装（备用）
 
 1. 在 GitHub Release 页面下载 `agent-governance-installer-vX.Y.Z.zip` 并解压，得到 `agent-governance-installer/` 目录；
-2. 把 `agent-governance-installer/` 整个复制到目标仓库根目录，双击其中的 `install.cmd`（自动安装并迁移旧 `agent/`）；
-3. 也可手动执行：`py -3 agent-governance-installer/scripts/install.py --target <目标仓库>`；
-4. 按安装输出完成宿主 Hook 信任与 `AGENTS.md` 占位符填写。
+2. 在目标仓库根目录执行 `py -3 "<agent-governance-installer>\scripts\install.py" --target .`（同样只写 `.agov/`；先加 `--dry-run` 可预演）；
+3. 对项目 AI 说「看一眼 `.agov`」，按 `.agov/README.md` 完成 `AGENTS.md`、宿主接线与验收。
 
-`.gitignore` 追加：
+`.agov/.gitignore`（随安装生成，只作用于 `.agov/`，不改项目根 `.gitignore`）：
 
 ```gitignore
-.agov/state/
-.agov/docs/docs.db
-.agov/docs/backup/
+state/
+docs/docs.db
+docs/backup/
+view/
 __pycache__/
 ```
 

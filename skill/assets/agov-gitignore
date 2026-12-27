@@ -1,0 +1,9 @@
+# 由 agov 安装器维护；位于 .agov/ 内，只作用于 .agov/ 目录
+state/
+.install-journal.json
+.install-lock.db*
+docs/docs.db
+docs/docs.db-*
+docs/backup/
+view/
+__pycache__/

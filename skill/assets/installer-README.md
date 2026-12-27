@@ -1,86 +1,67 @@
 # agent-governance-installer
 
-> 这是 **agent-governance** 的可安装分发包（不是业务项目仓库）。把整个目录复制到目标仓库根目录，双击 `install.cmd` 即可安装或升级 `.agov/` 治理层。
+> 这是 **agent-governance** 的可安装分发包（不是业务项目仓库）。推荐直接用单文件安装器 `agov.pyz`：在目标仓库根目录执行一条命令，仓库里只会多出 `.agov/`。
 
-## 包定位
+## 推荐安装/升级（一条命令）
 
-- 上游源仓库：`agent-governance`（唯一真源；本包由 `tools/package.py` 单向生成，**不要手改本目录任何文件**）。
-- 下游目标：任意需要接入 agent 治理的项目仓库（`fall` 等只是独立目标之一，与本包互不自动同步）。
-- 本目录自身不是业务代码仓库；安装后目标仓库只多出 `.agov/`、宿主接线与必要模板。
+在目标仓库根目录执行，安装/升级自动判断（已有 `.agov/` 时自动刷新框架、保留 knowledge/工作流/已有 `AGENTS.md` 与宿主配置）：
+
+```powershell
+irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz; if ($?) { del agov.pyz }
+```
+
+```bash
+curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz && rm -f agov.pyz
+```
+
+终端只提示两行：`agov 已就绪 → .agov/README.md` 与 `对 AI 说：看一眼 .agov`。随后把这句话交给目标项目的 AI：AI 读 `.agov/README.md`，按固定步骤创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成宿主接线、运行 `.agov/scripts/finalize.py` 并验收。
+
+**分工**：安装器只写 `.agov/`（框架、模板、三份手册、`UPSTREAM.md`、`INSTALLATION.json`、校验脚本）；根 `AGENTS.md`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts`、WorkBuddy 用户级 `settings.json` 均由下游 AI 按 `.agov/README.md` 完成（WorkBuddy 仓库外配置先征得用户同意并备份）。
+
+## 给 AI 的入口与手册
+
+| 情况 | 读哪份 |
+|---|---|
+| 任何情况先读 | `.agov/README.md`（唯一首读：状态判定 + 固定步骤 + 验收表） |
+| 目标仓库还没有 `.agov/`（首次安装细则） | `.agov/INSTALL.md` |
+| 已有 `.agov/`（升级细则） | `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md` |
+| `AGENTS.md` 是自定义/未托管 | `.agov/AGENTS-MIGRATION.md` |
+
+## 备用：本目录方式
+
+1. 把整个 `agent-governance-installer/` 目录放到任意位置（无需放进目标仓库）。
+2. 在目标仓库根执行：`py -3 "<agent-governance-installer>\scripts\install.py" --target .`（同样只写 `.agov/`）。
+3. 细控：先 `--dry-run` 看计划；`--rollback` 恢复未完成安装；`--only hook|docs` 仅维护使用。
 
 ## 目录地图
 
 | 路径 | 作用 | 是否进入目标仓库 |
 |---|---|---|
-| `install.cmd` | 双击安装入口（自动把包所在目录的上一级当目标仓库） | 否 |
 | `README.md` / `AGENTS.md` | 本导航（人读 / AI 薄索引） | 否 |
-| `INSTALL.md` / `UPGRADE.md` / `AGENTS-MIGRATION.md` | 给目标项目 AI 的三份手册（新装 / 升级 / AGENTS.md 托管与迁移），安装时复制到 `.agov/` | 是 → `.agov/` |
+| `INSTALL.md` / `UPGRADE.md` / `AGENTS-MIGRATION.md` | 给目标项目 AI 的细则手册，安装时复制到 `.agov/` | 是 → `.agov/` |
 | `SKILL.md` | 治理模型说明与使用入口 | 否 |
 | `使用说明书.md` | 完整使用说明、细控命令与排障 | 否 |
-| `feedback-prompt.md` | 下游反馈提示词（按 M-001 做只读回溯，向上游回传 A–G 反馈） | 否 |
-| `references/` | 共享协议细则（安装、宿主接入、文档资产、排障验收等） | 否（目标仓库通过 `.agov/UPSTREAM.md` 引用） |
-| `scripts/` | 安装、校验与知识库检查脚本 | 否 |
-| `assets/.agov/` | 要装进目标仓库的 `.agov/` 内容（hook、docs 工具、knowledge 骨架） | 是 → `.agov/` |
-| `assets/hooks/` | Trae / Codex / WorkBuddy / pi 宿主接线模板（pi 为项目级扩展 `.pi/extensions/agent-governance.ts`） | 写入宿主配置 |
-| `assets/AGENTS.md.template`、`assets/UPSTREAM.md.template`、`assets/example-AGENTS.md`、`assets/gitignore.append` | 目标仓库的 `AGENTS.md` / `.agov/UPSTREAM.md` 模板与 `.gitignore` 追加项；安装时把 `AGENTS.md.template` 同时写入 `.agov/AGENTS.md.template` 作为只读工作流参考 | 按需生成/追加 |
+| `feedback-prompt.md` | 下游反馈提示词 | 否 |
+| `references/` | 共享协议细则（目标仓库通过 `.agov/UPSTREAM.md` 引用） | 否 |
+| `scripts/` | 安装、校验、收尾与知识库检查脚本 | 否（校验脚本随 install 复制到 `.agov/scripts/`） |
+| `assets/.agov/` | 要装进目标仓库的 `.agov/` 内容（hook、docs 工具、knowledge 骨架、README 入口、`.gitignore`、`host/` 宿主模板） | 是 → `.agov/` |
+| `assets/AGENTS.md.template`、`assets/UPSTREAM.md.template`、`assets/example-AGENTS.md` | 目标仓库模板 | 复制到 `.agov/` |
 | `assets/SNAPSHOT.txt` | 包内文件哈希清单（核对版本用） | 否 |
 | `CHANGELOG.md` | 版本、改动与升级动作 | 是 → `.agov/CHANGELOG.md` |
 | `what-is-agent-governance.html` | 对外标识页 | 否 |
 
-## 安装 / 升级
-
-**推荐：一条命令（`agov.pyz` 单文件安装器，GitHub Releases 附件）** —— 在目标仓库根目录执行，安装/升级自动判断：
-
-```powershell
-irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz
-```
-
-```bash
-curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz
-```
-
-升级就是重跑同一条命令（目标已有 `.agov` 时自动刷新 hook+docs，保留 knowledge/AGENTS.md/.gitignore）；安装器末尾输出「【贴给 AI 的安装/升级指令】」，复制给目标项目的 AI：新装读 `.agov/INSTALL.md`，升级读 `.agov/UPGRADE.md` 与 `.agov/UPGRADE-TODO.md`，逐项完成并跑验收命令。
-
-**默认分工**：用户只负责把静态产物（`agov.pyz` 或本目录）放到目标仓库；安装器做受控写入（`.agov/` 框架、宿主 hooks 配置、模板、三份手册、升级待办清单）；剩余步骤由目标项目的 AI 读手册完成并逐项验收。
-
-**给 AI 的三份手册**（安装时复制到目标 `.agov/`）：
-
-| 情况 | 读哪份 |
-|---|---|
-| 目标仓库还没有 `.agov/`（首次安装） | `.agov/INSTALL.md` |
-| 已有 `.agov/`（升级到新版本） | `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md` |
-| `AGENTS.md` 是自定义/未托管 | `.agov/AGENTS-MIGRATION.md` |
-
-**备用：本目录方式**
-
-1. 把整个 `agent-governance-installer/` 目录复制到目标仓库根目录（与 `AGENTS.md`、`.git/` 同级）。
-2. 双击包内 `install.cmd`：自动复制 `.agov/`、刷新 `.agov/UPSTREAM.md`（含「给下游 AI：AGENTS.md 工作流对齐」待办与「本次更新」）与只读工作流参考 `.agov/AGENTS.md.template`、统一更新全宿主接线（Trae/Codex 仓库内 hooks、WorkBuddy 用户级 `settings.json`、pi 项目级 `.pi/extensions/agent-governance.ts`）、按需生成/追加 `AGENTS.md` 与 `.gitignore`，并跑规则自检。
-3. 按输出提示重启宿主（或开新会话）使接线生效，并按安装器给出的 git 交接命令提交目标仓库改动。已有 `AGENTS.md` 的项目不改原文：**由下游 AI 读 `.agov/INSTALL.md`（新装）或 `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md`（升级），按 `.agov/AGENTS-MIGRATION.md` 把 AGENTS.md 对齐到模板结构**（保留项目自有内容）。
-
-需要细控时可在包目录或目标仓库用命令行（先 `--dry-run` 看将改什么）：
-
-```powershell
-py -3 "<agent-governance-installer>\scripts\install.py" --target <目标仓库> --dry-run
-py -3 "<agent-governance-installer>\scripts\install.py" --target <目标仓库>
-```
-
-升级：用新版 `agent-governance-installer/` 覆盖目标仓库里的旧包目录后，再双击 `install.cmd`。旧版 `agent/` 布局会自动迁移为 `.agov/`（保留自定义 knowledge、改写目标 `AGENTS.md` 旧路径、迁移旧状态目录、删除旧目录）。
-
-回滚 / 卸载：目标仓库用 git 回退安装提交即可；宿主配置写入前会保留 `.bak-*` 备份；包目录本身可直接删除。
-
 ## 上下游边界与文件归属
 
-- **上游**：`agent-governance` 源仓库。所有规则、脚本、模板、协议与文档在源仓库修改，`tools/ci.py` 通过后由 `tools/package.py` 单向重建本包；改本包内文件不会回流，重打包即被覆盖。
-- **下游**：目标项目仓库（如 `fall`）。安装器只写包所在目录的上一级（目标仓库内 `.agov/`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts`、`AGENTS.md`、`.gitignore`）与 WorkBuddy 用户级 `settings.json`，不写上游源仓库，也不会自动复制或同步到其它目标项目。
+- **上游**：`agent-governance` 源仓库。所有规则、脚本、模板、协议与文档在源仓库修改，`tools/ci.py` 通过后由 `tools/package.py` 单向重建本包。
+- **下游**：目标项目仓库（如 `fall`）。安装器只写目标仓库的 `.agov/`，不写仓库其他位置，不写上游源仓库，也不会自动同步到其它目标项目。
 - 完整共享协议看 `references/`（不随安装进目标仓库）；目标仓库的接入清单与文件归属见其 `.agov/UPSTREAM.md`。
 
 ## 校验
 
-在包目录或目标仓库执行（`<包>` 为本目录）：
-
 ```powershell
-py -3 "<包>\scripts\verify.py" --target <目标仓库>
+py -3 "<包>\scripts\verify.py" --target <目标仓库>                 # 完整验收（AI 接线后）
+py -3 "<包>\scripts\verify.py" --target <目标仓库> --phase installer  # 安装阶段：只查 .agov/
 py -3 "<包>\scripts\check_all.py" --target <目标仓库>
 ```
 
-安装后也可在目标仓库跑 `py -3 .agov/hook/selftest.py` 与 `py -3 .agov/docs/selftest_docs.py`；校验脚本（`verify.py`、`check_knowledge.py`、`check_all.py` 及依赖）会随 install 复制到目标仓库 `.agov/scripts/`，安装包目录缺失时也能运行统一校验。
+安装后也可在目标仓库跑 `py -3 .agov/hook/selftest.py` 与 `py -3 .agov/docs/selftest_docs.py`。

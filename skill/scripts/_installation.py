@@ -5,12 +5,23 @@ import base64
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import tempfile
 from pathlib import Path
 
 
 INVENTORY = Path(".agov/INSTALLATION.json")
+AGENTS_MANAGED_MARK = "<!-- agov:managed -->"
+AGENTS_STALE_PHRASES = ("无需人工终端指令", "固定给「【需要你输入的指令】」代码块")
+AGENTS_WORKFLOW_MARKERS = (
+    (AGENTS_MANAGED_MARK, "未托管：首行缺少 %s 标记" % AGENTS_MANAGED_MARK),
+    ("AI-first", "缺 AI-first 定位"),
+    ("F-xxx", "缺偏好 F-xxx 入口"),
+    ("workflows", "缺工作流 workflows 入口"),
+    ("--read-only brief", "缺只读 brief 检索入口"),
+    ("验证档", "补齐验证档（D/T0–T3）与停止条件"),
+)
 JOURNAL = Path(".agov/.install-journal.json")
 COMPONENTS = ("hook", "docs", "knowledge")
 HOST_FILES = {
@@ -315,3 +326,87 @@ def inspect(root, assets=None):
             entry.get("trust", "未知") if actual == entry.get("configuration") else "未知")}
     return {"record": record, "changed": changed, "hosts": hosts, "actuals": actuals,
             "interrupted": bool(journal)}
+
+
+def split_sections(md):
+    parts, cur = [], []
+    for line in md.splitlines(keepends=True):
+        if line.startswith("## "):
+            parts.append("".join(cur))
+            cur = [line]
+        else:
+            cur.append(line)
+    parts.append("".join(cur))
+    return [p for p in parts if p.strip()]
+
+
+def template_section_names(tpl):
+    names = []
+    for block in split_sections(tpl):
+        head = block.splitlines()[0] if block.strip() else ""
+        if head.startswith("## "):
+            names.append(head[3:].strip())
+    return names
+
+
+def agent_section_names(text):
+    return {m.group(1).strip() for m in
+            (re.match(r"^##\s+(.+)$", ln) for ln in text.splitlines()) if m}
+
+
+def agents_state(target):
+    """根 AGENTS.md 状态：missing / unmanaged / placeholder / managed。"""
+    path = Path(target) / "AGENTS.md"
+    if not path.is_file():
+        return "missing"
+    text = path.read_text(encoding="utf-8", errors="replace")
+    first = text.lstrip().splitlines()[0].strip() if text.strip() else ""
+    if first != AGENTS_MANAGED_MARK:
+        return "unmanaged"
+    if re.search(r"\{\{[^}]+\}\}", text):
+        return "placeholder"
+    return "managed"
+
+
+def agents_align_todos(target, template_path):
+    """目标根 AGENTS.md 与最新工作流参考的差异清单（给下游 AI 的对齐待办）。"""
+    target = Path(target)
+    agents = target / "AGENTS.md"
+    tpl_path = Path(template_path)
+    if not agents.is_file():
+        return ["缺少 AGENTS.md：按 `.agov/AGENTS.md.template` 创建并填入项目内容"] \
+            if tpl_path.is_file() else ["缺少 AGENTS.md"]
+    text = agents.read_text(encoding="utf-8", errors="replace")
+    todos = []
+    first = text.lstrip().splitlines()[0].strip() if text.strip() else ""
+    if first != AGENTS_MANAGED_MARK:
+        todos.append("未托管：首行缺少 %s 标记" % AGENTS_MANAGED_MARK)
+    stale = [p for p in AGENTS_STALE_PHRASES if p in text]
+    if stale:
+        todos.append("收尾协议过旧：仍含旧口径「%s」" % "」「".join(stale))
+    for marker, label in AGENTS_WORKFLOW_MARKERS:
+        if marker == AGENTS_MANAGED_MARK:
+            continue
+        if marker not in text:
+            todos.append(label)
+    if tpl_path.is_file():
+        tpl = tpl_path.read_text(encoding="utf-8")
+        have = agent_section_names(text)
+        missing = [n for n in template_section_names(tpl) if n not in have]
+        if missing:
+            todos.append("缺少章节：%s" % "、".join(missing))
+    return todos
+
+
+def agents_align_text(target, template_path):
+    """渲染给下游 AI 的 AGENTS.md 对齐待办（写入 .agov/UPSTREAM.md）。"""
+    todos = agents_align_todos(target, template_path)
+    if not todos:
+        return ("已对齐，无需处理（若手工改过 AGENTS.md，以 `.agov/AGENTS.md.template` 为准复查）。")
+    lines = ["检测到本仓库 `AGENTS.md` 未按最新模板托管/对齐，**下游 AI 必做**（不要交给用户手工合并）："]
+    lines.extend("- %s" % t for t in todos)
+    lines.append("- 做法：阅读 `.agov/AGENTS-MIGRATION.md` 与 `.agov/AGENTS.md.template`（上游最新 AGENTS.md 参考），"
+                 "把本仓库 `AGENTS.md` 对齐到模板结构（首行加 `%s` 托管标记，保留项目卡、命令、模块、"
+                 "非常规约定等自有内容，不整篇照抄模板占位符）；完成后运行 `py -3 .agov/scripts/finalize.py` 并在交付说明回报。"
+                 % AGENTS_MANAGED_MARK)
+    return "\n".join(lines)

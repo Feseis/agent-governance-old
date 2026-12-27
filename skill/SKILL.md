@@ -23,15 +23,15 @@ description: 给一个仓库装上"授权闸门 + 文档资产 + 短索引"的�
 
 ## 1 安装
 
-把 `agent-governance-installer/` 复制到目标仓库根目录，双击其中的 `install.cmd`：自动安装 `.agov/`、迁移旧 `agent/`、更新宿主接线并校验。包根 `README.md` 是导航（目录地图、安装/升级、文件归属与上下游边界），`AGENTS.md` 是 AI 薄索引，完整共享协议在包内 `references/`。需要细控时再用命令行：
+推荐在目标仓库根目录执行一条命令（GitHub Releases 附件 `agov.pyz`）：安装器**只写 `.agov/`**，项目根目录其他文件一律不动，终端只提示「`agov 已就绪 → .agov/README.md`」与「对 AI 说：看一眼 `.agov`」。随后由目标项目的 AI 读 `.agov/README.md`，按固定步骤创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线、运行 `py -3 .agov/scripts/finalize.py` 并验收。包根 `README.md` 是导航（目录地图、安装/升级、文件归属与上下游边界），`AGENTS.md` 是 AI 薄索引，完整共享协议在包内 `references/`。需要细控时再用命令行：
 
 ```bash
 # 先看会改什么
 python scripts/install.py --target <目标仓库> --dry-run
 
 # 一条命令安装/升级（推荐，目标仓库根目录执行；GitHub Releases 附件 agov.pyz，已有 .agov 时自动走升级）
-# Windows: irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz
-# macOS/Linux: curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz
+# Windows: irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz -OutFile agov.pyz; py -3 agov.pyz; if ($?) { del agov.pyz }
+# macOS/Linux: curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz && rm -f agov.pyz
 
 # 技能包目录（备用）
 # 真的装
@@ -41,13 +41,11 @@ python scripts/install.py --target <目标仓库>
 python scripts/install.py --target <目标仓库> --only hook --force
 ```
 
-`install.py` 写 `.agov/hook` 受闸门保护：hook 与 knowledge 组件升级须由人工终端执行（knowledge 会覆盖 README/_template）；agent 在 build 下只做 `--only docs` 或数据变更，`--dry-run` 只读放行。`--target` 默认当前目录；目标已有 `.agov/hook/gate.py` 时自动走**升级**（刷新 `hook`+`docs`、同步 `.agov/scripts/` 校验脚本，保留 `.agov/knowledge`、`AGENTS.md` 原文与 `.gitignore`，全宿主接线统一更新），也可用 `--upgrade` 显式指定；安装/升级结束固定输出「【贴给 AI 的安装/升级指令】」（指向 `.agov/INSTALL.md` 或 `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md`；三份 AI 手册 INSTALL/UPGRADE/AGENTS-MIGRATION 随安装复制到 `.agov/`），并在 `.agov/UPSTREAM.md` 记「本次更新 旧版本 → 新版本」与 `.agov/INSTALLATION.json` 记 `package_version`/`previous_version`。安装器脚本（`install.py` 等）在打包产物或 `agov.pyz` 中执行，`--target` 指向目标仓库；校验脚本（`verify.py`、`check_knowledge.py`、`check_all.py` 及依赖 `_paths.py`、`_installation.py`）随安装复制到目标仓库 `.agov/scripts/` 并随仓库入库，安装后直接 `py -3 .agov/scripts/check_all.py --target .`，不再依赖安装包目录；`--only` 模式（含 `--only hook --force`）也会同步 `.agov/scripts/`，`--only hook --force` 还会同步 `.agov/CHANGELOG.md` 并刷新 `.agov/UPSTREAM.md` 与 `.agov/AGENTS.md.template`。脚本支持 `--skill-dir` 或环境变量 `AGENT_GOVERNANCE_SKILL_DIR` 指定技能包目录（默认取脚本所在包）；安装器生成/追加 `AGENTS.md` 与刷新 `.agov/UPSTREAM.md` 时把 `<agent-governance-installer>` 回填为相对本仓库的技能包路径（同盘可算时；跨盘保留占位，不写绝对路径；`agov.pyz` 运行时临时目录会被删，保留占位符）。源仓库自举同理走人工终端：改 `.agov/hook` 由人工终端应用补丁或人工编辑，不放行 build 直接升级。
+`install.py` 写 `.agov/hook` 受闸门保护：hook 与 knowledge 组件升级须由人工终端执行（knowledge 会覆盖 README/_template）；agent 在 build 下只做 `--only docs` 或数据变更，`--dry-run` 只读放行。`--target` 默认当前目录；目标已有 `.agov/hook/gate.py` 时自动走**升级**（刷新 `hook`+`docs`、同步 `.agov/scripts/`、入口与宿主模板，保留 `.agov/knowledge`、工作流、`AGENTS.md` 原文与已有宿主配置），也可用 `--upgrade` 显式指定；安装/升级只写目标仓库 `.agov/`，不再写根 `AGENTS.md`、`.gitignore`、`.trae`/`.codex`/`.pi` 或用户级配置（`--host`/`--append-agents` 仅为旧命令兼容保留）。`.agov/README.md` 是唯一首读入口；三份 AI 手册 INSTALL/UPGRADE/AGENTS-MIGRATION 随安装复制到 `.agov/`；`.agov/INSTALLATION.json` 记 `package_version`/`previous_version` 与 `setup`（`mode`、`needs_setup`、`phase`、`agents`）。安装器脚本（`install.py` 等）在打包产物或 `agov.pyz` 中执行，`--target` 指向目标仓库；校验脚本（`verify.py`、`check_knowledge.py`、`check_all.py`、`finalize.py` 及依赖 `_paths.py`、`_installation.py`）随安装复制到目标仓库 `.agov/scripts/` 并随仓库入库，安装后直接 `py -3 .agov/scripts/check_all.py --target .`，不再依赖安装包目录；`--only` 模式也会同步 `.agov/scripts/`、`.agov/UPSTREAM.md`、`.agov/AGENTS.md.template`、入口与手册。脚本支持 `--skill-dir` 或环境变量 `AGENT_GOVERNANCE_SKILL_DIR` 指定技能包目录（默认取脚本所在包）；刷新 `.agov/UPSTREAM.md` 时把 `<agent-governance-installer>` 回填为相对本仓库的技能包路径（同盘可算时；跨盘保留占位，不写绝对路径；`agov.pyz` 运行时临时目录会被删，保留占位符）。源仓库自举同理走人工终端：改 `.agov/hook` 由人工终端应用补丁或人工编辑，不放行 build 直接升级。
 
-它会做五件事：把 `assets/.agov/` 拷到目标仓库（含 `.agov/knowledge/` 知识库骨架）、生成/刷新 `.agov/UPSTREAM.md` 接入说明（上下游定义、文件归属、来源版本与升级命令，勿手改；并写入「给下游 AI：AGENTS.md 工作流对齐」待办）与只读参考 `.agov/AGENTS.md.template`（上游最新 AGENTS.md 模板）、按 `--host` 写 `.trae/hooks.json`、`.codex/hooks.json` 与 pi 项目级扩展 `.pi/extensions/agent-governance.ts`、合并写入 WorkBuddy 用户级 `settings.json` 的 `hooks` 键（保留原有设置键与已有 hooks，首次写入备份原文件为 `.bak-*`）、把忽略规则追加进 `.gitignore`、生成 `AGENTS.md`。
+安装器只做一件事：把 `.agov/` 写进目标仓库（框架、`knowledge/` 知识库骨架、`workflows/README.md`、`README.md` 唯一首读入口、`.gitignore`、`host/` 宿主接线模板、`AGENTS.md.template`、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json` 与校验/收尾脚本）。根 `AGENTS.md`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts` 与 WorkBuddy 用户级 `settings.json` 由下游 AI 按 `.agov/README.md` 与 `.agov/host/` 模板完成（仓库外配置先征得用户同意并备份），完成后运行 `py -3 .agov/scripts/finalize.py` 刷新 `UPSTREAM.md` 与 `setup`。
 
-`AGENTS.md` 已存在时默认不改原文，只提示缺失章节；安装器把上游最新模板刷新到 `.agov/AGENTS.md.template` 并在 `.agov/UPSTREAM.md` 写入对齐待办，**由下游 AI 阅读参考后合并更新 `AGENTS.md` 的工作流口径**（保留项目自有内容，不靠人手工合并）；显式加 `--append-agents` 才整章追加（追加前备份为 `AGENTS.md.bak-<时间戳>`）。
-
-`install.py --host` 默认**全宿主** `trae,codex,workbuddy,pi`（四个宿主一次写齐、任何更新都统一更新全部宿主，不单独装某一个；WorkBuddy 写用户级 `settings.json`——`$WORKBUDDY_CONFIG_DIR` 优先，否则写所有已存在的桌面端配置目录 AI 版 `~/.workbuddy-ai` 与 CN 版 `~/.workbuddy`，两者都不存在则回落 `~/.workbuddy`；CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；模板产物 `assets/hooks/workbuddy.json`，POSIX bash 命令由 WorkBuddy 内置 PortableGit `bash.exe` 执行；pi 写项目级 `.pi/extensions/agent-governance.ts`，模板 `assets/hooks/pi.ts`，需 project trust，模板变更时原位覆盖）；`--host none` 只拷代码。其他宿主按 `references/02-宿主接入.md` 改写，形状一样，差别在文件位置、信任机制与环境变量语法；新增宿主直接进全宿主清单。
+**全宿主**接线模板随安装放在 `.agov/host/`（`trae.json`、`codex.json`、`workbuddy.json`、`pi.ts`；WorkBuddy 用户级 `settings.json` 合并 `hooks` 键，`$WORKBUDDY_CONFIG_DIR` 优先，否则写所有已存在的桌面端配置目录 AI 版 `~/.workbuddy-ai` 与 CN 版 `~/.workbuddy`，都不存在则回落 `~/.workbuddy`；CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；pi 写项目级 `.pi/extensions/agent-governance.ts`，需 project trust）。上游维护者本机用 `skill/scripts/wire_hosts.py`（`tools/release.py --host all` 调用）统一更新全部宿主。其他宿主按 `references/02-宿主接入.md` 改写，形状一样，差别在文件位置、信任机制与环境变量语法；新增宿主直接进全宿主清单。
 
 ## 2 改 AGENTS.md（只写四样 + 一条动作规则）
 
@@ -117,7 +115,7 @@ python .agov/scripts/check_all.py --target .     # 下游统一校验入口（�
 - 要改这个 skill，先改源项目；每次更新完成且 `tools/ci.py` 全过后，同轮自动重新打包覆盖并提交产物仓库（无需另轮确认）：
   `python tools/package.py --to ../agent-governance-installer --commit`（`--commit`：产物目录为 git 仓库时提交并按 commit 后直接 push 推送，有远端才推；不加只覆盖文件）
 - 产物根含 `what-is-agent-governance.html`（对外标识页，源 `docs/what-is-agent-governance.html`，由 `tools/build_whatis.py` 生成；`tools/ci.py` 的 `--check` 防漂移，改规则文案/正则/契约后必须重建）；
-- 产物/目标仓库的 `CHANGELOG.md` 是下游升级说明；agent-governance 与 fall 等目标项目独立，由用户把产物包复制到目标仓库根目录后双击 `install.cmd` 安装/升级。
+- 产物/目标仓库的 `CHANGELOG.md` 是下游升级说明；agent-governance 与 fall 等目标项目独立，用户在目标仓库根目录执行 `agov.pyz` 一条命令安装/升级（只写 `.agov/`，其余由项目 AI 按 `.agov/README.md` 完成）。
 - 安装/升级只能用打包产物目录里的 `scripts/install.py`（源仓库 `skill/scripts/install.py` 因 `assets/.agov` 未生成会报错退出，不会静默复制 0 个文件）
 - **不做双向同步，也不检测漂移**：`assets/SNAPSHOT.txt` 只用来识别这份产物是哪一版（文件数、每个文件的哈希前 12 位）；
 - 每次改动规则、模板或文档后，在源仓库 `skill/CHANGELOG.md` 顶部补一条（改了什么 / 升级动作 / 验证命令），随打包同步到产物根 `CHANGELOG.md` 与目标仓库 `.agov/CHANGELOG.md`；

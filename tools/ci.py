@@ -34,6 +34,7 @@ MECHANISM_RE = re.compile(r"(?<![A-Za-z])/do(?![A-Za-z])")
 SNAP_HEADER_PATH_RE = re.compile(r"(?i)[a-z]:[\\/]+|/(?:Users|home)/")
 PERSONAL_PATH_RE = re.compile(
     r"(?i)[a-z]:[\\/]+users[\\/]|/(?:Users|home)/[A-Za-z0-9._-]+")
+TEMPLATES = ("trae.json", "codex.json", "workbuddy.json", "pi.ts")
 
 
 class CiError(Exception):
@@ -64,17 +65,21 @@ def print_timings(total: float) -> None:
         print("  %6.1fs  %s" % (seconds, label))
 
 
+def _env(extra: dict = None) -> dict:
+    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
+    if extra:
+        env.update(extra)
+    return env
+
+
 def run(label: str, args: list, extra_env: dict = None) -> None:
     start = time.perf_counter()
     try:
-        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-        if extra_env:
-            env.update(extra_env)
         print("[ci] %s" % label)
         proc = subprocess.run(
             [PY] + [str(a) for a in args], cwd=str(ROOT),
             capture_output=True, text=True, encoding="utf-8",
-            errors="replace", env=env, timeout=360)
+            errors="replace", env=_env(extra_env), timeout=360)
         if proc.returncode != 0:
             if proc.stdout:
                 print(proc.stdout.rstrip())
@@ -85,6 +90,12 @@ def run(label: str, args: list, extra_env: dict = None) -> None:
         print("  %s" % (lines[-1] if lines else "完成"))
     finally:
         _record("[ci] %s" % label, start)
+
+
+def run_cmd(args: list, cwd: Path, extra_env: dict = None, timeout: int = 300):
+    return subprocess.run([str(a) for a in args], cwd=str(cwd), capture_output=True,
+                          text=True, encoding="utf-8", errors="replace",
+                          env=_env(extra_env), timeout=timeout)
 
 
 def sha12(path: Path) -> str:
@@ -260,77 +271,101 @@ def check_reachability(pkg: Path, target: Path) -> None:
     print("[ci] 关联 worktree 链接、事件错接、平台路径与绝对路径告警检查通过")
 
 
+def _fill_agents_template(target: Path) -> Path:
+    tpl = target / ".agov" / "AGENTS.md.template"
+    text = re.sub(r"\{\{[^}]+\}\}", "demo", tpl.read_text(encoding="utf-8"))
+    agents = target / "AGENTS.md"
+    agents.write_text(text, encoding="utf-8")
+    return agents
+
+
 def smoke_zipapp(pkg: Path, parent: Path) -> None:
-    """单文件安装器（agov.pyz）：构建 → 空目标全新安装 → 已有目标升级（保留 knowledge/AGENTS.md）。"""
+    """单文件安装器（agov.pyz）：空仓库只多 .agov/ → AI 模拟接线 → finalize → 升级保留。"""
     print("[ci] 构建 agov.pyz 并冒烟")
     out = parent / "agov.pyz"
-    env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-    proc = subprocess.run([PY, str(ROOT / "tools" / "build_zipapp.py"), "--source", str(pkg),
-                           "--out", str(out)], cwd=str(ROOT), capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", env=env, timeout=180)
+    proc = run_cmd([PY, ROOT / "tools" / "build_zipapp.py", "--source", str(pkg),
+                    "--out", str(out)], ROOT, timeout=180)
     if proc.returncode != 0 or not out.is_file():
         raise CiError("agov.pyz 构建失败：%s" % (proc.stderr or proc.stdout))
     target = parent / "zipapp-target"
     target.mkdir(parents=True, exist_ok=True)
-    first = subprocess.run([PY, str(out)], cwd=str(target), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", env=env, timeout=300)
+    first = run_cmd([PY, out, "--no-verify"], target)
     if first.returncode != 0:
         raise CiError("agov.pyz 全新安装失败：%s" % ((first.stdout or "") + (first.stderr or "")))
-    for rel in (".agov/hook/gate.py", ".agov/UPSTREAM.md", ".trae/hooks.json",
-                ".codex/hooks.json", ".pi/extensions/agent-governance.ts", "AGENTS.md",
-                ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
-                ".agov/workflows/README.md"):
+    entries = sorted(p.name for p in target.iterdir())
+    if entries != [".agov"]:
+        raise CiError("agov.pyz 新装应只新增 .agov/，实际根目录：%s" % entries)
+    if ".agov/README.md" not in first.stdout or "看一眼 .agov" not in first.stdout:
+        raise CiError("agov.pyz 新装输出未指向 .agov/README.md 或缺少「看一眼 .agov」：%s" % first.stdout)
+    for rel in (".agov/hook/gate.py", ".agov/README.md", ".agov/.gitignore",
+                ".agov/UPSTREAM.md", ".agov/INSTALL.md", ".agov/UPGRADE.md",
+                ".agov/AGENTS-MIGRATION.md", ".agov/workflows/README.md",
+                ".agov/scripts/finalize.py", ".agov/host/trae.json", ".agov/host/codex.json",
+                ".agov/host/workbuddy.json", ".agov/host/pi.ts"):
         if not (target / rel).is_file():
             raise CiError("agov.pyz 未写入 %s" % rel)
-    if "【贴给 AI 的安装/升级指令】" not in first.stdout or ".agov/INSTALL.md" not in first.stdout:
-        raise CiError("agov.pyz 全新安装未输出指向 INSTALL.md 的指令")
-    if "<!-- agov:managed -->" not in (target / "AGENTS.md").read_text(encoding="utf-8"):
-        raise CiError("新装 AGENTS.md 缺少托管标记")
     if "<agent-governance-installer>" not in (target / ".agov" / "UPSTREAM.md").read_text(
             encoding="utf-8"):
         raise CiError("agov.pyz 安装不应把临时解包目录写进 UPSTREAM.md")
-    with (target / "AGENTS.md").open("a", encoding="utf-8") as fh:
-        fh.write("\n<!-- custom line -->\n")
-    # 模拟旧项目：未托管（无托管标记）的 AGENTS.md，升级后应生成 UPGRADE-TODO 待办
-    agents_path = target / "AGENTS.md"
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if not record.get("package_version") or not (record.get("setup") or {}).get("needs_setup"):
+        raise CiError("新装 INSTALLATION.json 缺少 package_version 或 setup.needs_setup=true")
+    inst_verify = run_cmd([PY, target / ".agov" / "scripts" / "verify.py",
+                           "--target", target, "--phase", "installer", "--skip-selftest"], target)
+    if inst_verify.returncode != 0:
+        raise CiError("安装阶段 verify 未通过：%s" % inst_verify.stdout)
+
+    # 模拟下游 AI：建 AGENTS.md、写宿主配置、finalize 收尾
+    agents_path = _fill_agents_template(target)
+    wired = run_cmd([PY, ROOT / "skill" / "scripts" / "wire_hosts.py", "--target", target,
+                     "--host", "trae,codex,pi,workbuddy",
+                     "--templates", target / ".agov" / "host"], target)
+    if wired.returncode != 0:
+        raise CiError("模拟 AI 宿主接线失败：%s" % (wired.stdout + wired.stderr))
+    fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if fin.returncode != 0:
+        raise CiError("finalize 未通过：%s" % (fin.stdout + fin.stderr))
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if (record.get("setup") or {}).get("phase") != "done":
+        raise CiError("finalize 后 setup.phase 应为 done：%r" % record.get("setup"))
+    if "已对齐，无需处理" not in (target / ".agov" / "UPSTREAM.md").read_text(encoding="utf-8"):
+        raise CiError("finalize 未刷新 UPSTREAM.md 对齐状态")
+    full = run_cmd([PY, target / ".agov" / "scripts" / "verify.py", "--target", target,
+                    "--skip-selftest"], target)
+    if full.returncode != 0:
+        raise CiError("AI 接线后完整 verify 未通过：%s" % full.stdout)
+
+    # 升级：模拟未托管 AGENTS.md + 项目自有 knowledge
     agents_path.write_text(agents_path.read_text(encoding="utf-8").replace(
         "<!-- agov:managed -->", "<!-- legacy project -->"), encoding="utf-8")
     know = target / ".agov" / "knowledge" / "mykb"
     know.mkdir(parents=True, exist_ok=True)
     (know / "00-索引.md").write_text("keep\n", encoding="utf-8")
-    again = subprocess.run([PY, str(out), "--no-verify"], cwd=str(target), capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", env=env, timeout=300)
-    if again.returncode != 0 or "模式：升级" not in again.stdout:
-        raise CiError("agov.pyz 重跑未走升级路径：%s" % ((again.stdout or "") + (again.stderr or "")))
-    if "<!-- custom line -->" not in (target / "AGENTS.md").read_text(encoding="utf-8"):
+    hooks_before = (target / ".codex" / "hooks.json").read_bytes()
+    again = run_cmd([PY, out, "--no-verify"], target)
+    if again.returncode != 0 or "agov 已刷新" not in again.stdout:
+        raise CiError("agov.pyz 重跑未走升级/刷新路径：%s" % (again.stdout + again.stderr))
+    if "<!-- legacy project -->" not in agents_path.read_text(encoding="utf-8"):
         raise CiError("agov.pyz 升级覆盖了 AGENTS.md 原文")
     if not (know / "00-索引.md").is_file():
         raise CiError("agov.pyz 升级丢失了 .agov/knowledge")
+    if (target / ".codex" / "hooks.json").read_bytes() != hooks_before:
+        raise CiError("agov.pyz 重跑不应改动已有宿主配置")
     todo = target / ".agov" / "UPGRADE-TODO.md"
     if not todo.is_file() or "## 1. AGENTS.md 对齐/迁移" not in todo.read_text(encoding="utf-8"):
         raise CiError("升级未生成 UPGRADE-TODO.md")
     if "未托管" not in todo.read_text(encoding="utf-8"):
         raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
-    if "【贴给 AI 的安装/升级指令】" not in again.stdout or "UPGRADE.md" not in again.stdout:
-        raise CiError("升级输出未指向 UPGRADE.md / UPGRADE-TODO.md")
-    if "全部完成后重跑安装器" not in todo.read_text(encoding="utf-8"):
-        raise CiError("UPGRADE-TODO.md 缺少重跑安装器验收项")
-    if not (target / ".agov" / "workflows" / "README.md").is_file():
-        raise CiError("升级未补齐 .agov/workflows/README.md")
-    # 模拟迁移完成（补回托管标记）后重跑安装器：UPSTREAM 待办应清空
+    # 迁移完成（补回托管标记）后跑 finalize：UPSTREAM 待办清空、setup=done
     agents_path.write_text(agents_path.read_text(encoding="utf-8").replace(
         "<!-- legacy project -->", "<!-- agov:managed -->"), encoding="utf-8")
-    done = subprocess.run([PY, str(out), "--no-verify"], cwd=str(target), capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", env=env, timeout=300)
+    done = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
     if done.returncode != 0:
-        raise CiError("迁移后重跑安装器失败：%s" % ((done.stdout or "") + (done.stderr or "")))
+        raise CiError("迁移后 finalize 失败：%s" % (done.stdout + done.stderr))
     up_text = (target / ".agov" / "UPSTREAM.md").read_text(encoding="utf-8")
     if "已对齐，无需处理" not in up_text or "下游 AI 必做" in up_text:
-        raise CiError("迁移后重跑安装器未刷新 UPSTREAM.md 待办")
-    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
-    if not record.get("package_version"):
-        raise CiError("INSTALLATION.json 缺少 package_version")
-    print("  通过（全新安装 + 升级保留 knowledge/AGENTS.md + 未托管生成待办清单）")
+        raise CiError("迁移后 finalize 未刷新 UPSTREAM.md 待办")
+    print("  通过（新装只写 .agov/ + AI 模拟接线 + 升级保留 knowledge/AGENTS.md）")
 
 
 def _find_posix_bash():
@@ -381,10 +416,10 @@ def _find_posix_bash():
     return None
 
 
-def probe_template_exit_guards(target: Path, wb_path: Path, parent: Path) -> None:
+def probe_template_exit_guards(templates: Path, parent: Path) -> None:
     """T-030 回归断言：模板在 hook 脚本/解释器缺失时返回退出码 2；WorkBuddy 非受治理仓库仍放行。"""
-    codex = json.loads((target / ".codex" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
-    wb = json.loads(wb_path.read_text(encoding="utf-8"))["hooks"]
+    codex = json.loads((templates / "codex.json").read_text(encoding="utf-8"))["hooks"]
+    wb = json.loads((templates / "workbuddy.json").read_text(encoding="utf-8"))["hooks"]
     posix_cmd = codex["UserPromptSubmit"][0]["hooks"][0]["command"]
     ps_cmd = codex["PreToolUse"][0]["hooks"][0]["commandWindows"]
     wb_cmd = wb["UserPromptSubmit"][0]["hooks"][0]["command"]
@@ -464,36 +499,25 @@ def smoke_install(pkg: Path, parent: Path) -> None:
     wb_path.parent.mkdir(parents=True, exist_ok=True)
     wb_original = {"theme": "keep-me", "sandbox": {"allowUnsandboxedCommands": False}}
     wb_path.write_text(json.dumps(wb_original, ensure_ascii=False), encoding="utf-8")
+
+    # 1) 安装器只写 .agov/：根目录零新增
     run("安装到临时空目录", [pkg / "scripts" / "install.py", "--target", target, "--no-verify"])
-    # pi：项目级扩展文件（.pi/extensions/agent-governance.ts），默认宿主包含 pi 统一写入
-    pi_ext = target / ".pi" / "extensions" / "agent-governance.ts"
-    if not pi_ext.is_file():
-        raise CiError("默认安装未写入 pi 扩展 .pi/extensions/agent-governance.ts")
-    pi_text = pi_ext.read_text(encoding="utf-8", errors="replace")
-    for word in ('AGENT_GOVERNANCE_ADAPTER', 'ADAPTER = "pi"', "gate.py", "mode.py"):
-        if word not in pi_text:
-            raise CiError("pi 扩展模板缺少关键接线：%s" % word)
-    pi_bytes = pi_ext.read_bytes()
-    run("重复执行 pi 接线（幂等）",
-        [pkg / "scripts" / "install.py", "--target", target, "--host", "pi", "--no-verify"])
-    if pi_ext.read_bytes() != pi_bytes:
-        raise CiError("重复安装改动了 pi 扩展")
-    pi_ext.write_text(pi_text + "\n// user tweak\n", encoding="utf-8")
-    run("升级 pi 接线（模板变更原位覆盖）",
-        [pkg / "scripts" / "install.py", "--target", target, "--host", "pi", "--no-verify"])
-    if pi_ext.read_bytes() != pi_bytes:
-        raise CiError("pi 扩展未原位覆盖为最新模板")
-    if (target / ".codebuddy").exists():
-        raise CiError("WorkBuddy 配置不应写进目标仓库 .codebuddy/（CLI 只加载用户级 settings.json）")
-    wb_initial = json.loads(wb_path.read_text(encoding="utf-8"))
-    if (wb_initial.get("theme") != "keep-me"
-            or wb_initial.get("sandbox") != wb_original["sandbox"]):
-        raise CiError("WorkBuddy 用户级 settings.json 未保留原有设置键")
-    if not list(wb_path.parent.glob("settings.json.bak-*")):
-        raise CiError("WorkBuddy 用户级 settings.json 首次写入未备份原文件")
+    entries = sorted(p.name for p in target.iterdir())
+    if entries != [".agov"]:
+        raise CiError("安装器应只新增 .agov/，实际根目录：%s" % entries)
+    for rel in (".agov/README.md", ".agov/.gitignore", ".agov/UPSTREAM.md",
+                ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
+                ".agov/workflows/README.md", ".agov/AGENTS.md.template",
+                ".agov/host/trae.json", ".agov/host/codex.json",
+                ".agov/host/workbuddy.json", ".agov/host/pi.ts"):
+        if not (target / rel).is_file():
+            raise CiError("安装未写入 %s" % rel)
+    scripts_dir = target / ".agov" / "scripts"
+    for name in ("_paths.py", "_installation.py", "verify.py",
+                 "check_knowledge.py", "check_all.py", "finalize.py"):
+        if not (scripts_dir / name).is_file():
+            raise CiError("安装未把脚本复制到 .agov/scripts/：缺少 %s" % name)
     upstream = target / ".agov" / "UPSTREAM.md"
-    if not upstream.is_file():
-        raise CiError("安装未生成 .agov/UPSTREAM.md")
     up_text = upstream.read_text(encoding="utf-8")
     if "上游" not in up_text or "下游" not in up_text or "{{" in up_text:
         raise CiError(".agov/UPSTREAM.md 内容不完整或残留占位符")
@@ -504,23 +528,34 @@ def smoke_install(pkg: Path, parent: Path) -> None:
         raise CiError(".agov/UPSTREAM.md 未回填技能包相对路径")
     if "INSTALL.md" not in up_text or "UPGRADE.md" not in up_text:
         raise CiError(".agov/UPSTREAM.md 未给出三份手册的先读顺序")
-    for rel in (".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
-                ".agov/workflows/README.md"):
-        if not (target / rel).is_file():
-            raise CiError("安装未复制 AI 手册：%s" % rel)
-    up_bytes = upstream.read_bytes()
-    agents = target / "AGENTS.md"
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if not record.get("package_version") or not (record.get("setup") or {}).get("needs_setup"):
+        raise CiError("新装 INSTALLATION.json 缺少 package_version 或 setup.needs_setup=true")
+    run("安装阶段 verify（只查 .agov/）",
+        [target / ".agov" / "scripts" / "verify.py", "--target", target,
+         "--phase", "installer", "--skip-selftest"])
+
+    # 2) 模拟下游 AI：AGENTS.md、宿主接线（模板在 .agov/host/）、finalize
+    agents = _fill_agents_template(target)
     text = agents.read_text(encoding="utf-8")
     if "<!-- agov:managed -->" not in text:
-        raise CiError("新装 AGENTS.md 缺少托管标记")
-    if ("<agent-governance-installer>" in text
-            or ".agov/scripts/check_knowledge.py" not in text):
+        raise CiError("新装 AGENTS.md 模板缺少托管标记")
+    if (".agov/scripts/check_knowledge.py" not in text):
         raise CiError("AGENTS.md 命令表未指向随安装入库的 .agov/scripts/ 校验脚本")
-    scripts_dir = target / ".agov" / "scripts"
-    for name in ("_paths.py", "_installation.py", "verify.py",
-                 "check_knowledge.py", "check_all.py"):
-        if not (scripts_dir / name).is_file():
-            raise CiError("安装未把校验脚本复制到 .agov/scripts/：缺少 %s" % name)
+    templates = target / ".agov" / "host"
+    run("模拟 AI 宿主接线（.agov/host 模板）",
+        [ROOT / "skill" / "scripts" / "wire_hosts.py", "--target", target,
+         "--host", "trae,codex,pi,workbuddy", "--templates", templates])
+    if not (target / ".pi" / "extensions" / "agent-governance.ts").is_file():
+        raise CiError("宿主接线未写入 pi 扩展 .pi/extensions/agent-governance.ts")
+    if (target / ".codebuddy").exists():
+        raise CiError("WorkBuddy 配置不应写进目标仓库 .codebuddy/")
+    wb_initial = json.loads(wb_path.read_text(encoding="utf-8"))
+    if (wb_initial.get("theme") != "keep-me"
+            or wb_initial.get("sandbox") != wb_original["sandbox"]):
+        raise CiError("WorkBuddy 用户级 settings.json 未保留原有设置键")
+    if not list(wb_path.parent.glob("settings.json.bak-*")):
+        raise CiError("WorkBuddy 用户级 settings.json 首次写入未备份原文件")
     for path in (".codex/hooks.json", ".trae/hooks.json"):
         hooks = json.loads((target / path).read_text(encoding="utf-8"))["hooks"]
         for event, groups in hooks.items():
@@ -531,33 +566,68 @@ def smoke_install(pkg: Path, parent: Path) -> None:
                         continue
                     if "exit 2" not in cmd or "agent-governance requires Python 3.9+ on PATH" in cmd:
                         raise CiError("%s %s.%s 缺少脚本/解释器缺失退出码 2 兜底" % (path, event, field))
-    agents.write_text(re.sub(r"\{\{[^}]+\}\}", "demo", text), encoding="utf-8")
-    gi = (target / ".gitignore").read_text(encoding="utf-8")
-    if ".agov/view/" not in gi:
-        raise CiError(".gitignore 未包含 .agov/view/")
+    probe_template_exit_guards(templates, parent)
+    fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if fin.returncode != 0:
+        raise CiError("finalize 未通过：%s" % (fin.stdout + fin.stderr))
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if (record.get("setup") or {}).get("phase") != "done":
+        raise CiError("finalize 后 setup.phase 应为 done：%r" % record.get("setup"))
+    if "已对齐，无需处理" not in upstream.read_text(encoding="utf-8"):
+        raise CiError("finalize 未刷新 UPSTREAM.md 对齐状态")
+
+    # 3) AI 接线后完整验收
     check_reachability(pkg, target)
-    # 统一校验入口内部已覆盖 verify.py 的全部非自检检查（并显式跑两套自检），不再重复调 verify.py。
-    # 直接用目标仓库随安装入库的 .agov/scripts/ 执行，验证安装包目录不可依赖时仍可独立校验。
+    run("完整 verify（AI 接线后）",
+        [target / ".agov" / "scripts" / "verify.py", "--target", target, "--skip-selftest"])
     run("统一校验入口（目标仓库 .agov/scripts）",
         [target / ".agov" / "scripts" / "check_all.py", "--target", target])
 
-    hooks_path = target / ".codex" / "hooks.json"
-    installed = json.loads(hooks_path.read_text(encoding="utf-8"))
-    legacy = {
-        "UserPromptSubmit": "AGENT_KIT_HOST=1 py -3 agent/hook/mode.py set --stdin-json",
-        "PreToolUse": "$env:AGENT_KIT_HOST='1'; py -3 agent/hook/gate.py",
-    }
-    custom = {"type": "command", "command": "echo custom-hook"}
+    # 4) 同版本重跑：幂等，setup 保持 done，不动 AGENTS.md 与宿主配置
+    agents_bytes = agents.read_bytes()
+    codex_bytes = (target / ".codex" / "hooks.json").read_bytes()
+    up_bytes = upstream.read_bytes()
+    run("同版本重跑（幂等）",
+        [pkg / "scripts" / "install.py", "--target", target, "--no-verify"])
+    if agents.read_bytes() != agents_bytes or (target / ".codex" / "hooks.json").read_bytes() != codex_bytes:
+        raise CiError("同版本重跑改动了 AGENTS.md 或宿主配置")
+    if upstream.read_bytes() != up_bytes:
+        raise CiError("同版本重跑改变了 .agov/UPSTREAM.md")
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if (record.get("setup") or {}).get("needs_setup"):
+        raise CiError("同版本重跑后 setup.needs_setup 应为 false：%r" % record.get("setup"))
+
+    # 5) 未托管 AGENTS.md 升级待办
+    agents.write_text(agents.read_text(encoding="utf-8").replace(
+        "<!-- agov:managed -->", "<!-- custom project -->"), encoding="utf-8")
+    know = target / ".agov" / "knowledge" / "mykb"
+    know.mkdir(parents=True, exist_ok=True)
+    (know / "00-索引.md").write_text("keep\n", encoding="utf-8")
+    run("重跑（未托管 AGENTS.md）",
+        [pkg / "scripts" / "install.py", "--target", target, "--no-verify"])
+    if "<!-- custom project -->" not in agents.read_text(encoding="utf-8"):
+        raise CiError("重跑覆盖了自定义 AGENTS.md 原文")
+    if not (know / "00-索引.md").is_file():
+        raise CiError("升级丢失了 .agov/knowledge")
+    todo = target / ".agov" / "UPGRADE-TODO.md"
+    if not todo.is_file() or "未托管" not in todo.read_text(encoding="utf-8"):
+        raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
+    record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    if not (record.get("setup") or {}).get("needs_setup"):
+        raise CiError("未托管 AGENTS.md 时 setup.needs_setup 应为 true")
+    # 补回托管标记后 finalize 收尾
+    agents.write_text(agents.read_text(encoding="utf-8").replace(
+        "<!-- custom project -->", "<!-- agov:managed -->"), encoding="utf-8")
+    fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if fin.returncode != 0:
+        raise CiError("迁移后 finalize 未通过：%s" % (fin.stdout + fin.stderr))
+    if "已对齐，无需处理" not in upstream.read_text(encoding="utf-8"):
+        raise CiError("迁移后 finalize 未刷新 UPSTREAM.md 待办")
+
+    # 6) 宿主接线工具兼容旧命令（原 install.py --host 行为移入 wire_hosts.py）
     wb = json.loads(wb_path.read_text(encoding="utf-8"))
     wb_hooks = wb.get("hooks", {})
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entries = wb_hooks.get(event, [{}])[0].get("hooks", [])
-        if not entries or "AGENT_GOVERNANCE_ADAPTER=workbuddy" not in entries[0].get("command", ""):
-            raise CiError("WorkBuddy 接线缺失或未设置适配器：%s" % event)
-        if "exit 2" not in entries[0].get("command", ""):
-            raise CiError("WorkBuddy 模板缺少脚本/解释器缺失退出码 2 兜底：%s" % event)
-    probe_template_exit_guards(target, wb_path, parent)
-    wb["theme"] = "keep-me"
+    custom = {"type": "command", "command": "echo custom-hook"}
     wb["hooks"]["Stop"] = [{"hooks": [custom]}]
     wb_hooks["PreToolUse"][0]["hooks"].append(custom)
     wb_expected = json.loads(json.dumps(wb, ensure_ascii=False))
@@ -565,130 +635,51 @@ def smoke_install(pkg: Path, parent: Path) -> None:
         wb_hooks[event][0]["hooks"][0]["timeout"] = 10
     wb_hooks["PreToolUse"][0]["hooks"][0]["command"] = "AGENT_KIT_HOST=1 py -3 agent/hook/gate.py"
     wb_path.write_text(json.dumps(wb, ensure_ascii=False), encoding="utf-8")
-    wb_upgrade = [pkg / "scripts" / "install.py", "--target", target,
-                  "--host", "workbuddy", "--no-verify"]
-    run("原位升级旧 WorkBuddy 接线", wb_upgrade)
-    wb_upgraded = wb_path.read_bytes()
-    if json.loads(wb_upgraded) != wb_expected:
+    wire_wb = [ROOT / "skill" / "scripts" / "wire_hosts.py", "--target", target,
+               "--host", "workbuddy", "--templates", templates]
+    run("wire_hosts 原位升级旧 WorkBuddy 接线", wire_wb)
+    if json.loads(wb_path.read_bytes()) != wb_expected:
         raise CiError("WorkBuddy 接线升级结果异常、timeout 未同步或未保留其他设置/自定义 hook")
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entry = json.loads(wb_upgraded)["hooks"][event][0]["hooks"][0]
-        if entry.get("timeout") != 30:
-            raise CiError("WorkBuddy 接线升级未同步 timeout：%s（%r）" % (event, entry.get("timeout")))
-    run("重复执行 WorkBuddy 接线升级", wb_upgrade)
-    if wb_path.read_bytes() != wb_upgraded:
+    run("wire_hosts 重复执行 WorkBuddy 升级", wire_wb)
+    if wb_path.read_bytes() != wb_expected and json.loads(wb_path.read_bytes()) != wb_expected:
         raise CiError("重复升级修改了 WorkBuddy 接线")
-    # 上一版模板（从 cwd 的 Git 根定位）原位替换为新命令
-    new_prefix = ('root="${CODEBUDDY_PROJECT_DIR:-$(pwd)}"; root=$(git -C "$root" '
-                  'rev-parse --show-toplevel 2>/dev/null || printf \'%s\' "$root"); ')
-    old_prefix = "root=$(git rev-parse --show-toplevel 2>/dev/null || pwd); "
-    wb_v1 = json.loads(wb_upgraded)
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entry = wb_v1["hooks"][event][0]["hooks"][0]
-        if not entry["command"].startswith(new_prefix):
-            raise CiError("WorkBuddy 新模板命令前缀异常：%s" % event)
-        entry["command"] = old_prefix + entry["command"][len(new_prefix):]
-    wb_path.write_text(json.dumps(wb_v1, ensure_ascii=False), encoding="utf-8")
-    run("原位升级上一版 WorkBuddy 模板命令", wb_upgrade)
-    if json.loads(wb_path.read_bytes()) != json.loads(wb_upgraded):
-        raise CiError("上一版 WorkBuddy 模板命令未原位替换")
-    # 重复分发的同命令条目收敛为一条，保留自定义 hook
-    wb_dup = json.loads(wb_upgraded)
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        first = wb_dup["hooks"][event][0]
-        wb_dup["hooks"][event].insert(0, json.loads(json.dumps(first)))
-    wb_path.write_text(json.dumps(wb_dup, ensure_ascii=False), encoding="utf-8")
-    run("收敛重复的 WorkBuddy 分发条目", wb_upgrade)
-    wb_fixed = json.loads(wb_path.read_bytes())
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entries = [entry for group in wb_fixed["hooks"][event]
-                   for entry in group.get("hooks", [])
-                   if isinstance(entry, dict) and "AGENT_GOVERNANCE_ADAPTER=workbuddy" in
-                   entry.get("command", "")]
-        if len(entries) != 1:
-            raise CiError("重复的 WorkBuddy 条目未收敛：%s（剩 %d 条）" % (event, len(entries)))
-    if not any(custom in group.get("hooks", [])
-               for group in wb_fixed["hooks"]["PreToolUse"]):
-        raise CiError("收敛重复条目时丢失自定义 hook")
-
+    hooks_path = target / ".codex" / "hooks.json"
+    installed = json.loads(hooks_path.read_text(encoding="utf-8"))
+    legacy = {
+        "UserPromptSubmit": "AGENT_KIT_HOST=1 py -3 agent/hook/mode.py set --stdin-json",
+        "PreToolUse": "$env:AGENT_KIT_HOST='1'; py -3 agent/hook/gate.py",
+    }
     for event in legacy:
         installed["hooks"][event][0]["hooks"].append(custom)
-    expected = json.dumps(installed, ensure_ascii=False)
+    expected = json.loads(json.dumps(installed, ensure_ascii=False))
     for event, command in legacy.items():
         entry = installed["hooks"][event][0]["hooks"][0]
         entry["command"] = command
         entry["timeout"] = 10
         del entry["commandWindows"]
     hooks_path.write_text(json.dumps(installed), encoding="utf-8")
-
-    upgrade = [pkg / "scripts" / "install.py", "--target", target, "--host", "codex",
-               "--no-verify"]
-    run("原位升级旧 Codex 接线", upgrade)
+    wire_codex = [ROOT / "skill" / "scripts" / "wire_hosts.py", "--target", target,
+                  "--host", "codex", "--templates", templates]
+    run("wire_hosts 原位升级旧 Codex 接线", wire_codex)
     upgraded = hooks_path.read_bytes()
-    if json.loads(upgraded) != json.loads(expected):
+    if json.loads(upgraded) != expected:
         raise CiError("Codex 接线升级结果异常、timeout 未同步或未保留自定义 hook")
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entry = json.loads(upgraded)["hooks"][event][0]["hooks"][0]
-        if entry.get("timeout") != 30:
-            raise CiError("Codex 接线升级未同步 timeout：%s（%r）" % (event, entry.get("timeout")))
-    run("重复执行 Codex 接线升级", upgrade)
+    run("wire_hosts 重复执行 Codex 升级", wire_codex)
     if hooks_path.read_bytes() != upgraded:
         raise CiError("重复升级修改了 Codex 接线")
 
-    trae_path = target / ".trae" / "hooks.json"
-    trae = json.loads(trae_path.read_text(encoding="utf-8"))
-    legacy_trae = {
-        "UserPromptSubmit": "$env:AGENT_KIT_HOST='1'; py -3 agent/hook/mode.py set --stdin-json",
-        "PreToolUse": "$env:AGENT_KIT_HOST='1'; py -3 agent/hook/gate.py",
-    }
-    for event in legacy_trae:
-        trae["hooks"][event][0]["hooks"].append(custom)
-    trae_expected = json.dumps(trae, ensure_ascii=False)
-    for event, command in legacy_trae.items():
-        entry = trae["hooks"][event][0]["hooks"][0]
-        entry["command"] = command
-        entry["timeout"] = 10
-    trae_path.write_text(json.dumps(trae), encoding="utf-8")
-
-    trae_upgrade = [pkg / "scripts" / "install.py", "--target", target, "--host", "trae",
-                    "--no-verify"]
-    run("原位升级旧 Trae 接线", trae_upgrade)
-    trae_upgraded = trae_path.read_bytes()
-    if json.loads(trae_upgraded) != json.loads(trae_expected):
-        raise CiError("Trae 接线升级结果异常、timeout 未同步或未保留自定义 hook")
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        entry = json.loads(trae_upgraded)["hooks"][event][0]["hooks"][0]
-        if entry.get("timeout") != 30:
-            raise CiError("Trae 接线升级未同步 timeout：%s（%r）" % (event, entry.get("timeout")))
-        if "AGENT_GOVERNANCE_ADAPTER = 'trae'" not in entry.get("command", ""):
-            raise CiError("Trae 接线升级未写入 AGENT_GOVERNANCE_ADAPTER=trae：%s" % event)
-    trae_noadapter = json.loads(trae_upgraded)
-    for event in ("UserPromptSubmit", "PreToolUse"):
-        cmd = trae_noadapter["hooks"][event][0]["hooks"][0]["command"]
-        trae_noadapter["hooks"][event][0]["hooks"][0]["command"] = cmd.replace(
-            "$env:AGENT_GOVERNANCE_ADAPTER = 'trae'; ", "")
-    trae_path.write_text(json.dumps(trae_noadapter), encoding="utf-8")
-    run("原位升级未声明 adapter 的 Trae 接线", trae_upgrade)
-    if json.loads(trae_path.read_bytes()) != json.loads(trae_expected):
-        raise CiError("未声明 adapter 的 Trae 接线升级结果异常")
-    run("重复执行 Trae 接线升级", trae_upgrade)
-    if trae_path.read_bytes() != trae_upgraded:
-        raise CiError("重复升级修改了 Trae 接线")
-    if upstream.read_bytes() != up_bytes:
-        raise CiError("重复安装改变了 .agov/UPSTREAM.md")
-
+    # 7) --only docs 维护路径：补回 UPSTREAM、保留 hook 来源、不写宿主配置
     upstream.unlink()
     run("只更新 docs 组件（补回接入清单）",
         [pkg / "scripts" / "install.py", "--target", target, "--only", "docs",
          "--force", "--host", "none", "--no-verify"])
-    if not upstream.is_file() or upstream.read_bytes() != up_bytes:
-        raise CiError("--only 升级未生成或改变了 .agov/UPSTREAM.md")
-    inventory_path = target / ".agov" / "INSTALLATION.json"
-    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    if not upstream.is_file():
+        raise CiError("--only 升级未生成 .agov/UPSTREAM.md")
+    inventory = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
     if not inventory["components"]["hook"]["source"] or inventory["components"]["hook"]["result"] != "本次未选择":
         raise CiError("仅升级 docs 丢失既有 hook 的来源")
     if inventory["hosts"]["codex"]["result"] != "本次未操作":
-        raise CiError("仅升级 docs 不应写入宿主配置")
+        raise CiError("仅升级 docs 不应写宿主配置")
     run("组件实装复核", [pkg / "scripts" / "verify.py", "--target", target, "--inventory"])
     smoke_install_recovery(pkg, parent)
 

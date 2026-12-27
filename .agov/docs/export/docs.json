@@ -5869,7 +5869,7 @@
       "updated": "2026-12-27",
       "supersedes": null,
       "deleted_at": null,
-      "anchor": "tools/build_zipapp.py;skill/scripts/install.py;.github/workflows/release.yml;skill/assets/install.cmd",
+      "anchor": "tools/build_zipapp.py;skill/scripts/install.py;.github/workflows/release.yml",
       "verify": "",
       "readiness": "",
       "sections": [
@@ -5953,6 +5953,11 @@
           "rev": 4,
           "ts": "2026-12-27T01:13:00",
           "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T17:41:33",
+          "op": "status"
         }
       ]
     },

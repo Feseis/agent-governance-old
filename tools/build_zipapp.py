@@ -141,9 +141,6 @@ def build(out: Path, source: Path = None) -> Path:
                 dst = source / rel
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(src, dst)
-            (source / "assets").mkdir(parents=True, exist_ok=True)
-            (source / "assets" / "gitignore.append").write_text(
-                package["GITIGNORE"], encoding="utf-8")
         staging = tmp_path / "app"
         count = stage(source, staging)
         out.parent.mkdir(parents=True, exist_ok=True)

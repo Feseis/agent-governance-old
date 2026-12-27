@@ -2,7 +2,8 @@
 """验收 agent-governance 是否装对。零依赖。
 
 用法（安装后脚本位于目标仓库 .agov/scripts/）：
-  python .agov/scripts/verify.py --target <repo>
+  python .agov/scripts/verify.py --target <repo>                 # 完整验收（AI 接线收尾后）
+  python .agov/scripts/verify.py --target <repo> --phase installer  # 安装阶段：只查 .agov/ 内
   python scripts/verify.py --target <repo>       # 安装包目录/源仓库内同样可用
 退出码：0 全过 / 1 有不通过
 """
@@ -265,6 +266,8 @@ def main() -> int:
     p = argparse.ArgumentParser(description="verify agent-governance installation")
     p.add_argument("--target", required=True)
     p.add_argument("--inventory", action="store_true", help="只读核对实际安装组件")
+    p.add_argument("--phase", choices=("installer", "full"), default="full",
+                   help="验收阶段：installer 只查 .agov/ 内（安装器阶段）；full 完整验收（默认）")
     p.add_argument("--skip-selftest", action="store_true",
                    help="跳过两套自检子进程（调用方已跑过）；仍做规则层静态基线比对")
     p.add_argument("--skill-dir", default="",
@@ -275,8 +278,12 @@ def main() -> int:
 
     target = Path(args.target).expanduser().resolve()
     rows = []
+    record = {}
+    external = False
 
     def check(name, ok, detail=""):
+        if args.phase == "installer" and external:
+            return
         rows.append((name, bool(ok), detail))
 
     try:
@@ -315,11 +322,28 @@ def main() -> int:
 
     scripts_need = [".agov/scripts/_paths.py", ".agov/scripts/_installation.py",
                     ".agov/scripts/verify.py", ".agov/scripts/check_knowledge.py",
-                    ".agov/scripts/check_all.py"]
+                    ".agov/scripts/check_all.py", ".agov/scripts/finalize.py"]
     missing_scripts = [n for n in scripts_need if not (target / n).is_file()]
     check("校验脚本 .agov/scripts 就位（随仓库入库）", not missing_scripts,
           ("缺 " + ", ".join(missing_scripts) + "；请用新版 install.py 重装/升级补齐")
           if missing_scripts else "安装包目录缺失时也可独立运行统一校验")
+
+    entry = target / ".agov" / "README.md"
+    entry_text = entry.read_text(encoding="utf-8", errors="replace") if entry.is_file() else ""
+    entry_ok = entry.is_file() and "唯一首读" in entry_text and "finalize.py" in entry_text
+    check("唯一首读入口 .agov/README.md 就位", entry_ok,
+          "" if entry_ok else "缺少 .agov/README.md 或内容不完整；请用新版产物重装/升级")
+
+    host_tpl_missing = [n for n in ("trae.json", "codex.json", "workbuddy.json", "pi.ts")
+                        if not (target / ".agov" / "host" / n).is_file()]
+    check("宿主接线模板 .agov/host 就位", not host_tpl_missing,
+          ("缺 " + ", ".join(host_tpl_missing)) if host_tpl_missing else "")
+
+    gi = target / ".agov" / ".gitignore"
+    gi_text = gi.read_text(encoding="utf-8", errors="replace") if gi.is_file() else ""
+    gi_ok = "docs/docs.db" in gi_text and "state/" in gi_text
+    check(".agov/.gitignore 含忽略规则", gi_ok,
+          "" if gi_ok else "缺少 .agov/.gitignore 或 docs/docs.db/state/ 条目")
 
     upstream = target / ".agov" / "UPSTREAM.md"
     up_text = upstream.read_text(encoding="utf-8", errors="replace") if upstream.is_file() else ""
@@ -345,6 +369,15 @@ def main() -> int:
     check("AI 手册 .agov/INSTALL.md、UPGRADE.md、AGENTS-MIGRATION.md 就位", not manuals_missing,
           ("缺 " + ", ".join(manuals_missing) + "；请用新版产物 scripts/install.py 重装/升级补齐")
           if manuals_missing else "新装/升级/AGENTS 迁移指引随安装就位")
+
+    # 2 以下为 AI 接线后的验收项（--phase installer 时跳过，只验 .agov/ 内）
+    external = True
+    setup = record.get("setup") or {}
+    if setup:
+        check("接入收尾 setup=done", not setup.get("needs_setup"),
+              "" if not setup.get("needs_setup") else
+              "setup.needs_setup=true（%s）；按 .agov/README.md 完成并运行 py -3 .agov/scripts/finalize.py"
+              % (setup.get("phase") or "needs_setup"))
 
     # 2 hook 配置（Trae / Codex 按存在的文件自动识别）
     found_hosts = []
@@ -374,13 +407,6 @@ def main() -> int:
     if not found_hosts:
         check("hook 配置（宿主）", True,
               "未检测到 .trae/hooks.json、.codex/hooks.json 或 .pi/extensions/agent-governance.ts，跳过；见 references/02-宿主接入.md")
-
-    # 3 忽略规则
-    gi = target / ".gitignore"
-    gi_text = gi.read_text(encoding="utf-8", errors="replace") if gi.exists() else ""
-    gi_ok = ".agov/docs/docs.db" in gi_text
-    check(".gitignore 含忽略规则", gi_ok,
-          "" if gi_ok else "缺少 .agov/docs/docs.db 等条目")
 
     # 3a AGENTS.md 形态、预算和本地引用
     agents = target / "AGENTS.md"
@@ -467,6 +493,7 @@ def main() -> int:
               ("建议补充：" + "；".join(missing_advice)) if missing_advice else "")
 
     # 3b 知识库骨架与库结构（_ 开头目录不计入正式库）
+    external = False
     kdir = target / ".agov" / "knowledge"
     readme_ok = (kdir / "README.md").is_file()
     check("知识库骨架就位", readme_ok,
@@ -626,8 +653,8 @@ def main() -> int:
             up_text = upstream.read_text(encoding="utf-8", errors="replace")
             if "下游 AI 必做" in up_text:
                 warnings.append(
-                    "UPSTREAM.md 的 AGENTS.md 对齐待办已过期（AGENTS.md 已对齐）：重跑安装器"
-                    "（py -3 agov.pyz 或产物 scripts/install.py --target .）刷新 UPSTREAM.md 与待办")
+                    "UPSTREAM.md 的 AGENTS.md 对齐待办已过期（AGENTS.md 已对齐）：运行 "
+                    "py -3 .agov/scripts/finalize.py 刷新 UPSTREAM.md 与 setup")
     skill_dirty = _skill_repo_dirty(package) if package is not None else []
     if skill_dirty:
         warnings.append("技能包仓库工作树有未提交改动：%d 项（避免以未提交状态分发）" % len(skill_dirty))

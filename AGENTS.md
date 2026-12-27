@@ -23,6 +23,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | 文档校验 | `py -3 .agov/docs/ai_doc.py check`；只读回溯 `--read-only brief`/`search`/`get` |
 | 知识库校验 | `py -3 skill/scripts/check_knowledge.py --target . --strict` |
 | 单文件安装器 | `py -3 tools/build_zipapp.py` → `dist/agov.pyz`（Release `releases/latest/download/agov.pyz`） |
+| 下游安装（只写 `.agov/`） | 目标仓库根执行 `agov.pyz` → 对 AI 说「看一眼 `.agov`」；AI 按 `.agov/README.md` 接线并跑 `py -3 .agov/scripts/finalize.py` |
 
 ## 模块
 
@@ -32,7 +33,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | `.agov/docs/` | 文档真源：`ai_doc.py`、`retrieval.py`、模板、文档库与 export/view 阅读层 |
 | `.agov/knowledge/` | 实践库：可复用经验条目（自用库 `agov-practice`） |
 | `.agov/workflows/` | 工作流：用户自定义 Markdown 配方（默认不加载、不执行） |
-| `skill/` | 分发的 SKILL.md、references、安装/校验脚本、模板与三份 AI 手册（`INSTALL`/`UPGRADE`/`AGENTS-MIGRATION`，安装复制到 `.agov/`） |
+| `skill/` | 分发的 SKILL.md、references、安装/校验/收尾/接线脚本（`install.py`、`verify.py`、`finalize.py`、`wire_hosts.py`）、模板（`agov-README.md` 唯一首读入口、`host/` 宿主模板）与三份 AI 手册（`INSTALL`/`UPGRADE`/`AGENTS-MIGRATION`，安装复制到 `.agov/`） |
 | `tools/` | `package.py`、`ci.py`、`release.py`、`sync_counts.py`、`temp_guard.py`、`build_whatis.py` |
 | `evaluation/` | 评估报告、路线图、pilot 实验 |
 | `docs/` | 使用说明书源（随 skill 分发） |
@@ -44,6 +45,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 - 记忆/经验/流程：偏好进 `.agov/docs`（`pref`）；经验进 `.agov/knowledge/agov-practice/`；流程放 `.agov/workflows/`。`triggers.json` 仅提示，不强制拦截。
 - 只读入口：`ai_doc.py --read-only ...`、`doctor.py`、`sqlite_ro.py --db ... --sql ...`；plan 下 `python -c` 走严格 AST 白名单，`tools/*.py --help` 可读。
 - 规则层改动：`.agov/hook` 等受保护路径对 agent 只读；补丁写 `tools/T-xxx-*.patch`，人工终端执行 `py -3 tools/release.py` 一条命令完成应用/计数同步/校验/打包/宿主/关单/提交推送；补丁名含 `T-xxx` 视为发布通过即验收。
+- 安装边界：`install.py` 只写目标仓库 `.agov/`（含 `.agov/README.md`、`.agov/host/` 全宿主模板、`.agov/.gitignore`、`scripts/finalize.py`）；根 `AGENTS.md` 与宿主配置由下游 AI 按 `.agov/README.md` 完成；`verify.py --phase installer|full` 分阶段验收；上游宿主更新由 `tools/release.py` 调 `wire_hosts.py`（人工终端）。
 - 受保护路径：`.git`、`.agov/hook`、`.agov/state` 只读；源仓库自举/升级与 `install.py --only hook|knowledge` 由人工终端执行；build 只改 `--only docs` 与文档数据。
 
 ## 边界

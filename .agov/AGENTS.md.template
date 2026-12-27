@@ -1,6 +1,8 @@
 <!-- agov:managed -->
 # AGENTS.md
 
+> 托管模板版本：v2（2026-12-28；可注入口径不重复写入，本文件只留项目卡/路由/动作规则）
+
 > 本文件由 agent-governance 模板托管（真源 `.agov/AGENTS.md.template`；协议章节以模板为准，项目自有内容写在本模板的占位章节）。上游/下游边界与文件归属见 `.agov/UPSTREAM.md`；安装/升级/迁移见 `.agov/INSTALL.md`、`.agov/UPGRADE.md`、`.agov/AGENTS-MIGRATION.md`；完整共享协议见上游安装包 `references/`（不随安装入仓库），运行期由 hook 每轮注入提醒。字符预算：软 6000 / 硬 8000（`verify.py` 检查，行数不设硬限）。
 
 ## 项目

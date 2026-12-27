@@ -1,15 +1,15 @@
 # AGENTS-MIGRATION.md（AGENTS.md 托管与自定义项目迁移）
 
-> 给目标仓库的 AI 读。回答两个问题：AGENTS.md 归谁管；已有自定义 AGENTS.md 的项目怎么对齐。
-> 本文件随产物分发并在安装时复制到 `.agov/AGENTS-MIGRATION.md`；重装会覆盖，不要手改。
+> 给目标仓库的 AI 按需查阅。回答两个问题：AGENTS.md 归谁管；已有自定义 AGENTS.md 的项目怎么对齐。
+> 唯一首读是 `.agov/README.md`。本文件随产物分发并在安装时复制到 `.agov/AGENTS-MIGRATION.md`；重装会覆盖，不要手改。
 
 ## 1. 托管声明
 
 **目标仓库根目录的 `AGENTS.md` 由 agent-governance（agov）托管管理。**
 
 - 真源是 `.agov/AGENTS.md.template`（上游模板，安装/升级时刷新，只读参考）。
-- 安装器负责：没有 `AGENTS.md` 时按模板生成；升级时刷新模板；`verify.py` 校验章节与协议口径。
-- 托管标记：AGENTS.md 首行 `<!-- agov:managed -->` 表示该文件已按 agov 模板托管。
+- 安装器只写 `.agov/`，**不创建也不覆盖根 `AGENTS.md`**；由下游 AI 按本文件创建或对齐，`verify.py` 校验章节与协议口径。
+- 托管标记：`AGENTS.md` 首行 `<!-- agov:managed -->` 表示该文件已按 agov 模板托管；模板首部含「托管模板版本：vX」，实例 `AGENTS.md` 顶部写同一版本行，`verify.py` 对版本落后给建议提示（不失败）。
 - 协议章节（验证、收尾回执、挂起账本、提交推送、受保护路径、未覆盖情形等）以模板为准，**不要手改**；上游升级以新模板为准。
 - 项目自有内容（项目卡、命令、模块、场景入口、代码风格、非常规约定、边界）写在模板对应的占位章节里，不另起体系。
 
@@ -17,7 +17,7 @@
 
 ### A. 没有 AGENTS.md
 
-安装器已按模板生成（含 `{{占位符}}` 与托管标记）。你把占位符填成本仓库真实内容即可，其余协议章节保留原文。
+按 `.agov/AGENTS.md.template` 在仓库根创建 `AGENTS.md`（首行保留 `<!-- agov:managed -->`），把 `{{占位符}}` 填成本仓库真实内容，其余协议章节保留模板原文。
 
 ### B. 已有 AGENTS.md 且已托管（首行有 `<!-- agov:managed -->`）
 
@@ -38,8 +38,8 @@
    - 长期偏好/约定 → `.agov/docs` 的 `kind=pref`（`py -3 .agov/docs/ai_doc.py new --kind pref --title "..."`，编号 F-xxx）
    - 可复用经验 → `.agov/knowledge/<库名>/`（含 `00-索引.md` 条目）
    - 流程配方 → `.agov/workflows/<名字>.md`
-5. 在 `AGENTS.md` 首行加上托管标记 `<!-- agov:managed -->`。
-6. 验收：重跑安装器（同一命令，幂等）刷新 `.agov/UPSTREAM.md` 与 `.agov/UPGRADE-TODO.md`（待办清空、显示已对齐）；`py -3 .agov/scripts/verify.py --target .` 无「AGENTS.md 未托管或口径待对齐」提示；`.agov/UPSTREAM.md`「给下游 AI」显示已对齐；`AGENTS.md` 含模板全部章节。
+5. 在 `AGENTS.md` 首行加上托管标记 `<!-- agov:managed -->`；旧文件备份到 `.agov/backup/`。
+6. 验收：运行 `py -3 .agov/scripts/finalize.py` 刷新 `.agov/UPSTREAM.md` 与 `setup`（返回 0、显示已对齐）；`py -3 .agov/scripts/verify.py --target .` 无「AGENTS.md 未托管或口径待对齐」提示；`AGENTS.md` 含模板全部章节。
 
 ## 3. 边界
 

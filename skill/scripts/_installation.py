@@ -12,6 +12,7 @@ from pathlib import Path
 
 
 INVENTORY = Path(".agov/INSTALLATION.json")
+RELEASE_ID_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.(\d+)$")
 AGENTS_MANAGED_MARK = "<!-- agov:managed -->"
 AGENTS_STALE_PHRASES = ("无需人工终端指令", "固定给「【需要你输入的指令】」代码块")
 AGENTS_WORKFLOW_MARKERS = (
@@ -370,6 +371,95 @@ def agents_state(target):
     return "managed"
 
 
+def release_key(release_id):
+    """发布 id 排序键：YYYY-MM-DD.N；纯日期（旧版 package_version）排在当日编号之后。"""
+    rid = str(release_id or "").strip()
+    m = RELEASE_ID_RE.match(rid)
+    if m:
+        return (m.group(1), int(m.group(2)))
+    if re.match(r"^\d{4}-\d{2}-\d{2}$", rid):
+        return (rid, 10 ** 6)
+    return ("", 0)
+
+
+def release_ids(changelog_dir):
+    """发布卡目录里合法的发布 id 列表（排除 00-索引.md），按旧→新排序。"""
+    base = Path(changelog_dir)
+    ids = []
+    if base.is_dir():
+        for path in base.glob("*.md"):
+            if RELEASE_ID_RE.match(path.stem):
+                ids.append(path.stem)
+    return sorted(ids, key=release_key)
+
+
+def release_title(text, release_id=""):
+    """从发布卡第一行 `# <id> 标题` 取标题。"""
+    for line in str(text or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            title = line.lstrip("#").strip()
+            if release_id and title.startswith(release_id):
+                title = title[len(release_id):].strip()
+            return title
+        return ""
+    return ""
+
+
+def release_upgrade_action(text):
+    """提取发布卡里的「升级：」行（可续行）；返回空串表示未写。"""
+    lines = str(text or "").splitlines()
+    for i, line in enumerate(lines):
+        m = re.match(r"^-\s*升级[：:]\s*(.*)$", line.strip())
+        if not m:
+            continue
+        parts = [m.group(1).strip()]
+        for nxt in lines[i + 1:]:
+            if not nxt.strip():
+                break
+            if re.match(r"^-\s*(改动|升级|验证)[：:]", nxt.strip()):
+                break
+            if nxt.lstrip().startswith("#"):
+                break
+            parts.append(nxt.strip())
+        raw = " ".join(p for p in parts if p).strip()
+        segs = [s.strip() for s in re.split(r"[；;]", raw) if s.strip()]
+        kept = [s for s in segs
+                if not re.match(r"^(人工终端|上游|维护者|源仓库|发布|发版)", s)]
+        return "；".join(kept).strip() or raw
+    return ""
+
+
+def no_downstream_action(action):
+    """发布卡的升级行是否为「无下游动作」。"""
+    text = str(action or "").strip()
+    if not text or text.startswith("无"):
+        return True
+    return "无项目侧迁移动作" in text or "无需额外迁移" in text
+
+
+def todo_unchecked(path):
+    """TODO.md 里尚未勾选的条目文本列表。"""
+    path = Path(path)
+    if not path.is_file():
+        return []
+    out = []
+    text = path.read_text(encoding="utf-8", errors="replace")
+    for line in text.splitlines():
+        m = re.match(r"^\s*-\s*\[\s\]\s*(.+)$", line)
+        if m:
+            out.append(m.group(1).strip())
+    return out
+
+
+def template_version(text):
+    """取文首「托管模板版本：vX」里的版本标记。"""
+    m = re.search(r"托管模板版本：\s*([^\s（(]+)", str(text or ""))
+    return m.group(1) if m else ""
+
+
 def agents_align_todos(target, template_path):
     """目标根 AGENTS.md 与最新工作流参考的差异清单（给下游 AI 的对齐待办）。"""
     target = Path(target)
@@ -397,6 +487,9 @@ def agents_align_todos(target, template_path):
         missing = [n for n in template_section_names(tpl) if n not in have]
         if missing:
             todos.append("缺少章节：%s" % "、".join(missing))
+        tpl_ver = template_version(tpl)
+        if tpl_ver and template_version(text) != tpl_ver:
+            todos.append("模板版本落后：AGENTS.md 顶部补「托管模板版本：%s」并按 `.agov/AGENTS.md.template` 对齐新口径" % tpl_ver)
     return todos
 
 

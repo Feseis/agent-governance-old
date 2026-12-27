@@ -61,12 +61,12 @@ def run(cmd, cwd, stdin=None, env=None):
                           capture_output=True, env=child_env)
 
 
-def _top_changelog_date(path: Path) -> str:
+def _changelog_version(path: Path) -> str:
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except Exception:
         return ""
-    m = re.search(r"(?m)^##\s+(\d{4}-\d{2}-\d{2})", text)
+    m = re.search(r"当前版本[：:]\s*(\d{4}-\d{2}-\d{2}(?:\.\d+)?)", text)
     return m.group(1) if m else ""
 
 
@@ -334,6 +334,16 @@ def main() -> int:
     check("唯一首读入口 .agov/README.md 就位", entry_ok,
           "" if entry_ok else "缺少 .agov/README.md 或内容不完整；请用新版产物重装/升级")
 
+    todo_file = target / ".agov" / "TODO.md"
+    check("任务卡 .agov/TODO.md 就位", todo_file.is_file(),
+          "" if todo_file.is_file() else "缺少 .agov/TODO.md；请用新版产物重装/升级")
+    changelog_dir = target / ".agov" / "changelog"
+    check("发布卡 .agov/changelog 就位", bool(installation.release_ids(changelog_dir)),
+          "" if installation.release_ids(changelog_dir) else "缺少 .agov/changelog/ 发布卡；请用新版产物重装/升级")
+    guide_ok = (target / ".agov" / "knowledge" / "agov-guide" / "00-索引.md").is_file()
+    check("受管知识库 agov-guide 就位", guide_ok,
+          "" if guide_ok else "缺少 .agov/knowledge/agov-guide/；请用新版产物重装/升级")
+
     host_tpl_missing = [n for n in ("trae.json", "codex.json", "workbuddy.json", "pi.ts")
                         if not (target / ".agov" / "host" / n).is_file()]
     check("宿主接线模板 .agov/host 就位", not host_tpl_missing,
@@ -378,6 +388,12 @@ def main() -> int:
               "" if not setup.get("needs_setup") else
               "setup.needs_setup=true（%s）；按 .agov/README.md 完成并运行 py -3 .agov/scripts/finalize.py"
               % (setup.get("phase") or "needs_setup"))
+    if todo_file.is_file():
+        unchecked = installation.todo_unchecked(todo_file)
+        check("任务卡 TODO.md 已全部完成", not unchecked,
+              "" if not unchecked else
+              ("还有 %d 项未勾选：%s" % (len(unchecked), "；".join(unchecked[:3]))
+               + (" 等" if len(unchecked) > 3 else "")))
 
     # 2 hook 配置（Trae / Codex 按存在的文件自动识别）
     found_hosts = []
@@ -558,8 +574,8 @@ def main() -> int:
         ref_self = (package / "assets" / ".agov" / "hook" / "selftest.py") if package else None
         baseline = None
         if ref_self is not None and ref_self.is_file():
-            ref_text = ref_self.read_text(encoding="utf-8", errors="replace")
-            baseline = len(re.findall(r"(?m)^@case\(", ref_text))
+            ref_self_text = ref_self.read_text(encoding="utf-8", errors="replace")
+            baseline = len(re.findall(r"(?m)^@case\(", ref_self_text))
         if args.skip_selftest:
             target_text = selftest.read_text(encoding="utf-8", errors="replace")
             actual = len(re.findall(r"(?m)^@case\(", target_text))
@@ -620,14 +636,14 @@ def main() -> int:
 
     warnings = []
     if package is not None:
-        product_changelog = package / "CHANGELOG.md"
-        target_changelog = target / ".agov" / "CHANGELOG.md"
-        prod_date = _top_changelog_date(product_changelog)
-        tgt_date = _top_changelog_date(target_changelog)
-        if prod_date and (not tgt_date or tgt_date < prod_date):
+        product_ids = installation.release_ids(package / "assets" / ".agov" / "changelog")
+        target_ids = installation.release_ids(target / ".agov" / "changelog")
+        prod_ver = product_ids[-1] if product_ids else _changelog_version(package / "CHANGELOG.md")
+        tgt_ver = target_ids[-1] if target_ids else _changelog_version(target / ".agov" / "CHANGELOG.md")
+        if prod_ver and (not tgt_ver or installation.release_key(tgt_ver) < installation.release_key(prod_ver)):
             warnings.append(
-                "目标 .agov/CHANGELOG.md 顶部为 %s，落后于产物 %s；可用产物 scripts/install.py --only hook|docs --force 同步"
-                % (tgt_date or "缺失", prod_date))
+                "目标 .agov/changelog 当前版本为 %s，落后于产物 %s；请重跑安装器同步"
+                % (tgt_ver or "缺失", prod_ver))
     dirty = _protected_dirty(target)
     if dirty:
         preview = "、".join(ln.strip() for ln in dirty[:5])
@@ -640,6 +656,14 @@ def main() -> int:
         missing_marks = [m for m in ("<!-- agov:managed -->", "AI-first", "F-xxx",
                                      "workflows", "--read-only brief", "验证档")
                          if m not in atext]
+        tpl_version = ""
+        if agents_ref.is_file():
+            tm = re.search(r"托管模板版本：\s*([^\s（(]+)", ref_text)
+            tpl_version = tm.group(1) if tm else ""
+        if tpl_version and ("托管模板版本：%s" % tpl_version) not in atext:
+            warnings.append(
+                "AGENTS.md 模板版本落后（模板为 %s）：按 .agov/AGENTS-MIGRATION.md 对齐，仅提示"
+                % tpl_version)
         if stale_hits or missing_marks:
             bits = []
             if stale_hits:
@@ -648,7 +672,7 @@ def main() -> int:
                 bits.append("缺少「%s」" % "」「".join(missing_marks))
             warnings.append(
                 "AGENTS.md 未托管或口径待对齐（%s）：请下游 AI 按 .agov/AGENTS-MIGRATION.md 对齐 AGENTS.md"
-                "（保留项目自有内容，加托管标记），详见 .agov/UPGRADE-TODO.md" % "；".join(bits))
+                "（保留项目自有内容，加托管标记），详见 .agov/TODO.md" % "；".join(bits))
         elif upstream.is_file():
             up_text = upstream.read_text(encoding="utf-8", errors="replace")
             if "下游 AI 必做" in up_text:

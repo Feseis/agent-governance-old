@@ -21,9 +21,10 @@
   references/*.md
   scripts/*.py
   assets/.agov/{hook,docs}
-  assets/.agov/knowledge/    （来自 .agov/knowledge）
+  assets/.agov/knowledge/    （来自 .agov/knowledge：README、_template、受管 agov-guide）
   assets/.agov/workflows/README.md （工作流目录说明；项目自有配方不入包、升级不覆盖）
-  assets/.agov/CHANGELOG.md  （来自 skill/CHANGELOG.md，随 install 进目标仓库）
+  assets/.agov/changelog/    （来自 skill/changelog，每发布一卡 + 00-索引.md）
+  assets/.agov/CHANGELOG.md  （薄索引，来自 skill/CHANGELOG.md，随 install 进目标仓库）
   assets/.agov/README.md     （唯一首读入口，来自 skill/assets/agov-README.md）
   assets/.agov/.gitignore    （只作用于 .agov/ 的忽略规则，来自 skill/assets/agov-gitignore）
   assets/.agov/host/{trae.json,codex.json,workbuddy.json,pi.ts} （宿主接线模板，来自 skill/assets/hooks）
@@ -62,9 +63,11 @@ DIRS = [
                           "selftest_docs.py", "view_template.html", "preview_template.html")),
     (".agov/knowledge", "assets/.agov/knowledge",
      lambda p: p == ROOT / ".agov" / "knowledge" / "README.md"
-     or "_template" in p.relative_to(ROOT / ".agov" / "knowledge").parts),
+     or "_template" in p.relative_to(ROOT / ".agov" / "knowledge").parts
+     or "agov-guide" in p.relative_to(ROOT / ".agov" / "knowledge").parts),
     (".agov/workflows", "assets/.agov/workflows",
      lambda p: p.name == "README.md"),          # 只带目录说明；项目自有配方不入包、升级不覆盖
+    ("skill/changelog", "assets/.agov/changelog", None),
     ("skill/assets/hooks", "assets/.agov/host", None),  # 宿主接线模板随 .agov/ 分发
 ]
 

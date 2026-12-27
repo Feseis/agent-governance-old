@@ -110,6 +110,8 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-070','decision','派生一致性与模型输出契约修正（AI-first 体检 P0）','生效',70,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py','py -3 .agov/docs/selftest_docs.py',NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-071','decision','默认安装与更新机制：静态产物 + 三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管','生效',71,'2026-12-27','2026-12-27',NULL,NULL,'skill/scripts/install.py;AGENTS.md.template;skill/assets','py -3 tools/check_consistency.py',NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-072','decision','fall 2026-12-27 反馈与实践数据整改：下载授权解耦、ai_doc 手感、只读白名单、注入降噪与安装元数据','生效',72,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-073','decision','fail-closed 边界收窄与减法优先（P-054）','生效',73,'2026-12-28','2026-12-28',NULL,NULL,'skill/references/01-模型与边界.md;.agov/hook/gate.py;tools/rule_audit.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-074','decision','下游更新流程重做：发布卡拆分、TODO 任务卡、固定授权话与受管 agov-guide','生效',74,'2026-12-28','2026-12-28',NULL,NULL,'skill/scripts/install.py;skill/scripts/finalize.py;skill/scripts/verify.py;tools/package.py;.agov/knowledge/agov-guide/00-索引.md',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-001','pref','给用户的说明用最直白的话，先给结论、少术语','生效',1,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-002','pref','人工终端交接只给一条发布入口命令，不重复罗列脚本内部步骤','生效',2,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-003','pref','自检默认派子 agent 模拟真实使用，不只跑单测','生效',3,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
@@ -204,6 +206,13 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-086','todo','宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。','已完成',86,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/mode.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-087','todo','plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。','已完成',87,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/py_analysis.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-088','todo','自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。','已完成',88,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-089','todo','规则层减法与只读放宽（P-051/P-052）','待办',89,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/gate.py;.agov/hook/cmd_policy.py;.agov/hook/script_effects.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-090','todo','规则减法审计与生命周期（P-053）','已完成',90,'2026-12-28','2026-12-28',NULL,NULL,'tools/rule_audit.py;skill/references/01-模型与边界.md',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-091','todo','框架原则决策：fail-closed 边界收窄与减法优先（P-054）','已完成',91,'2026-12-28','2026-12-28',NULL,NULL,'skill/references/01-模型与边界.md',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-092','todo','知识库与工作流：规则减法审计（P-055）','已完成',92,'2026-12-28','2026-12-28',NULL,NULL,'.agov/knowledge/agov-practice/00-索引.md;.agov/workflows/规则减法审计.md',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-093','todo','AGENTS.md 托管：模板版本提示与减薄（P-056）','已完成',93,'2026-12-28','2026-12-28',NULL,NULL,'AGENTS.md.template;skill/scripts/verify.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-094','todo','发布流程固化：发布前派子 agent 模拟真实使用自检（F-003）','已完成',94,'2026-12-28','2026-12-28',NULL,NULL,'tools/release.py;skill/references/01-模型与边界.md;AGENTS.md',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-095','todo','落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）','已完成',95,'2026-12-28','2026-12-28',NULL,NULL,'tools/T-095-format-inject-todo.patch;skill/scripts/install.py',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -529,6 +538,18 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-071',1,'背景','背
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-071',2,'决策','决策','1) 默认安装/更新形式：用户把静态产物（agov.pyz 或 agent-governance-installer/）放到目标仓库后，由目标仓库的 AI 读 .agov/INSTALL.md（新装）或 .agov/UPGRADE.md（升级）完成剩余步骤并逐项验收；安装器只做受控写入（.agov 框架、hooks 配置、模板、手册、待办清单），不再输出泛化对齐指令。2) 三份 AI 手册随产物分发并在安装时复制到 .agov/：INSTALL.md（零基础新装）、UPGRADE.md（旧版对齐）、AGENTS-MIGRATION.md（AGENTS.md 托管与自定义迁移）。3) AGENTS.md 由 agov 模板托管：模板为准、安装器生成/刷新、verify 校验，模板带托管标记；已有 AGENTS.md 不覆盖，由下游 AI 读 AGENTS-MIGRATION.md 把项目自有内容并入模板章节或迁入 .agov/docs、.agov/knowledge，完成后通过 verify。4) 升级时安装器生成 .agov/UPGRADE-TODO.md（对齐待办 + 升级动作 + 验证命令）；对齐检测改用新口径标记（AI-first/偏好 F-xxx/workflows/--read-only brief/验证档），缺标记即判未对齐。5) CHANGELOG 顶部条目仍为权威变更说明，UPGRADE-TODO 直接列可执行清单。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-072',1,'背景','背景','两份 fall 2026-12-27 反馈（10 项 + 7 项）与 fall 三天实践数据（7874 审计 / 21765 自反馈事件 / 290 文档 / 11 知识库）核实：下载授权与模式槽耦合且无 TTL、ai_doc 参数/编辑边界、plan 只读白名单误拒、check 派生与内容混排、知识库全量前缀歧义、安装元数据占位与缺 SNAPSHOT、决策只增不废、自反馈诊断噪声、宿主自动续跑被当 plan。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-072',2,'决策','决策','① 下载授权独立 download.json（默认 30 分钟 TTL，--allow-download 不改模式槽，--revoke-download 撤销，注入显示剩余时间）；② ai_doc 增 get --json/--raw、--read-only 子命令后置兼容、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、supersede 一步替代、check 失败分组与 R20 决策膨胀告警、brief 决策累计口径、R18 过滤省略号/区间/纯扩展名；③ 规则层补丁（T-077/T-080/T-081/T-085/T-086/T-087）：只读白名单补 env/df/java/npm/git/unzip/Get-CimInstance/Get-PSDrive/只读循环与 python -c glob/zipfile、注入与拒绝文案统一、自动续跑保持上一轮模式、自反馈历史已轮转单列；④ 安装器 pyz 模式回填 agov.pyz、build_zipapp 生成 SNAPSHOT、finalize trust 标配置一致（待宿主重载生效）；⑤ 自检模式落为偏好 F-003：默认派子 agent 模拟真实使用。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-073',1,'背景','背景','2026-12-27 Codex 实机日志复盘：229 次判定 8 次拒绝 7 次误伤，全部集中在只读诊断/临时副本/只读参数；规则层历史增删比约 6.6:1，减法靠用户点名或专项体检才发生。用户指出分析要带减法思维，且 D-020 只禁补救未提先减。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-073',2,'决策','决策','1) 原则层：改动先做减法，先列可删除/可放宽/可合并的现有规则、白名单与分支（删除零成本，优先于新增），删完仍不足再按 D-020 结构判定新增；写入 references/01 改动判定段。2) fail-closed 边界收窄：只对写/删/状态变更与真实受保护路径 fail-closed；只读诊断、临时副本隔离验证、只读脚本路径参数默认放行；判定按真实路径与 AST 写目标，不做命令文本路径字样匹配（规则层补丁 T-089 落地）。3) 规则代谢：tools/rule_audit.py 只读审计输出 0 命中/高误伤清单；规则码带 lifecycle（active/deprecated/replaced_by/available_until），先标弃用观察再删；删前跑 deny-corpus 回放。4) 误伤数据反哺：friction_metrics 只读误拒候选作为规则迭代输入，不另建流程。5) 明确不做：不新增规则预算系统/注册表/自动清理机器人；不降低写/删/状态变更与受保护路径红线。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-073',3,'影响','影响','references/01 增加减法优先与 fail-closed 边界口径；规则层补丁 tools/T-089-rules-subtraction.patch 应用后误伤场景回归为 allow；知识库新增条目 4/5 与工作流 规则减法审计；后续按 rule_audit 清单先降级观察再删。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-074',1,'背景','背景','2026-12-28 下游 fall 升级复盘：用户按"执行 agov.pyz → 对 AI 说看一眼 .agov"操作，AI 只做只读汇报就停住。根因：安装器 `needs_setup` 漏判升级（fall 写入 mode=refresh/needs_setup=false），首读 README 写"needs_setup=false 不要改文件"；版本号只取 CHANGELOG 顶部日期，同日多次发布分不清新旧，UPGRADE-TODO 升级动作只剩一句"读晚于旧版本的条目"；verify 不看待办，35/35 PASS 掩盖未更新；CHANGELOG 单文件 106 条约 214KB 不适合 AI 读；进展/完成态在重装时被覆盖丢失。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-074',2,'决策','决策','1) 版本身份改发布 id `YYYY-MM-DD.N`：`skill/changelog/<id>.md` 每发布一卡 + `00-索引.md` + 薄 `CHANGELOG.md`；打包到 `assets/.agov/changelog/`，安装后 `.agov/changelog/`；`package_version` 为发布 id。
+2) 安装器按 `INSTALLATION.json` 的 `upgrade.seen_ids` 与包内发布 id 差集算新增；`finalize.py` 成功才推进 `seen_ids`，重跑不丢 pending；旧安装按旧版本日期建基线，只列之后的发布卡；无版本记录旧安装只把最新发布算待办。
+3) 统一任务卡 `.agov/TODO.md`（新装/升级/无变化三态）：新增发布卡「升级：」行原样生成动作，`升级：无` 自动标完成；AGENTS 对齐（含模板版本落后）、宿主核对、finalize/验收清单；`finalize.py` 与 `verify.py` 把 TODO 未勾视为未完成；旧 `UPGRADE-TODO.md` 写指针。
+4) 固定指令自带写授权：新装输出「对 AI 说：看一眼 .agov 并完成接入 do」，升级「…并完成升级 do」；`needs_setup` 由 fresh/pending/align/agents 判定，同版本零变化才 false。
+5) `.agov/README.md` 改为一页状态机（先读 TODO）+ 目录地图 + 细则路由；三份手册/UPSTREAM 模板同步。
+6) 新增受管知识库 `.agov/knowledge/agov-guide/`（安装器随装刷新、`check_knowledge` 不要求 triggers 声明）；规则层补丁 T-095：`mode.py` 在 TODO 有未勾项时注入一行提醒，`script_effects._install_spec` 写面补 TODO/changelog/agov-guide，selftest 补用例。
+7) `tools/ci.py` 冒烟改测：TODO 未勾 finalize 失败→勾选通过、升级保留、同版本幂等且 UPSTREAM 字节稳定、新装/升级产物目录与 is 输出断言更新。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-074',3,'验证','验证','`selftest.py`（补丁后 117/117）、`selftest_docs.py` 60/60、`tools/ci.py` 全过、`ai_doc.py check` 0 项不通过、`check_consistency.py` PASS、`check_knowledge.py --strict` PASS；临时包新装/旧日期基线升级/未勾 finalize 失败路径实测。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-001',1,'来源','来源','2026-12-27 用户纠正：用最直白的话跟我说明');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-002',1,'来源','来源','2026-12-27 发布交接复盘（D-050）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-003',1,'来源','来源','2026-12-27 用户指定：以后所有自检模式都采取派子 agent 模拟真实使用的模式');
@@ -1021,6 +1042,26 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',1,'目标','目
 来源：挂起项 P-050（proposed 转正）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',2,'验收','验收','待明确（由挂起项 P-050 转正，需补充可验收标准）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',3,'进展','进展','已完成：新增偏好 F-003（自检默认派子 agent 模拟真实使用）；本轮收尾按该模式派子 agent 模拟使用自检。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-089',1,'目标','目标','判定层减法与只读放宽：删路径字样兜底（保留 AST 写目标与真实路径判定）、仓库外带签名副本认只读、git apply --check/--stat 只读豁免、plan 纯字面量 $env: 赋值前缀放行、脚本文件执行不扫路径参数；补丁 tools/T-089-rules-subtraction.patch，人工终端 release 应用。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-089',2,'验收','验收','临时副本 selftest 116/116 通过（补丁应用后）；新增用例 115 覆盖临时副本/只读参数/git apply --check/$env 前缀/真实写保护；release 应用后全量校验通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-089',3,'进展','进展','2026-12-28 补丁 tools/T-089-rules-subtraction.patch 完成；临时副本应用（含遗留补丁 codex-spawn-agent.patch）selftest 116/116。子 agent 自检发现 4 处边界问题已修：外部副本认只读收紧为内容与仓库规范脚本字节一致；node -e/exec 内联写仍拒；git apply -- 之后参数不豁免；plan 下 git apply --check 放行。另修遗留补丁两处断言（apply_patch 期望、mode 变量遮蔽）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-090',1,'目标','目标','新增只读审计脚本 tools/rule_audit.py：从 audit 命中数 + feedback 误拒候选 + deny-corpus 生成 0 命中/高误伤规则清单；规则码生命周期元数据（deprecated/replacedBy/availableUntil，先标不删）；references/01 改动判定段补优先删除/放宽现有规则（删除零成本）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-090',2,'验收','验收','rule_audit.py 只读运行输出清单且不改任何文件；references/01 含减法优先口径；check_consistency 与文档回归通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-090',3,'进展','进展','2026-12-28 新增只读审计脚本 tools/rule_audit.py（0 命中/高误伤清单 + 规则码 lifecycle 元数据），references/01 改动判定段补减法优先口径；已跑出清单验证。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-091',1,'目标','目标','落库决策：只对写/删/状态变更 fail-closed，只读诊断/临时副本/只读参数默认放行；分析先做减法（可删/可放宽清单优先）；同步 references/01 与使用说明书。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-091',2,'验收','验收','新决策 D-073 生效并同步 references/01；文档回归与 check_consistency 通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-091',3,'进展','进展','2026-12-28 落库 D-073（fail-closed 边界收窄与减法优先），references/01 同步 fail-closed 边界与减法优先口径。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-092',1,'目标','目标','agov-practice 新增 2 条（规则只增不减的熵增与减法审计；fail-closed 边界与隔离验证姿势），更新索引与强度分布；workflows 新增规则减法审计配方。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-092',2,'验收','验收','check_knowledge.py --target . --strict 通过；索引条目数与强度分布一致。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-092',3,'进展','进展','2026-12-28 agov-practice 新增 02-规则与验证.md（条目 4/5）并更新索引与强度分布；workflows 新增 规则减法审计.md；check_knowledge --strict 通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-093',1,'目标','目标','模板加托管版本行，verify 检查实例缺失关键口径只给建议提示不失败；模板继续减薄（可注入口径不重复写）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-093',2,'验收','验收','verify 对缺失口径给出提示且不改变判定；模板行数不增；ci 通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-093',3,'进展','进展','2026-12-28 模板加托管模板版本 v2 行（根与 .agov 同步），verify.py 增模板版本落后提示（仅建议不失败），模板标注可注入口径不重复写入。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-094',1,'目标','目标','把测试前派子 agent 模拟真实使用走完整流程固化为发布流程之一（release.py 说明/输出、AGENTS 发布段、references/01 验证档、使用说明书）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-094',2,'验收','验收','发布流程文档与 release.py 输出均含该要求；文档回归与 check_consistency 通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-094',3,'进展','进展','2026-12-28 固化发布前子 agent 自检（F-003）到 release.py 说明与输出、AGENTS.md 发布/规则层改动段、references/01 验证档第 8 条与使用说明书发布段。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-095',1,'目标','目标','落地 D-074 的下游更新流程：CHANGELOG 发布卡拆分、`.agov/TODO.md` 任务卡与 seen_ids 增量、固定授权指令、finalize/verify 门禁、受管 agov-guide 知识库与 TODO 注入提醒（规则层补丁 T-095）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-095',2,'验收','验收','`tools/ci.py` 全过（含新流程临时安装/升级冒烟与 TODO 门禁）；补丁 T-095 应用后 `selftest.py` 117/117；`ai_doc.py check`、`check_consistency.py`、`check_knowledge.py --strict` 通过；真实下游 fall 重跑新版安装器后生成 TODO 并可按固定指令完成升级。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -1120,6 +1161,9 @@ INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-081','cites','menti
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-085','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-086','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-087','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-073','D-020','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-073','T-089','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-074','T-095','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('F-002','D-050','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('M-001','D-002','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('M-001','D-064','cites','mention');
@@ -1232,6 +1276,9 @@ INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-070','T-072','cites','menti
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-071','D-068','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-074','D-071','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-088','F-003','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-091','D-073','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-094','F-003','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-095','D-074','cites','mention');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',1,'2026-12-16T11:12:35','create','{"title": "AGENTS.md 模板按操作手册重构", "kind": "decision"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',2,'2026-12-16T11:12:53','update','{"section": "背景", "body": "旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',3,'2026-12-16T11:12:54','update','{"section": "决策", "body": "模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。"}');
@@ -1498,6 +1545,8 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-070',1,'2026-12-27T14:41:24'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-071',1,'2026-12-27T16:11:03','create','{"title": "默认安装与更新机制：静态产物 + 三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管", "kind": "decision", "status": "生效", "sections": ["背景", "决策"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-071',2,'2026-12-27T16:21:42','status','{"verify": "py -3 tools/check_consistency.py"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-072',1,'2026-12-27T22:21:07','create','{"title": "fall 2026-12-27 反馈与实践数据整改：下载授权解耦、ai_doc 手感、只读白名单、注入降噪与安装元数据", "kind": "decision", "status": "生效", "sections": ["背景", "决策"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-073',1,'2026-12-28T00:28:47','create','{"title": "fail-closed 边界收窄与减法优先（P-054）", "kind": "decision", "status": "生效", "sections": ["背景", "决策", "影响"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-074',1,'2026-12-28T01:44:09','create','{"title": "下游更新流程重做：发布卡拆分、TODO 任务卡、固定授权话与受管 agov-guide", "kind": "decision", "status": "生效", "sections": ["背景", "决策", "验证"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-001',1,'2026-12-27T14:40:04','create','{"title": "给用户的说明用最直白的话，先给结论、少术语", "kind": "pref", "status": "生效", "sections": ["来源"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-002',1,'2026-12-27T14:40:05','create','{"title": "人工终端交接只给一条发布入口命令，不重复罗列脚本内部步骤", "kind": "pref", "status": "生效", "sections": ["来源"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-003',1,'2026-12-27T22:07:43','create','{"title": "自检默认派子 agent 模拟真实使用，不只跑单测", "kind": "pref", "status": "生效", "sections": ["来源"]}');
@@ -1978,4 +2027,22 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-087',3,'2026-12-27T22:34:07'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',1,'2026-12-27T22:20:40','create','{"title": "自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',2,'2026-12-27T22:21:25','status','{"status": "已完成"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',3,'2026-12-27T22:21:26','update','{"section": "进展", "body": "已完成：新增偏好 F-003（自检默认派子 agent 模拟真实使用）；本轮收尾按该模式派子 agent 模拟使用自检。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-089',1,'2026-12-28T00:27:16','create','{"title": "规则层减法与只读放宽（P-051/P-052）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-089',2,'2026-12-28T00:42:50','update','{"section": "进展", "body": "2026-12-28 补丁 tools/T-089-rules-subtraction.patch 完成；临时副本应用（含遗留补丁 codex-spawn-agent.patch）selftest 116/116。子 agent 自检发现 4 处边界问题已修：外部副本认只读收紧为内容与仓库规范脚本字节一致；node -e/exec 内联写仍拒；git apply -- 之后参数不豁免；plan 下 git apply --check 放行。另修遗留补丁两处断言（apply_patch 期望、mode 变量遮蔽）。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-090',1,'2026-12-28T00:27:16','create','{"title": "规则减法审计与生命周期（P-053）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-090',2,'2026-12-28T00:34:01','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-090',3,'2026-12-28T00:34:07','update','{"section": "进展", "body": "2026-12-28 新增只读审计脚本 tools/rule_audit.py（0 命中/高误伤清单 + 规则码 lifecycle 元数据），references/01 改动判定段补减法优先口径；已跑出清单验证。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-091',1,'2026-12-28T00:27:17','create','{"title": "框架原则决策：fail-closed 边界收窄与减法优先（P-054）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-091',2,'2026-12-28T00:34:08','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-091',3,'2026-12-28T00:34:08','update','{"section": "进展", "body": "2026-12-28 落库 D-073（fail-closed 边界收窄与减法优先），references/01 同步 fail-closed 边界与减法优先口径。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-092',1,'2026-12-28T00:27:18','create','{"title": "知识库与工作流：规则减法审计（P-055）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-092',2,'2026-12-28T00:34:09','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-092',3,'2026-12-28T00:34:09','update','{"section": "进展", "body": "2026-12-28 agov-practice 新增 02-规则与验证.md（条目 4/5）并更新索引与强度分布；workflows 新增 规则减法审计.md；check_knowledge --strict 通过。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-093',1,'2026-12-28T00:27:18','create','{"title": "AGENTS.md 托管：模板版本提示与减薄（P-056）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-093',2,'2026-12-28T00:34:10','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-093',3,'2026-12-28T00:34:11','update','{"section": "进展", "body": "2026-12-28 模板加托管模板版本 v2 行（根与 .agov 同步），verify.py 增模板版本落后提示（仅建议不失败），模板标注可注入口径不重复写入。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-094',1,'2026-12-28T00:27:19','create','{"title": "发布流程固化：发布前派子 agent 模拟真实使用自检（F-003）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-094',2,'2026-12-28T00:34:11','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-094',3,'2026-12-28T00:34:12','update','{"section": "进展", "body": "2026-12-28 固化发布前子 agent 自检（F-003）到 release.py 说明与输出、AGENTS.md 发布/规则层改动段、references/01 验证档第 8 条与使用说明书发布段。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-095',1,'2026-12-28T01:44:13','create','{"title": "落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）", "kind": "todo", "status": "已完成", "sections": ["目标", "验收"]}');
 COMMIT;

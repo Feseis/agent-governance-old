@@ -6,7 +6,7 @@
   python tools/build_zipapp.py --out dist/agov.pyz
   python tools/build_zipapp.py --source ../agent-governance-installer --out dist/agov.pyz
 
-内容与 `tools/package.py` 的产物相同（assets/、scripts/、references/ …）+ `__main__.py`：
+内容与 `tools/package.py` 的产物相同（assets/、scripts/、references/，assets/.agov/changelog 发布卡随包分发）+ `__main__.py`：
 运行 `py -3 agov.pyz` 时自解包到临时目录并调用 `scripts/install.py`（默认目标当前目录，
 已有 `.agov` 时自动走升级）。只依赖 Python 标准库。
 """

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """接入收尾：AI 完成 AGENTS.md 与宿主接线后运行（随安装位于 .agov/scripts/）。
 
-做三件事（只写 .agov/ 内的状态文件，不改仓库其他文件）：
-  1. 刷新 .agov/UPSTREAM.md 的「给下游 AI：AGENTS.md 托管与对齐」段；
-  2. 只读观察宿主配置摘要，更新 .agov/INSTALLATION.json 的 hosts 记录；
-  3. 更新 setup（needs_setup / phase / agents）——AGENTS.md 已托管且无对齐待办即 done。
+做四件事（只写 .agov/ 内的状态文件，不改仓库其他文件）：
+  1. 检查 .agov/TODO.md 是否还有未勾选项（有则返回 1 并列出）；
+  2. 刷新 .agov/UPSTREAM.md 的「给下游 AI：AGENTS.md 托管与对齐」段；
+  3. 只读观察宿主配置摘要，更新 .agov/INSTALLATION.json 的 hosts 记录；
+  4. 更新 setup（needs_setup / phase / agents）并在全部完成时推进 upgrade.seen_ids、清空 pending_ids。
 
 用法：py -3 .agov/scripts/finalize.py [--target <repo>]
 退出码：0 已收尾（needs_setup=false）/ 1 仍有未完成项 / 2 参数或记录错误
@@ -49,6 +50,8 @@ def main() -> int:
     agents = installation.agents_state(target)
     todos = installation.agents_align_todos(target, template)
     align_text = installation.agents_align_text(target, template)
+    todo_path = target / ".agov" / "TODO.md"
+    unchecked = installation.todo_unchecked(todo_path)
 
     upstream = target / ".agov" / "UPSTREAM.md"
     if upstream.is_file():
@@ -78,8 +81,17 @@ def main() -> int:
 
     detected_hosts = [h for h in installation.HOST_NAMES
                       if (hosts.get(h) or {}).get("configuration")]
-    needs_setup = (agents != "managed") or bool(todos) or not detected_hosts
+    needs_setup = (agents != "managed") or bool(todos) or not detected_hosts or bool(unchecked)
     setup = dict(record.get("setup") or {})
+    upgrade = dict(record.get("upgrade") or {})
+    current_ids = installation.release_ids(target / ".agov" / "changelog")
+    if not needs_setup:
+        seen = set(upgrade.get("seen_ids") or []) | set(upgrade.get("pending_ids") or [])
+        seen |= set(current_ids)
+        upgrade["seen_ids"] = sorted(seen, key=installation.release_key)
+        upgrade["pending_ids"] = []
+        record["upgrade"] = upgrade
+        setup["pending_ids"] = []
     setup.update({
         "needs_setup": needs_setup,
         "phase": "needs_setup" if needs_setup else "done",
@@ -89,14 +101,21 @@ def main() -> int:
     record["setup"] = setup
     installation.replace(record_path, installation.encode(record))
 
+    print("任务卡 TODO.md：未完成 %d 项" % len(unchecked))
+    for item in unchecked[:5]:
+        print("  - [ ] %s" % item)
+    if len(unchecked) > 5:
+        print("  - …等 %d 项" % len(unchecked))
     print("AGENTS.md：%s；对齐待办 %d 项" % (agents, len(todos)))
     for item in todos:
         print("  - %s" % item)
     detected = [HOST_LABELS.get(h, h) for h in detected_hosts]
     print("宿主配置（只读观察）：%s" % ("、".join(detected) if detected else "未检测到"))
     if needs_setup:
-        if not detected_hosts:
-            print("未检测到任何宿主配置：按 .agov/README.md 第 2 步写入 .agov/host/ 模板后重跑本脚本")
+        if unchecked:
+            print("仍有 %d 项 TODO 未勾选：按 .agov/TODO.md 逐项完成后勾选，再重跑本脚本" % len(unchecked))
+        elif not detected_hosts:
+            print("未检测到任何宿主配置：按 .agov/README.md 与 .agov/host/ 模板写入后重跑本脚本")
         else:
             print("仍有未完成项：按 .agov/README.md 补齐后重跑本脚本")
         return 1

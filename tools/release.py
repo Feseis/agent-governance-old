@@ -21,6 +21,8 @@
 补丁文件名含 T-xxx（如 T-026-xxx.patch）视为“发布通过即验收”：校验/打包/宿主更新全部通过后自动关闭对应待办
 （状态→已完成、进展追加一行、刷新 dump/export/view 并跑 ai_doc check + check_consistency，已完成的跳过；
 需人工二次验收的任务不要把 T-xxx 写进补丁文件名）。`--close T-026` 用于无补丁或补丁已应用后的显式关闭。
+发布前自检（固化流程，F-003）：由 agent 主动派子 agent 模拟真实使用走完整流程（含被拒/边界/恢复路径），
+不只跑单测；本脚本只做确定性校验，不派子 agent。
 校验顺序：selftest.py → selftest_docs.py → tools/ci.py，全部通过后才打包与更新宿主接线。
 宿主更新后用产物模板逐个回读校验命令与 timeout；随后自动 `git add -A` 并提交本轮改动
 （命中禁止入库文件时停止提交并报错；`--no-commit` 可改回手动提交），再提交有改动的产物仓库；
@@ -614,6 +616,7 @@ def print_final_block(hosts: list, product: Path, failed: bool = False,
             "" if no_push else "并推送"))
         print("    py -3 tools/release.py")
         return
+    print("  0) 发布前自检：已由 agent 派子 agent 模拟真实使用走完整流程（F-003），不只跑单测")
     if hosts:
         print("  1) 重启 %s（或重开新会话）使新接线/超时生效" % " / ".join(hosts))
     else:

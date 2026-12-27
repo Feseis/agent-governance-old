@@ -1,0 +1,102 @@
+--- a/.agov/hook/mode.py
++++ b/.agov/hook/mode.py
+@@ -233,9 +233,26 @@
+     return line[:PREF_MAX]
+ 
+ 
++def _agov_todo_notice(root=None):
++    """任务卡 TODO.md 有未勾选项时返回一行提醒；否则返回空串。"""
++    try:
++        base = Path(root) if root else C.repo_root()
++        path = base / ".agov" / "TODO.md"
++        if not path.is_file():
++            return ""
++        text = path.read_text(encoding="utf-8", errors="replace")
++    except OSError:
++        return ""
++    items = re.findall(r"(?m)^\s*-\s*\[\s\]\s+(.+)$", text)
++    if not items:
++        return ""
++    return ("agov 任务卡待办未完成（%d 项）：先读 .agov/README.md 与 .agov/TODO.md，"
++            "逐项完成后勾选并运行 finalize.py" % len(items))
++
++
+ def render_context(mode: str, pending="", brief="", triggers="",
+                    change: bool = True, web: bool = True,
+-                   auth_line: str = "", prefs: str = "") -> str:
++                   auth_line: str = "", prefs: str = "", todo: str = "") -> str:
+     """注入和 doctor 共用，按需附上动态摘要。
+ 
+     - plan 纯问答只保留最小约束（PLAN_MINIMAL + 可选外搜提醒），不注入结构判定契约；
+@@ -269,7 +286,7 @@
+         parts.append(PLAN_MINIMAL)
+         if web:
+             parts.append(WEBSEARCH_HINT)
+-    parts.extend((pending, brief, triggers))
++    parts.extend((todo, pending, brief, triggers))
+     return "\n".join(p for p in parts if p)
+ 
+ 
+@@ -279,7 +296,7 @@
+     if via_stdin:
+         ctx = render_context(mode, _pending_summary(), brief, triggers,
+                              change=change, web=web, auth_line=auth_line,
+-                             prefs=_preferences_line())
++                             prefs=_preferences_line(), todo=_agov_todo_notice())
+         if reason:
+             ctx = ctx + "\n" + reason
+         print(json.dumps({"hookSpecificOutput": {
+--- a/.agov/hook/selftest.py
++++ b/.agov/hook/selftest.py
+@@ -4354,6 +4354,40 @@
+         raise AssertionError("npm install 应被 plan 拒绝：%s" % rule)
+ 
+ 
++@case("116 TODO 任务卡提醒：有未勾选项时注入，已勾完/缺失静默")
++def _():
++    repo = WORK / "todo-notice"
++    (repo / ".agov").mkdir(parents=True, exist_ok=True)
++    todo = repo / ".agov" / "TODO.md"
++    todo.write_text("# TODO\n- [ ] 做一件事\n- [x] 已完成\n", encoding="utf-8")
++    notice = mode._agov_todo_notice(repo)
++    for marker in ("agov 任务卡待办未完成（1 项）", ".agov/TODO.md", "finalize.py"):
++        if marker not in notice:
++            raise AssertionError("待办提醒缺少 %s：%r" % (marker, notice))
++    orig_notice = mode._agov_todo_notice
++    mode._agov_todo_notice = lambda root=None: notice
++    try:
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            mode._emit_context("plan", True)
++        ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
++        if notice not in ctx:
++            raise AssertionError("注入未包含任务卡提醒：%s" % ctx)
++    finally:
++        mode._agov_todo_notice = orig_notice
++    spec = E.dispatch("scripts/install.py", ["--target", ".", "--only", "docs"], {}) or {}
++    targets = spec.get("targets", [])
++    for suffix in ("/.agov/TODO.md", "/.agov/changelog", "/.agov/knowledge/agov-guide"):
++        if not any(str(t).endswith(suffix) for t in targets):
++            raise AssertionError("install 写面缺少 %s：%r" % (suffix, targets))
++    todo.write_text("# TODO\n- [x] 全部完成\n", encoding="utf-8")
++    if mode._agov_todo_notice(repo):
++        raise AssertionError("全部勾选后仍提醒")
++    todo.unlink()
++    if mode._agov_todo_notice(repo):
++        raise AssertionError("没有 TODO.md 仍提醒")
++
++
+ @case("113 python -c 只读白名单补 glob/zipfile（写模式仍拒）")
+ def _():
+     ok_codes = (
+--- a/.agov/hook/script_effects.py
++++ b/.agov/hook/script_effects.py
+@@ -502,7 +502,7 @@
+         "README.md", ".gitignore", "UPSTREAM.md", "CHANGELOG.md", "INSTALLATION.json",
+         ".install-journal.json", ".install-lock.db", "scripts", "host",
+         "AGENTS.md.template", "INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md",
+-        "UPGRADE-TODO.md", "workflows"))]
++        "UPGRADE-TODO.md", "TODO.md", "changelog", "knowledge/agov-guide", "workflows"))]
+     if only is None:
+         targets += [base + "/.agov/hook", base + "/.agov/docs", base + "/.agov/knowledge"]
+     else:

@@ -24,7 +24,8 @@ curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/
 |---|---|
 | 任何情况先读 | `.agov/README.md`（唯一首读：状态判定 + 固定步骤 + 验收表） |
 | 目标仓库还没有 `.agov/`（首次安装细则） | `.agov/INSTALL.md` |
-| 已有 `.agov/`（升级细则） | `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md` |
+| 已有 `.agov/`（升级细则） | `.agov/UPGRADE.md` + `.agov/TODO.md` |
+| 本次要做什么 | `.agov/TODO.md`（只列本次新增发布卡，不要通读 CHANGELOG 历史） |
 | `AGENTS.md` 是自定义/未托管 | `.agov/AGENTS-MIGRATION.md` |
 
 ## 备用：本目录方式

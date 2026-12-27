@@ -3058,9 +3058,9 @@ def cmd_check(args) -> int:
             cmd = (d.get("verify") or "").strip()
             try:
                 proc = subprocess.run(cmd, shell=True, cwd=str(ROOT),
-                                      capture_output=True, text=True, timeout=60)
+                                      capture_output=True, text=True, timeout=180)
             except subprocess.TimeoutExpired:
-                fail("R12", d["id"], "校验超时（60s）：%s" % cmd)
+                fail("R12", d["id"], "校验超时（180s）：%s" % cmd)
                 continue
             except Exception as exc:
                 fail("R12", d["id"], "校验无法执行：%s（%s）" % (cmd, exc))

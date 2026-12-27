@@ -77,6 +77,8 @@ MAX_RANGE_SPAN = 1000
 RANGE_SPAN_LIMIT_KEY = "knowledge_max_range_span"
 MAX_HINT_CHARS = 60
 STALE_DAYS_DEFAULT = 180
+# 受管内建库（随安装/升级刷新，不要求项目在 triggers.json 中声明）
+MANAGED_LIBS = {"agov-guide"}
 
 
 def _positive_int(value):
@@ -474,7 +476,7 @@ def check_triggers(target: Path) -> tuple:
                               % (tag, MAX_HINT_CHARS, len(hint.strip())))
 
     issues.extend(check_route_examples(target, data, seen))
-    missing = sorted(formal - seen)
+    missing = sorted(formal - seen - MANAGED_LIBS)
     if missing:
         warns.append("正式知识库未在 triggers.json 声明：%s" % "、".join(missing))
 

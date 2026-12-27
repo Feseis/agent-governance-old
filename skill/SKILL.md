@@ -23,7 +23,7 @@ description: 给一个仓库装上"授权闸门 + 文档资产 + 短索引"的�
 
 ## 1 安装
 
-推荐在目标仓库根目录执行一条命令（GitHub Releases 附件 `agov.pyz`）：安装器**只写 `.agov/`**，项目根目录其他文件一律不动，终端只提示「`agov 已就绪 → .agov/README.md`」与「对 AI 说：看一眼 `.agov`」。随后由目标项目的 AI 读 `.agov/README.md`，按固定步骤创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线、运行 `py -3 .agov/scripts/finalize.py` 并验收。包根 `README.md` 是导航（目录地图、安装/升级、文件归属与上下游边界），`AGENTS.md` 是 AI 薄索引，完整共享协议在包内 `references/`。需要细控时再用命令行：
+推荐在目标仓库根目录执行一条命令（GitHub Releases 附件 `agov.pyz`）：安装器**只写 `.agov/`**，项目根目录其他文件一律不动，终端只提示两行：`agov 已就绪（新装 <发布 id>）→ .agov/TODO.md`（升级为 `agov 待升级（旧 → 新，新增 N 条更新）→ .agov/TODO.md`）与固定指令 `对 AI 说：看一眼 .agov 并完成接入 do`（升级为 `…并完成升级 do`，末词 `do` 让这一轮自带写授权，不用再追加授权）。随后由目标项目的 AI 只读两页：`.agov/README.md`（一页入口与目录地图）→ `.agov/TODO.md`（机器生成的本次任务卡），按任务卡创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线、逐项勾选 TODO、运行 `py -3 .agov/scripts/finalize.py` 并验收；需要细则才点开任务卡引用的发布卡/手册。包根 `README.md` 是导航（目录地图、安装/升级、文件归属与上下游边界），`AGENTS.md` 是 AI 薄索引，完整共享协议在包内 `references/`。需要细控时再用命令行：
 
 ```bash
 # 先看会改什么
@@ -41,9 +41,9 @@ python scripts/install.py --target <目标仓库>
 python scripts/install.py --target <目标仓库> --only hook --force
 ```
 
-`install.py` 写 `.agov/hook` 受闸门保护：hook 与 knowledge 组件升级须由人工终端执行（knowledge 会覆盖 README/_template）；agent 在 build 下只做 `--only docs` 或数据变更，`--dry-run` 只读放行。`--target` 默认当前目录；目标已有 `.agov/hook/gate.py` 时自动走**升级**（刷新 `hook`+`docs`、同步 `.agov/scripts/`、入口与宿主模板，保留 `.agov/knowledge`、工作流、`AGENTS.md` 原文与已有宿主配置），也可用 `--upgrade` 显式指定；安装/升级只写目标仓库 `.agov/`，不再写根 `AGENTS.md`、`.gitignore`、`.trae`/`.codex`/`.pi` 或用户级配置（`--host`/`--append-agents` 仅为旧命令兼容保留）。`.agov/README.md` 是唯一首读入口；三份 AI 手册 INSTALL/UPGRADE/AGENTS-MIGRATION 随安装复制到 `.agov/`；`.agov/INSTALLATION.json` 记 `package_version`/`previous_version` 与 `setup`（`mode`、`needs_setup`、`phase`、`agents`）。安装器脚本（`install.py` 等）在打包产物或 `agov.pyz` 中执行，`--target` 指向目标仓库；校验脚本（`verify.py`、`check_knowledge.py`、`check_all.py`、`finalize.py` 及依赖 `_paths.py`、`_installation.py`）随安装复制到目标仓库 `.agov/scripts/` 并随仓库入库，安装后直接 `py -3 .agov/scripts/check_all.py --target .`，不再依赖安装包目录；`--only` 模式也会同步 `.agov/scripts/`、`.agov/UPSTREAM.md`、`.agov/AGENTS.md.template`、入口与手册。脚本支持 `--skill-dir` 或环境变量 `AGENT_GOVERNANCE_SKILL_DIR` 指定技能包目录（默认取脚本所在包）；刷新 `.agov/UPSTREAM.md` 时把 `<agent-governance-installer>` 回填为相对本仓库的技能包路径（同盘可算时；跨盘保留占位，不写绝对路径；`agov.pyz` 运行时临时目录会被删，保留占位符）。源仓库自举同理走人工终端：改 `.agov/hook` 由人工终端应用补丁或人工编辑，不放行 build 直接升级。
+`install.py` 写 `.agov/hook` 受闸门保护：hook 与 knowledge 组件升级须由人工终端执行（knowledge 会覆盖 README/_template）；agent 在 build 下只做 `--only docs` 或数据变更，`--dry-run` 只读放行。`--target` 默认当前目录；目标已有 `.agov/hook/gate.py` 时自动走**升级**（刷新 `hook`+`docs`、同步 `.agov/scripts/`、入口与宿主模板，保留 `.agov/knowledge` 项目库、工作流、`AGENTS.md` 原文与已有宿主配置），也可用 `--upgrade` 显式指定；安装/升级只写目标仓库 `.agov/`，不再写根 `AGENTS.md`、`.gitignore`、`.trae`/`.codex`/`.pi` 或用户级配置（`--host`/`--append-agents` 仅为旧命令兼容保留）。`.agov/README.md` 是唯一首读入口，`.agov/TODO.md` 是本次接入/升级任务卡（新装/升级/无变化三态头部由机器写入，finalize 检查勾选）；版本身份是发布 id `YYYY-MM-DD.N`（每发布一卡位于 `.agov/changelog/<id>.md` + 薄索引 `CHANGELOG.md`），安装器按 `INSTALLATION.json` 的 `upgrade.seen_ids` 与包内 id 差集只把新增发布卡的「升级」行写进 TODO（`升级：无` 自动视为无下游动作），finalize 成功后才推进 `seen_ids`，重跑不丢未完成待办；三份 AI 手册 INSTALL/UPGRADE/AGENTS-MIGRATION 随安装复制到 `.agov/`；`.agov/INSTALLATION.json` 记 `package_version`/`previous_version`、`setup`（`mode`、`needs_setup`、`phase`、`agents`、`pending_ids`）与 `upgrade`（`seen_ids`、`pending_ids`、`change_from`、`change_ids`）。安装器脚本（`install.py` 等）在打包产物或 `agov.pyz` 中执行，`--target` 指向目标仓库；校验脚本（`verify.py`、`check_knowledge.py`、`check_all.py`、`finalize.py` 及依赖 `_paths.py`、`_installation.py`）随安装复制到目标仓库 `.agov/scripts/` 并随仓库入库，安装后直接 `py -3 .agov/scripts/check_all.py --target .`，不再依赖安装包目录；`--only` 模式也会同步 `.agov/scripts/`、`.agov/UPSTREAM.md`、`.agov/AGENTS.md.template`、入口与手册。脚本支持 `--skill-dir` 或环境变量 `AGENT_GOVERNANCE_SKILL_DIR` 指定技能包目录（默认取脚本所在包）；刷新 `.agov/UPSTREAM.md` 时把 `<agent-governance-installer>` 回填为相对本仓库的技能包路径（同盘可算时；跨盘保留占位，不写绝对路径；`agov.pyz` 运行时临时目录会被删，保留占位符）。源仓库自举同理走人工终端：改 `.agov/hook` 由人工终端应用补丁或人工编辑，不放行 build 直接升级。
 
-安装器只做一件事：把 `.agov/` 写进目标仓库（框架、`knowledge/` 知识库骨架、`workflows/README.md`、`README.md` 唯一首读入口、`.gitignore`、`host/` 宿主接线模板、`AGENTS.md.template`、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json` 与校验/收尾脚本）。根 `AGENTS.md`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts` 与 WorkBuddy 用户级 `settings.json` 由下游 AI 按 `.agov/README.md` 与 `.agov/host/` 模板完成（仓库外配置先征得用户同意并备份），完成后运行 `py -3 .agov/scripts/finalize.py` 刷新 `UPSTREAM.md` 与 `setup`。
+安装器只做一件事：把 `.agov/` 写进目标仓库（框架、`knowledge/` 知识库骨架与受管 `agov-guide/`、`workflows/README.md`、`README.md` 唯一首读入口、`TODO.md` 任务卡、`changelog/` 发布卡 + 薄 `CHANGELOG.md`、`.gitignore`、`host/` 宿主接线模板、`AGENTS.md.template`、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json` 与校验/收尾脚本）。根 `AGENTS.md`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts` 与 WorkBuddy 用户级 `settings.json` 由下游 AI 按 `.agov/README.md` 与 `.agov/host/` 模板完成（仓库外配置先征得用户同意并备份），逐项勾选 `.agov/TODO.md` 后运行 `py -3 .agov/scripts/finalize.py` 刷新 `UPSTREAM.md`、`setup` 与已处理的发布 id；TODO 未勾完或未对齐时 finalize 返回 1 并列出剩余项。
 
 **全宿主**接线模板随安装放在 `.agov/host/`（`trae.json`、`codex.json`、`workbuddy.json`、`pi.ts`；WorkBuddy 用户级 `settings.json` 合并 `hooks` 键，`$WORKBUDDY_CONFIG_DIR` 优先，否则写所有已存在的桌面端配置目录 AI 版 `~/.workbuddy-ai` 与 CN 版 `~/.workbuddy`，都不存在则回落 `~/.workbuddy`；CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；pi 写项目级 `.pi/extensions/agent-governance.ts`，需 project trust）。上游维护者本机用 `skill/scripts/wire_hosts.py`（`tools/release.py --host all` 调用）统一更新全部宿主。其他宿主按 `references/02-宿主接入.md` 改写，形状一样，差别在文件位置、信任机制与环境变量语法；新增宿主直接进全宿主清单。
 
@@ -115,17 +115,17 @@ python .agov/scripts/check_all.py --target .     # 下游统一校验入口（�
 - 要改这个 skill，先改源项目；每次更新完成且 `tools/ci.py` 全过后，同轮自动重新打包覆盖并提交产物仓库（无需另轮确认）：
   `python tools/package.py --to ../agent-governance-installer --commit`（`--commit`：产物目录为 git 仓库时提交并按 commit 后直接 push 推送，有远端才推；不加只覆盖文件）
 - 产物根含 `what-is-agent-governance.html`（对外标识页，源 `docs/what-is-agent-governance.html`，由 `tools/build_whatis.py` 生成；`tools/ci.py` 的 `--check` 防漂移，改规则文案/正则/契约后必须重建）；
-- 产物/目标仓库的 `CHANGELOG.md` 是下游升级说明；agent-governance 与 fall 等目标项目独立，用户在目标仓库根目录执行 `agov.pyz` 一条命令安装/升级（只写 `.agov/`，其余由项目 AI 按 `.agov/README.md` 完成）。
+- 下游升级说明拆成发布卡目录 `skill/changelog/<YYYY-MM-DD.N>.md`（每发布一卡）与薄索引 `CHANGELOG.md`（安装后位于 `.agov/changelog/` 与 `.agov/CHANGELOG.md`）；升级/新增只按发布 id 差集与 `.agov/TODO.md` 读，不通读历史；agent-governance 与 fall 等目标项目独立，用户在目标仓库根目录执行 `agov.pyz` 一条命令安装/升级（只写 `.agov/`，其余由项目 AI 按 `.agov/README.md` 与 `.agov/TODO.md` 完成）。
 - 安装/升级只能用打包产物目录里的 `scripts/install.py`（源仓库 `skill/scripts/install.py` 因 `assets/.agov` 未生成会报错退出，不会静默复制 0 个文件）
 - **不做双向同步，也不检测漂移**：`assets/SNAPSHOT.txt` 只用来识别这份产物是哪一版（文件数、每个文件的哈希前 12 位）；
-- 每次改动规则、模板或文档后，在源仓库 `skill/CHANGELOG.md` 顶部补一条（改了什么 / 升级动作 / 验证命令），随打包同步到产物根 `CHANGELOG.md` 与目标仓库 `.agov/CHANGELOG.md`；
+- 每次改动规则、模板或文档后，在源仓库 `skill/changelog/` 新增一个发布卡 `<YYYY-MM-DD.N>.md`（改动 / 升级 / 验证；下游无需动作写 `- 升级：无（…）`）并同步 `00-索引.md` 与薄 `skill/CHANGELOG.md` 的当前版本，随打包同步到 `assets/.agov/changelog/`、产物根 `CHANGELOG.md` 与目标仓库 `.agov/`；
 - 打包前会自动跑 `selftest.py`，不通过就不产出。
 
 **不要在闸门运行时拆成两次改**：`_common.py` 的默认值与 `gate.py` 的判定逻辑必须同时落地。否则运行中的闸门会用旧逻辑解释新默认值——例如把 `mode_ttl_min` 改成 0 后，旧代码会认为"0 秒即过期"，把所有写操作判死，包括 `mode.py` 自己，形成自锁。
 
 ## 参考
 
-- `CHANGELOG.md`：更新日志——按日期记录改了什么、升级既有项目要做什么、验证命令；升级前先看
+- `CHANGELOG.md`：薄索引——版本查询与读法，发布卡在 `changelog/00-索引.md` 与每发布一卡；本次要做什么只看 `.agov/TODO.md`
 - `使用说明书.md`：完整使用说明、快速开始、日常操作、维护与边界
 - `references/01-模型与边界.md`：三层结构、四条不变量、什么不该进 hook
 - `references/02-宿主接入.md`：Trae、Codex 与 WorkBuddy 的配置详解，其他宿主照此改写

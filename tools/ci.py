@@ -280,6 +280,13 @@ def _fill_agents_template(target: Path) -> Path:
     return agents
 
 
+def _tick_todo(target: Path) -> Path:
+    """模拟 AI 完成 TODO 后逐项勾选。"""
+    todo = target / ".agov" / "TODO.md"
+    todo.write_text(todo.read_text(encoding="utf-8").replace("- [ ]", "- [x]"), encoding="utf-8")
+    return todo
+
+
 def smoke_zipapp(pkg: Path, parent: Path) -> None:
     """单文件安装器（agov.pyz）：空仓库只多 .agov/ → AI 模拟接线 → finalize → 升级保留。"""
     print("[ci] 构建 agov.pyz 并冒烟")
@@ -305,10 +312,12 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
     entries = sorted(p.name for p in target.iterdir())
     if entries != [".agov"]:
         raise CiError("agov.pyz 新装应只新增 .agov/，实际根目录：%s" % entries)
-    if ".agov/README.md" not in first.stdout or "看一眼 .agov" not in first.stdout:
-        raise CiError("agov.pyz 新装输出未指向 .agov/README.md 或缺少「看一眼 .agov」：%s" % first.stdout)
-    for rel in (".agov/hook/gate.py", ".agov/README.md", ".agov/.gitignore",
-                ".agov/UPSTREAM.md", ".agov/INSTALL.md", ".agov/UPGRADE.md",
+    if (".agov/TODO.md" not in first.stdout or "看一眼 .agov" not in first.stdout
+            or "并完成接入 do" not in first.stdout):
+        raise CiError("agov.pyz 新装输出未指向 .agov/TODO.md 或缺少新固定指令：%s" % first.stdout)
+    for rel in (".agov/hook/gate.py", ".agov/README.md", ".agov/TODO.md",
+                ".agov/changelog/00-索引.md", ".agov/knowledge/agov-guide/00-索引.md",
+                ".agov/.gitignore", ".agov/UPSTREAM.md", ".agov/INSTALL.md", ".agov/UPGRADE.md",
                 ".agov/AGENTS-MIGRATION.md", ".agov/workflows/README.md",
                 ".agov/scripts/finalize.py", ".agov/host/trae.json", ".agov/host/codex.json",
                 ".agov/host/workbuddy.json", ".agov/host/pi.ts"):
@@ -326,18 +335,25 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
             raise CiError("agov.pyz 安装后 %s 来源缺少 SNAPSHOT 指纹：%r" % (comp_name, comp_source))
     if not record.get("package_version") or not (record.get("setup") or {}).get("needs_setup"):
         raise CiError("新装 INSTALLATION.json 缺少 package_version 或 setup.needs_setup=true")
+    upgrade_rec = record.get("upgrade") or {}
+    if not upgrade_rec.get("seen_ids") or upgrade_rec.get("pending_ids"):
+        raise CiError("新装 upgrade 记录异常：%r" % upgrade_rec)
     inst_verify = run_cmd([PY, target / ".agov" / "scripts" / "verify.py",
                            "--target", target, "--phase", "installer", "--skip-selftest"], target)
     if inst_verify.returncode != 0:
         raise CiError("安装阶段 verify 未通过：%s" % inst_verify.stdout)
 
-    # 模拟下游 AI：建 AGENTS.md、写宿主配置、finalize 收尾
+    # 模拟下游 AI：建 AGENTS.md、写宿主配置、勾选 TODO、finalize 收尾
     agents_path = _fill_agents_template(target)
     wired = run_cmd([PY, ROOT / "skill" / "scripts" / "wire_hosts.py", "--target", target,
                      "--host", "trae,codex,pi,workbuddy",
                      "--templates", target / ".agov" / "host"], target)
     if wired.returncode != 0:
         raise CiError("模拟 AI 宿主接线失败：%s" % (wired.stdout + wired.stderr))
+    prefinal = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if prefinal.returncode != 1 or "TODO" not in (prefinal.stdout or ""):
+        raise CiError("TODO 未勾选时 finalize 应失败并提示 TODO：%s" % (prefinal.stdout + prefinal.stderr))
+    _tick_todo(target)
     fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
     if fin.returncode != 0:
         raise CiError("finalize 未通过：%s" % (fin.stdout + fin.stderr))
@@ -366,22 +382,26 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
     (know / "00-索引.md").write_text("keep\n", encoding="utf-8")
     hooks_before = (target / ".codex" / "hooks.json").read_bytes()
     again = run_cmd([PY, out, "--no-verify"], target)
-    if again.returncode != 0 or "agov 已刷新" not in again.stdout:
-        raise CiError("agov.pyz 重跑未走升级/刷新路径：%s" % (again.stdout + again.stderr))
+    if again.returncode != 0 or "agov 待升级" not in again.stdout or "并完成升级 do" not in again.stdout:
+        raise CiError("agov.pyz 重跑未走升级路径：%s" % (again.stdout + again.stderr))
     if "<!-- legacy project -->" not in agents_path.read_text(encoding="utf-8"):
         raise CiError("agov.pyz 升级覆盖了 AGENTS.md 原文")
     if not (know / "00-索引.md").is_file():
         raise CiError("agov.pyz 升级丢失了 .agov/knowledge")
     if (target / ".codex" / "hooks.json").read_bytes() != hooks_before:
         raise CiError("agov.pyz 重跑不应改动已有宿主配置")
-    todo = target / ".agov" / "UPGRADE-TODO.md"
-    if not todo.is_file() or "## 1. AGENTS.md 对齐/迁移" not in todo.read_text(encoding="utf-8"):
-        raise CiError("升级未生成 UPGRADE-TODO.md")
+    todo = target / ".agov" / "TODO.md"
+    if not todo.is_file() or "## 1 本次更新动作" not in todo.read_text(encoding="utf-8"):
+        raise CiError("升级未生成 .agov/TODO.md")
     if "未托管" not in todo.read_text(encoding="utf-8"):
-        raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
-    # 迁移完成（补回托管标记）后跑 finalize：UPSTREAM 待办清空、setup=done
+        raise CiError(".agov/TODO.md 未列出未托管 AGENTS.md 待办")
+    # 迁移完成（补回托管标记）后先不勾 TODO：finalize 应失败；勾选后通过
     agents_path.write_text(agents_path.read_text(encoding="utf-8").replace(
         "<!-- legacy project -->", "<!-- agov:managed -->"), encoding="utf-8")
+    blocked = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if blocked.returncode != 1:
+        raise CiError("TODO 未勾选时 finalize 应返回 1：%s" % (blocked.stdout + blocked.stderr))
+    _tick_todo(target)
     done = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
     if done.returncode != 0:
         raise CiError("迁移后 finalize 失败：%s" % (done.stdout + done.stderr))
@@ -528,7 +548,8 @@ def smoke_install(pkg: Path, parent: Path) -> None:
     entries = sorted(p.name for p in target.iterdir())
     if entries != [".agov"]:
         raise CiError("安装器应只新增 .agov/，实际根目录：%s" % entries)
-    for rel in (".agov/README.md", ".agov/.gitignore", ".agov/UPSTREAM.md",
+    for rel in (".agov/README.md", ".agov/TODO.md", ".agov/.gitignore", ".agov/UPSTREAM.md",
+                ".agov/changelog/00-索引.md", ".agov/knowledge/agov-guide/00-索引.md",
                 ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
                 ".agov/workflows/README.md", ".agov/AGENTS.md.template",
                 ".agov/host/trae.json", ".agov/host/codex.json",
@@ -590,6 +611,10 @@ def smoke_install(pkg: Path, parent: Path) -> None:
                     if "exit 2" not in cmd or "agent-governance requires Python 3.9+ on PATH" in cmd:
                         raise CiError("%s %s.%s 缺少脚本/解释器缺失退出码 2 兜底" % (path, event, field))
     probe_template_exit_guards(templates, parent)
+    prefinal = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if prefinal.returncode != 1 or "TODO" not in (prefinal.stdout or ""):
+        raise CiError("TODO 未勾选时 finalize 应失败并提示 TODO：%s" % (prefinal.stdout + prefinal.stderr))
+    _tick_todo(target)
     fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
     if fin.returncode != 0:
         raise CiError("finalize 未通过：%s" % (fin.stdout + fin.stderr))
@@ -632,15 +657,21 @@ def smoke_install(pkg: Path, parent: Path) -> None:
         raise CiError("重跑覆盖了自定义 AGENTS.md 原文")
     if not (know / "00-索引.md").is_file():
         raise CiError("升级丢失了 .agov/knowledge")
-    todo = target / ".agov" / "UPGRADE-TODO.md"
+    todo = target / ".agov" / "TODO.md"
     if not todo.is_file() or "未托管" not in todo.read_text(encoding="utf-8"):
-        raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
+        raise CiError(".agov/TODO.md 未列出未托管 AGENTS.md 待办")
     record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
     if not (record.get("setup") or {}).get("needs_setup"):
         raise CiError("未托管 AGENTS.md 时 setup.needs_setup 应为 true")
-    # 补回托管标记后 finalize 收尾
+    if (record.get("upgrade") or {}).get("pending_ids"):
+        raise CiError("同版本未托管重跑不应产生新增发布待办：%r" % record.get("upgrade"))
+    # 补回托管标记后先不勾 TODO：finalize 应失败；勾选后收尾通过
     agents.write_text(agents.read_text(encoding="utf-8").replace(
         "<!-- custom project -->", "<!-- agov:managed -->"), encoding="utf-8")
+    blocked = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
+    if blocked.returncode != 1:
+        raise CiError("TODO 未勾选时 finalize 应返回 1：%s" % (blocked.stdout + blocked.stderr))
+    _tick_todo(target)
     fin = run_cmd([PY, target / ".agov" / "scripts" / "finalize.py", "--target", target], target)
     if fin.returncode != 0:
         raise CiError("迁移后 finalize 未通过：%s" % (fin.stdout + fin.stderr))

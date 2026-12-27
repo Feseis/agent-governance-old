@@ -47,13 +47,23 @@ def say(msg: str) -> None:
     print(msg)
 
 
-def _changelog_date(path: Path) -> str:
-    try:
-        text = path.read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return "未知"
-    m = re.search(r"(?m)^##\s+(\d{4}-\d{2}-\d{2})", text)
-    return m.group(1) if m else "未知"
+def _current_release(assets: Path) -> str:
+    ids = installation.release_ids(assets / ".agov" / "changelog")
+    return ids[-1] if ids else "未知"
+
+
+def _release_cards(assets: Path, release_ids) -> list:
+    cards = []
+    for rid in release_ids:
+        path = assets / ".agov" / "changelog" / ("%s.md" % rid)
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""
+        cards.append({"id": rid,
+                      "title": installation.release_title(text, rid),
+                      "action": installation.release_upgrade_action(text)})
+    return cards
 
 
 def _selftest_baseline(path: Path) -> str:
@@ -103,15 +113,26 @@ def fill_skill_placeholder(text: str, target: Path) -> str:
     return text.replace(SKILL_PLACEHOLDER, rel)
 
 
-def change_note(previous: str, current: str) -> str:
-    """本次更新说明（写入 UPSTREAM.md）：上次安装版本 → 当前版本。"""
+def change_note(previous: str, current: str, pending_ids=None) -> str:
+    """本次更新说明（写入 UPSTREAM.md）：上次安装版本 → 当前版本 + 新增发布卡数。"""
+    pending = list(pending_ids or [])
     if not current:
         current = "未知"
+    if pending:
+        listed = "、".join(pending)
+        if not previous:
+            return "%s（首次安装或旧安装无版本记录；本次新增 %d 条发布：%s，按 `.agov/TODO.md` 处理）" % (
+                current, len(pending), listed)
+        if previous == current:
+            return "%s 同 id 重装（本次仍有 %d 条待办发布：%s，按 `.agov/TODO.md` 处理）" % (
+                current, len(pending), listed)
+        return "%s → %s（本次新增 %d 条发布：%s，按 `.agov/TODO.md` 处理）" % (
+            previous, current, len(pending), listed)
     if not previous:
-        return "%s（旧安装无版本记录；读 `.agov/CHANGELOG.md` 顶部条目确认对齐项）" % current
+        return "%s（首次安装或旧安装无版本记录；本次无新增发布卡，按 `.agov/TODO.md` 验收）" % current
     if previous == current:
-        return "%s 同版本重装（读 `.agov/CHANGELOG.md` 顶部条目确认是否有需对齐项）" % current
-    return "%s → %s（读 `.agov/CHANGELOG.md` 顶部条目完成对齐）" % (previous, current)
+        return "%s 同版本重装（无新增发布卡，按 `.agov/TODO.md` 验收）" % current
+    return "%s → %s（无新增发布卡，按 `.agov/TODO.md` 验收）" % (previous, current)
 
 
 def copy_manuals(target: Path, dry: bool, publication=None) -> tuple:
@@ -132,52 +153,107 @@ def copy_manuals(target: Path, dry: bool, publication=None) -> tuple:
     return copied, skipped
 
 
-def upgrade_todo_text(previous: str, current: str, align_todos: list, agents: str = "") -> str:
-    """升级待办清单（写入 .agov/UPGRADE-TODO.md）：对齐待办 + 升级动作 + 验收命令。"""
+def _todo_footer_lines():
+    return [
+        "",
+        "## 3 收尾与验收",
+        "- [ ] `py -3 .agov/scripts/finalize.py` 返回 0（刷新 `.agov/UPSTREAM.md` 与 setup 状态）",
+        "- [ ] `py -3 .agov/scripts/verify.py --target .` 全部 PASS",
+        "- [ ] `py -3 .agov/hook/selftest.py` 与 `py -3 .agov/docs/selftest_docs.py` 通过；"
+        "`py -3 .agov/docs/ai_doc.py --read-only check` 0 项不通过",
+        "- [ ] `py -3 .agov/hook/doctor.py` 有宿主调用记录",
+        "- [ ] 向用户报告结果，并按 `finalize.py` 打印的人工终端命令提交（受保护路径由人工终端提交）",
+    ]
+
+
+def fresh_todo_text(current: str, agents: str) -> str:
+    """新装任务卡（写入 .agov/TODO.md）。"""
     lines = [
-        "# UPGRADE-TODO.md（本次升级待办，安装器生成；完成后可留作记录）",
+        "# .agov/TODO.md（本次接入任务卡；逐项完成后勾选，finalize 会检查）",
         "",
-        "- 本次更新：%s" % change_note(previous, current),
-        "- 必读：`.agov/README.md`（唯一首读入口）、`.agov/UPGRADE.md`（升级步骤与验收）、"
-        "`.agov/CHANGELOG.md` 顶部条目（晚于上次安装版本的「升级」行）。",
+        "- 状态：待接入",
+        "- 版本：%s（新装）" % current,
+        "- 必读：本文件；需要细则时只打开本文件引用的文件",
         "",
-        "## 1. AGENTS.md 对齐/迁移",
+        "## 1 接入动作",
+        "- [ ] 处理 `AGENTS.md`（当前：%s）：缺则按 `.agov/AGENTS.md.template` 创建并填占位符；"
+        "已有自定义/未托管则按 `.agov/AGENTS-MIGRATION.md` 迁移（保留项目自有内容，首行保留 `<!-- agov:managed -->`）" % agents,
+        "- [ ] 宿主接线：按 `.agov/README.md` 与 `.agov/host/` 模板写入/合并 `.trae/hooks.json`、"
+        "`.codex/hooks.json`、`.pi/extensions/agent-governance.ts`；WorkBuddy 用户级 settings.json 先征得用户同意并备份；"
+        "提醒用户到宿主启用并信任",
+        "",
+        "## 2 目录地图（只在需要时看）",
+        "- `hook/` 规则层（受保护，安装器更新）；`docs/` 文档真源；`knowledge/` 知识库；`workflows/` 流程配方",
+        "- `scripts/` 校验与收尾；`host/` 宿主接线模板；`changelog/` 发布卡；`UPSTREAM.md`/`INSTALLATION.json` 来源与机器状态",
+    ]
+    lines += _todo_footer_lines()
+    return "\n".join(lines) + "\n"
+
+
+def upgrade_todo_text(previous: str, current: str, align_todos: list, agents: str = "",
+                      pending_ids=None, cards=None) -> str:
+    """升级任务卡（写入 .agov/TODO.md）：新增发布卡动作 + AGENTS 对齐 + 宿主核对 + 验收。"""
+    pending = list(pending_ids or [])
+    card_map = {c["id"]: c for c in (cards or [])}
+    lines = [
+        "# .agov/TODO.md（本次升级任务卡；逐项完成后勾选，finalize 会检查）",
+        "",
+        "- 状态：待升级",
+        "- 版本：%s → %s（本次新增 %d 条发布）" % (previous or "未知", current, len(pending)),
+        "- 必读：本文件 + 下面引用的发布卡；其他手册按需查，不要通读历史",
+        "",
+        "## 1 本次更新动作（来自新增发布卡）",
+    ]
+    if pending:
+        for rid in pending:
+            card = card_map.get(rid) or {}
+            title = card.get("title") or ""
+            action = card.get("action") or ""
+            prefix = "`%s`%s：" % (rid, (" " + title) if title else "")
+            if installation.no_downstream_action(action):
+                lines.append("- [x] %s升级：无（随框架生效，无需动作）" % prefix)
+            else:
+                lines.append("- [ ] %s%s（详见 `.agov/changelog/%s.md`）" % (prefix, action, rid))
+    else:
+        lines.append("- [x] 本次无新增发布卡")
+    lines += [
+        "",
+        "## 2 项目文件",
     ]
     if align_todos:
         for todo in align_todos:
             lines.append("- [ ] %s" % todo)
         lines.append("- [ ] 按 `.agov/AGENTS-MIGRATION.md` 对齐 `AGENTS.md`（保留项目自有内容，不整篇照抄模板）")
     else:
-        lines.append("- [x] 已对齐，无需处理（若手工改过 AGENTS.md，以 `.agov/AGENTS.md.template` 为准复查）")
+        lines.append("- [x] AGENTS.md 已托管且与模板一致")
     lines += [
-        "",
-        "## 2. 升级动作",
-        "- [ ] 读 `.agov/CHANGELOG.md` 中晚于上次安装版本的所有条目，逐条执行「升级」行"
-        "（跨多个版本从旧到新；文档数据变更后运行 `py -3 .agov/docs/ai_doc.py sync` 重建派生）",
-        "",
-        "## 3. 宿主接线核对",
-        "- [ ] 按 `.agov/README.md` 第 2 步与 `.agov/host/` 模板核对宿主配置（命令串有改动时重新信任："
-        "Codex `/hooks`、Trae 设置、WorkBuddy 重启或开新会话、pi project trust）",
-        "",
-        "## 4. 验收",
-        "- [ ] `py -3 .agov/scripts/finalize.py` 返回 0（刷新 `.agov/UPSTREAM.md` 与 setup 状态）",
-        "- [ ] `py -3 .agov/scripts/verify.py --target .` 全部 PASS",
-        "- [ ] `py -3 .agov/hook/selftest.py` 通过",
-        "- [ ] `py -3 .agov/docs/selftest_docs.py` 通过",
-        "- [ ] `py -3 .agov/docs/ai_doc.py --read-only check` 0 项不通过",
-        "- [ ] `py -3 .agov/hook/doctor.py` 有宿主调用记录",
+        "- [ ] 宿主接线核对：按 `.agov/README.md` 与 `.agov/host/` 模板核对四处配置"
+        "（命令串有改动时重新信任：Codex `/hooks`、Trae 设置、WorkBuddy 重启或开新会话、pi project trust）",
     ]
+    lines += _todo_footer_lines()
     return "\n".join(lines) + "\n"
 
 
+def noop_todo_text(current: str) -> str:
+    """无新增待办时的状态卡（写入 .agov/TODO.md）。"""
+    return "\n".join([
+        "# .agov/TODO.md（本次任务卡）",
+        "",
+        "- 状态：已完成（本次无新增待办）",
+        "- 版本：%s" % current,
+        "- 结论：无需改动文件；向用户汇报当前版本与「无待办」即可。需要自查再跑 `py -3 .agov/scripts/verify.py --target .`。",
+        "",
+    ])
+
+
 def render_upstream(text: str, assets: Path, target: Path, previous: str = "",
-                    current: str = "") -> str:
+                    current: str = "", pending_ids=None) -> str:
     """填充接入说明模板：只取产物内稳定信息，不写本机绝对路径或当前时间。"""
-    version = current or _changelog_date(assets / ".agov" / "CHANGELOG.md")
+    version = current or _current_release(assets)
     align = installation.agents_align_text(target, target / AGENTS_REF)
     values = {
         "{{VERSION}}": version,
-        "{{CHANGE_NOTE}}": change_note(previous, version),
+        "{{CHANGE_NOTE}}": change_note(previous, version, pending_ids),
         "{{SELFTEST}}": _selftest_baseline(assets / ".agov" / "hook" / "selftest.py"),
         "{{SNAPSHOT}}": _snapshot_digest(assets / "SNAPSHOT.txt"),
         "{{AGENTS_ALIGN}}": "<!-- AGENTS_ALIGN_START -->\n%s\n<!-- AGENTS_ALIGN_END -->" % align,
@@ -222,6 +298,36 @@ def ensure_workflows(target: Path, dry: bool, publication=None) -> tuple:
     return ("已生成" if old is None else "已刷新"), True
 
 
+def _sync_tree(target: Path, src_dir: Path, dst_dir: Path, dry: bool, publication=None) -> list:
+    """把受管目录逐文件同步到目标（内容一致跳过）；返回相对目标的路径列表。"""
+    changed = []
+    if not src_dir.is_dir():
+        return changed
+    for src in sorted(src_dir.rglob("*")):
+        if not src.is_file() or "__pycache__" in src.parts or src.suffix == ".pyc":
+            continue
+        dst = dst_dir / src.relative_to(src_dir)
+        data = src.read_bytes()
+        old = dst.read_bytes() if dst.is_file() else None
+        if old == data:
+            continue
+        changed.append(dst.relative_to(target).as_posix())
+        put_file(target, dst, data, dry, publication)
+    return changed
+
+
+def ensure_changelog_dir(target: Path, dry: bool, publication=None) -> list:
+    """把发布卡目录（.agov/changelog/）按包内内容刷新到目标（升级也更新）。"""
+    return _sync_tree(target, ASSETS / ".agov" / "changelog", target / ".agov" / "changelog",
+                      dry, publication)
+
+
+def ensure_agov_guide(target: Path, dry: bool, publication=None) -> list:
+    """把受管知识库 agov-guide 刷新到目标（不碰项目自有知识库）。"""
+    return _sync_tree(target, ASSETS / ".agov" / "knowledge" / "agov-guide",
+                      target / ".agov" / "knowledge" / "agov-guide", dry, publication)
+
+
 def ensure_agov_extras(target: Path, dry: bool, publication=None) -> tuple:
     """刷新 .agov/ 内随安装分发的入口与模板：README.md、.gitignore、host/ 宿主模板。"""
     pairs = []
@@ -246,12 +352,12 @@ def ensure_agov_extras(target: Path, dry: bool, publication=None) -> tuple:
 
 
 def ensure_upstream(target: Path, dry: bool, publication=None,
-                    previous: str = "", current: str = "") -> tuple:
+                    previous: str = "", current: str = "", pending_ids=None) -> tuple:
     """生成/刷新 .agov/UPSTREAM.md（接入清单）；返回 (结果说明, 是否有变化)。"""
     src = ASSETS / "UPSTREAM.md.template"
     if not src.is_file():
         return "缺少模板 assets/UPSTREAM.md.template（请用重新打包的产物）", False
-    text = render_upstream(src.read_text(encoding="utf-8"), ASSETS, target, previous, current)
+    text = render_upstream(src.read_text(encoding="utf-8"), ASSETS, target, previous, current, pending_ids)
     text = fill_skill_placeholder(text, target)
     dst = target / ".agov" / "UPSTREAM.md"
     old = dst.read_text(encoding="utf-8", errors="replace") if dst.is_file() else None
@@ -447,7 +553,8 @@ def main() -> int:
             say(migrated)
         legacy_note = ""
 
-    current_version = _changelog_date(ASSETS / ".agov" / "CHANGELOG.md")
+    current_ids = installation.release_ids(ASSETS / ".agov" / "changelog")
+    current_version = current_ids[-1] if current_ids else _current_release(ASSETS)
     try:
         previous_record = installation.read_record(target / installation.INVENTORY)
     except Exception:
@@ -458,6 +565,46 @@ def main() -> int:
         not only and not args.force and (target / ".agov" / "hook" / "gate.py").is_file())
     copy_only = ["hook", "docs"] if upgrade else (only or None)
     copy_force = args.force or upgrade
+
+    upgrade_rec = previous_record.get("upgrade") if isinstance(
+        previous_record.get("upgrade"), dict) else {}
+    has_seen = isinstance(upgrade_rec, dict) and "seen_ids" in upgrade_rec
+    old_pending = list(upgrade_rec.get("pending_ids") or []) if isinstance(upgrade_rec, dict) else []
+    if fresh:
+        seen_ids = set(current_ids)
+        pending_ids = []
+        bootstrapped = False
+    elif has_seen:
+        seen_ids = {rid for rid in (upgrade_rec.get("seen_ids") or []) if rid in current_ids}
+        pending_set = {rid for rid in current_ids if rid not in seen_ids}
+        pending_set |= {rid for rid in old_pending if rid in current_ids}
+        pending_ids = [rid for rid in current_ids if rid in pending_set]
+        if not pending_ids:
+            seen_ids = set(current_ids)
+        bootstrapped = False
+    else:
+        if previous_version and installation.RELEASE_ID_RE.match(previous_version):
+            base = installation.release_key(previous_version)
+            seen_ids = {rid for rid in current_ids if installation.release_key(rid) <= base}
+        elif previous_version:
+            date = previous_version[:10]
+            seen_ids = {rid for rid in current_ids if rid.split(".")[0] <= date}
+        else:
+            # 旧安装无版本记录：只把最新发布算作本次待办，其余作为已见基线
+            seen_ids = set(current_ids[:-1]) if current_ids else set()
+        pending_ids = [rid for rid in current_ids if rid not in seen_ids]
+        bootstrapped = bool(previous_version)
+    seen_sorted = sorted(seen_ids, key=installation.release_key)
+    if fresh:
+        change_from, change_ids = "", []
+    elif previous_version and previous_version != current_version:
+        change_from, change_ids = previous_version, list(pending_ids)
+    elif pending_ids:
+        change_from = str(upgrade_rec.get("change_from") or previous_version)
+        change_ids = list(pending_ids)
+    else:
+        change_from = str(upgrade_rec.get("change_from") or "")
+        change_ids = list(upgrade_rec.get("change_ids") or [])
 
     plan = installation.Publication(target)
     copied, skipped = copy_agent(target, args.dry_run, copy_force, copy_only, plan)
@@ -471,35 +618,52 @@ def main() -> int:
         say("安装源缺少校验脚本：%s（请用重新打包的产物）" % "、".join(scripts_missing))
         return 2
 
-    upstream_previous = "" if previous_version == current_version else previous_version
     upstream_result, upstream_changed = ensure_upstream(
-        target, args.dry_run, plan, upstream_previous, current_version)
+        target, args.dry_run, plan, change_from, current_version, change_ids)
     agents_ref_result, agents_ref_changed = ensure_agents_reference(target, args.dry_run, plan)
     workflows_result, workflows_changed = ensure_workflows(target, args.dry_run, plan)
     manuals_copied, manuals_skipped = copy_manuals(target, args.dry_run, plan)
     extras_changed = ensure_agov_extras(target, args.dry_run, plan)
+    changelog_changed = ensure_changelog_dir(target, args.dry_run, plan)
+    guide_changed = ensure_agov_guide(target, args.dry_run, plan)
 
     agents = installation.agents_state(target)
     align_todos = installation.agents_align_todos(target, target / AGENTS_REF)
     if fresh:
         mode = "fresh"
+    elif only:
+        mode = "refresh"
+    elif pending_ids or align_todos or agents != "managed":
+        mode = "upgrade"
     elif previous_version and previous_version != current_version:
         mode = "upgrade"
-    elif upgrade or args.upgrade:
-        mode = "refresh" if previous_version == current_version else "upgrade"
     else:
-        mode = "upgrade"
-    needs_setup = fresh or args.upgrade or bool(align_todos) or agents != "managed"
+        mode = "refresh"
+    needs_setup = fresh or bool(pending_ids) or bool(align_todos) or agents != "managed"
 
     todo_changed = False
-    if not only and not fresh:
-        todo_text = upgrade_todo_text(previous_version, current_version, align_todos, agents)
-        todo_dst = target / ".agov" / "UPGRADE-TODO.md"
+    if not only:
+        if fresh:
+            todo_text = fresh_todo_text(current_version, agents)
+        elif pending_ids or align_todos or agents != "managed":
+            cards = _release_cards(ASSETS, pending_ids)
+            todo_text = upgrade_todo_text(previous_version, current_version, align_todos,
+                                          agents, pending_ids, cards)
+        else:
+            todo_text = noop_todo_text(current_version)
+        todo_dst = target / ".agov" / "TODO.md"
         old_todo = (todo_dst.read_text(encoding="utf-8", errors="replace")
                     if todo_dst.is_file() else None)
         if old_todo != todo_text:
             put_file(target, todo_dst, todo_text.encode("utf-8"), args.dry_run, plan)
             todo_changed = True
+        old_upgrade = target / ".agov" / "UPGRADE-TODO.md"
+        if old_upgrade.is_file():
+            pointer = ("# UPGRADE-TODO.md（已合并到 `.agov/TODO.md`）\n\n"
+                       "> 新版接入/升级任务卡统一在 `.agov/TODO.md`，本文件可删除。\n")
+            if old_upgrade.read_text(encoding="utf-8", errors="replace") != pointer:
+                put_file(target, old_upgrade, pointer.encode("utf-8"), args.dry_run, plan)
+                todo_changed = True
 
     changed = []
     if only:
@@ -519,12 +683,13 @@ def main() -> int:
         for name in manuals_copied:
             if ".agov/" + name not in changed:
                 changed.append(".agov/" + name)
-        for rel in extras_changed:
+        for rel in extras_changed + changelog_changed + guide_changed:
             if rel not in changed:
                 changed.append(rel)
     else:
         if (copied or scripts_copied or upstream_changed or agents_ref_changed
-                or workflows_changed or manuals_copied or extras_changed or todo_changed):
+                or workflows_changed or manuals_copied or extras_changed or todo_changed
+                or changelog_changed or guide_changed):
             changed.append(".agov")
 
     source = _snapshot_digest(ASSETS / "SNAPSHOT.txt")
@@ -532,6 +697,13 @@ def main() -> int:
                                     source, {})
     record["package_version"] = current_version
     record["previous_version"] = previous_version
+    record["upgrade"] = {
+        "seen_ids": seen_sorted,
+        "pending_ids": list(pending_ids),
+        "change_from": change_from,
+        "change_ids": list(change_ids),
+        "bootstrapped": bootstrapped,
+    }
     if only and previous_record.get("setup"):
         setup = dict(previous_record["setup"])
     else:
@@ -542,6 +714,7 @@ def main() -> int:
             "agents": agents,
             "from": previous_version,
             "to": current_version,
+            "pending_ids": list(pending_ids),
             "updated": time.strftime("%Y-%m-%d %H:%M:%S"),
         }
     record["setup"] = setup
@@ -578,13 +751,17 @@ def main() -> int:
 
     if only:
         say("agov 组件已更新（%s）→ .agov/README.md" % ",".join(only))
+        say("对 AI 说：看一眼 .agov do")
     elif mode == "fresh":
-        say("agov 已就绪（新装 %s）→ .agov/README.md" % current_version)
+        say("agov 已就绪（新装 %s）→ .agov/TODO.md" % current_version)
+        say("对 AI 说：看一眼 .agov 并完成接入 do")
     elif mode == "upgrade":
-        say("agov 已升级（%s → %s）→ .agov/README.md" % (previous_version or "未知", current_version))
+        say("agov 待升级（%s → %s，新增 %d 条更新）→ .agov/TODO.md" % (
+            previous_version or "未知", current_version, len(pending_ids)))
+        say("对 AI 说：看一眼 .agov 并完成升级 do")
     else:
-        say("agov 已刷新（%s）→ .agov/README.md" % current_version)
-    say("对 AI 说：看一眼 .agov")
+        say("agov 已是最新（%s，无新增待办）→ .agov/TODO.md" % current_version)
+        say("对 AI 说：看一眼 .agov do")
     if legacy_note:
         say(legacy_note)
     return 0 if selftest_ok else 1

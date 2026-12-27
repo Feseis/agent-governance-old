@@ -45,9 +45,9 @@ irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz
 curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz && rm -f agov.pyz
 ```
 
-1. 安装器**只写 `.agov/`**（框架、`README.md` 唯一首读入口、`.gitignore`、`.agov/host/` 全宿主接线模板、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json`、校验与收尾脚本），项目根目录其他文件一律不动。终端只提示：`agov 已就绪 → .agov/README.md` 与 `对 AI 说：看一眼 .agov`。
-2. 对项目 AI 说「看一眼 `.agov`」：AI 读 `.agov/README.md`，按固定步骤在仓库根创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线（Trae `.trae/hooks.json`、Codex `.codex/hooks.json`、pi 项目级扩展 `.pi/extensions/agent-governance.ts` 需 project trust；WorkBuddy 用用户级 `settings.json` 合并 `hooks` 键，桌面端 `~/.workbuddy-ai/settings.json`、`$WORKBUDDY_CONFIG_DIR` 优先，CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；写仓库外配置前先征得用户同意并备份）、运行 `py -3 .agov/scripts/finalize.py` 并跑验收。
-3. 验收全过后按 `finalize.py` 打印的 git 命令提交。**只接工具事件不够**：没有用户消息事件时，上一轮的 build 会一直沿用，直到状态被覆盖。
+1. 安装器**只写 `.agov/`**（框架、`README.md` 唯一首读入口、`TODO.md` 本次任务卡、`.agov/changelog/` 发布卡、受管知识库 `agov-guide`、`.gitignore`、`.agov/host/` 全宿主接线模板、三份 AI 手册、`UPSTREAM.md`、`INSTALLATION.json`、校验与收尾脚本），项目根目录其他文件一律不动。终端只提示：`agov 已就绪（新装 <发布 id>）→ .agov/TODO.md` 与 `对 AI 说：看一眼 .agov 并完成接入 do`（升级为 `…并完成升级 do`）。
+2. 对项目 AI 说那句固定指令（新装 `并完成接入 do` / 升级 `并完成升级 do`，末词 `do` 自带本轮写授权）：AI 先读 `.agov/README.md` 再读 `.agov/TODO.md`，按任务卡在仓库根创建/对齐 `AGENTS.md`、按 `.agov/host/` 模板完成全宿主接线（Trae `.trae/hooks.json`、Codex `.codex/hooks.json`、pi 项目级扩展 `.pi/extensions/agent-governance.ts` 需 project trust；WorkBuddy 用用户级 `settings.json` 合并 `hooks` 键，桌面端 `~/.workbuddy-ai/settings.json`、`$WORKBUDDY_CONFIG_DIR` 优先，CLI 以 `--setting-sources user` 启动、不读项目级 `.codebuddy/settings.json`；写仓库外配置前先征得用户同意并备份）、逐项勾选 TODO、运行 `py -3 .agov/scripts/finalize.py` 并跑验收。
+3. 验收全过后按 `finalize.py` 打印的 git 命令提交（受保护路径由人工终端提交）。**只接工具事件不够**：没有用户消息事件时，上一轮的 build 会一直沿用，直到状态被覆盖。升级时安装器按发布 id 差集只把本次新增发布卡的「升级」行写进 `.agov/TODO.md`，不要把整本 CHANGELOG 历史塞进上下文。
 
 宿主信任仍由用户在宿主界面完成：Trae 在 设置 → Hooks 里启用并信任目录；Codex 在 `/hooks` 里浏览并信任这些命令（命令串一改信任即失效，升级后要重新信任；`codex --dangerously-bypass-hook-trust` 仅 CI 临时环境考虑，谨慎使用）；WorkBuddy 确认 hooks 已加载（CLI 可用 `/hooks` 审核；配置改动后重启或开新会话确认，`doctor.py` 看 host 调用记录）；pi 需 project trust 才会加载 `.pi/extensions/agent-governance.ts`。版本前提：只支持带 hooks 的 Codex 版本，更老的版本装了也不会执行，此时只有 `AGENTS.md` 约定、不构成强制。WorkBuddy 与 pi 事件无 `turn_id`，授权槽为会话级；WorkBuddy Windows 下命令由内置 PortableGit 的 `bash.exe` 执行，pi 没有外部命令 hook，扩展是薄传输层，脚本/解释器缺失、超时与异常一律 fail-closed 阻断。
 
@@ -57,7 +57,7 @@ curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/
 
 1. 在 GitHub Release 页面下载 `agent-governance-installer-vX.Y.Z.zip` 并解压，得到 `agent-governance-installer/` 目录；
 2. 在目标仓库根目录执行 `py -3 "<agent-governance-installer>\scripts\install.py" --target .`（同样只写 `.agov/`；先加 `--dry-run` 可预演）；
-3. 对项目 AI 说「看一眼 `.agov`」，按 `.agov/README.md` 完成 `AGENTS.md`、宿主接线与验收。
+3. 对项目 AI 说 `看一眼 .agov 并完成接入 do`，按 `.agov/README.md` 与 `.agov/TODO.md` 完成 `AGENTS.md`、宿主接线与验收。
 
 `.agov/.gitignore`（随安装生成，只作用于 `.agov/`，不改项目根 `.gitignore`）：
 
@@ -77,7 +77,7 @@ __pycache__/
 
 目标仓库的 `.agov/knowledge/` 存放跨项目可复用的原则库，与项目资产 `.agov/docs/` 分家：
 
-- 安装时自动复制骨架：`README.md`（总约定）与 `_template/`（新库模板）；
+- 安装时自动复制骨架：`README.md`（总约定）、`_template/`（新库模板）与受管库 `agov-guide/`（agov 接入/升级/用法要点，随升级刷新，不要求项目在 triggers.json 声明）；
 - 每个库有 `00-使用说明.md`、`00-索引.md` 与主题文件，先查索引摘 3–8 条，不通读全量；确无匹配要说明依据，不静默跳过；
 - 可选 `.agov/knowledge/triggers.json` 结构化触发清单声明各库适用范围（路径/文件类型）、入口与动作标签，顶层可选 `aliases` 供检索零命中别名扩展；`mode.py` 按会话首轮/改动类/检索类/build 注入触发摘要（纯问答后续轮省略；仅提示不强制；由 `.agov/hook/trigger_digest.py` 统一预算渲染器生成，目标 ≤300 字、全部库 id 保留、hint 均衡分配、剩余预算填 scope/actions/entry，不静默丢库；`note` 仅人读不注入；`actions` 需自查），`check_knowledge.py` 校验结构、aliases 与一致性；
 - 与项目规范冲突时项目规范优先；条目改动须同步更新索引，库/入口或 scope 变化时双向同步触发清单与各库 `00-使用说明.md` 适用范围；主 agent 派发子 agent 时须传入命中库、入口与审查项；

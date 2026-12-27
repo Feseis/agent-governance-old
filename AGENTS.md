@@ -1,6 +1,8 @@
 <!-- agov:managed -->
 # AGENTS.md
 
+> 托管模板版本：v2（2026-12-28）
+
 > 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 115/115；文档回归 60/60）。
 
 ## 项目
@@ -19,7 +21,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | 规则层自测 | `py -3 .agov/hook/selftest.py`（115/115） |
 | 文档回归 | `py -3 .agov/docs/selftest_docs.py`（60/60） |
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打耗时） |
-| 人工发布 | `py -3 tools/release.py`（补丁→校验→打包→全宿主→关单→提交推送→tag） |
+| 人工发布 | `py -3 tools/release.py`（发布前 agent 派子 agent 自检 F-003；补丁→校验→打包→全宿主→关单→提交推送→tag） |
 | 文档校验 | `py -3 .agov/docs/ai_doc.py --read-only check`；只读回溯 `--read-only brief`/`search`/`get` |
 | 知识库校验 | `py -3 skill/scripts/check_knowledge.py --target . --strict` |
 | 单文件安装器 | `py -3 tools/build_zipapp.py` → `dist/agov.pyz`（Release `releases/latest/download/agov.pyz`） |
@@ -44,7 +46,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 - 验证与输出：`list/search/check` 支持紧凑 `--json`，`list`/`search` 支持 `--limit`；`search --scope all` 覆盖 docs、knowledge、guidance（references/prompts/使用说明书）。
 - 记忆/经验/流程：偏好进 `.agov/docs`（`pref`）；经验进 `.agov/knowledge/agov-practice/`；流程放 `.agov/workflows/`。`triggers.json` 仅提示，不强制拦截。
 - 只读入口：`ai_doc.py --read-only ...`、`doctor.py`、`sqlite_ro.py --db ... --sql ...`；plan 下 `python -c` 走严格 AST 白名单，`tools/*.py --help` 可读。
-- 规则层改动：`.agov/hook` 等受保护路径对 agent 只读；补丁写 `tools/T-xxx-*.patch`，人工终端执行 `py -3 tools/release.py` 一条命令完成应用/计数同步/校验/打包/宿主/关单/提交推送；补丁名含 `T-xxx` 视为发布通过即验收。
+- 规则层改动：`.agov/hook` 等受保护路径对 agent 只读；补丁写 `tools/T-xxx-*.patch`，人工终端执行 `py -3 tools/release.py` 一条命令完成应用/计数同步/校验/打包/宿主/关单/提交推送；发布前由 agent 派子 agent 模拟真实使用自检（F-003，见 references/01 验证档第 8 条）；补丁名含 `T-xxx` 视为发布通过即验收。
 - 安装边界：`install.py` 只写目标仓库 `.agov/`（含 `.agov/README.md`、`.agov/host/` 全宿主模板、`.agov/.gitignore`、`scripts/finalize.py`）；根 `AGENTS.md` 与宿主配置由下游 AI 按 `.agov/README.md` 完成；`verify.py --phase installer|full` 分阶段验收；上游宿主更新由 `tools/release.py` 调 `wire_hosts.py`（人工终端）。
 - 受保护路径：`.git`、`.agov/hook`、`.agov/state` 只读；源仓库自举/升级与 `install.py --only hook|knowledge` 由人工终端执行；build 只改 `--only docs` 与文档数据。
 

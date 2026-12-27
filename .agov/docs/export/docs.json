@@ -115,35 +115,35 @@
     "readiness_status": "待办"
   },
   "stats": {
-    "total": 166,
-    "active": 164,
-    "effective": 77,
-    "pending": 2,
-    "todos": 2,
-    "completed": 75,
+    "total": 175,
+    "active": 173,
+    "effective": 79,
+    "pending": 3,
+    "todos": 3,
+    "completed": 81,
     "prefs": 3,
     "held": 10,
     "held_all": 10,
     "historical": 2,
     "archived": 2,
     "by_kind": {
-      "decision": 72,
+      "decision": 74,
       "manual": 2,
       "pref": 3,
       "spec": 1,
-      "todo": 88
+      "todo": 95
     },
     "by_status": {
-      "生效": 77,
-      "待办": 2,
-      "已完成": 75,
+      "生效": 79,
+      "待办": 3,
+      "已完成": 81,
       "搁置": 10,
       "已废弃": 2
     },
     "by_kind_status": {
       "decision": {
         "已废弃": 1,
-        "生效": 71
+        "生效": 73
       },
       "manual": {
         "生效": 2
@@ -155,15 +155,16 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 75,
+        "已完成": 81,
         "已废弃": 1,
-        "待办": 2,
+        "待办": 3,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1
+      "阻塞": 1,
+      "未标注": 1
     }
   },
   "docs": [
@@ -1673,7 +1674,24 @@
           ]
         }
       ],
-      "mentioned_by": [],
+      "mentioned_by": [
+        {
+          "id": "D-073",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "背景",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
       "superseded_by": [],
       "replacement_heads": [],
       "supersedes_chain": [],
@@ -6824,6 +6842,171 @@
       ]
     },
     {
+      "id": "D-073",
+      "kind": "decision",
+      "title": "fail-closed 边界收窄与减法优先（P-054）",
+      "status": "生效",
+      "seq": 73,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "skill/references/01-模型与边界.md;.agov/hook/gate.py;tools/rule_audit.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "2026-12-27 Codex 实机日志复盘：229 次判定 8 次拒绝 7 次误伤，全部集中在只读诊断/临时副本/只读参数；规则层历史增删比约 6.6:1，减法靠用户点名或专项体检才发生。用户指出分析要带减法思维，且 D-020 只禁补救未提先减。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "1) 原则层：改动先做减法，先列可删除/可放宽/可合并的现有规则、白名单与分支（删除零成本，优先于新增），删完仍不足再按 D-020 结构判定新增；写入 references/01 改动判定段。2) fail-closed 边界收窄：只对写/删/状态变更与真实受保护路径 fail-closed；只读诊断、临时副本隔离验证、只读脚本路径参数默认放行；判定按真实路径与 AST 写目标，不做命令文本路径字样匹配（规则层补丁 T-089 落地）。3) 规则代谢：tools/rule_audit.py 只读审计输出 0 命中/高误伤清单；规则码带 lifecycle（active/deprecated/replaced_by/available_until），先标弃用观察再删；删前跑 deny-corpus 回放。4) 误伤数据反哺：friction_metrics 只读误拒候选作为规则迭代输入，不另建流程。5) 明确不做：不新增规则预算系统/注册表/自动清理机器人；不降低写/删/状态变更与受保护路径红线。"
+        },
+        {
+          "seq": 3,
+          "kind": "影响",
+          "heading": "影响",
+          "body": "references/01 增加减法优先与 fail-closed 边界口径；规则层补丁 tools/T-089-rules-subtraction.patch 应用后误伤场景回归为 allow；知识库新增条目 4/5 与工作流 规则减法审计；后续按 rule_audit 清单先降级观察再删。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-020",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "背景",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-089",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [
+        {
+          "id": "T-091",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "验收",
+              "seq": 2,
+              "line": 1
+            },
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:28:47",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-074",
+      "kind": "decision",
+      "title": "下游更新流程重做：发布卡拆分、TODO 任务卡、固定授权话与受管 agov-guide",
+      "status": "生效",
+      "seq": 74,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "skill/scripts/install.py;skill/scripts/finalize.py;skill/scripts/verify.py;tools/package.py;.agov/knowledge/agov-guide/00-索引.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "2026-12-28 下游 fall 升级复盘：用户按\"执行 agov.pyz → 对 AI 说看一眼 .agov\"操作，AI 只做只读汇报就停住。根因：安装器 `needs_setup` 漏判升级（fall 写入 mode=refresh/needs_setup=false），首读 README 写\"needs_setup=false 不要改文件\"；版本号只取 CHANGELOG 顶部日期，同日多次发布分不清新旧，UPGRADE-TODO 升级动作只剩一句\"读晚于旧版本的条目\"；verify 不看待办，35/35 PASS 掩盖未更新；CHANGELOG 单文件 106 条约 214KB 不适合 AI 读；进展/完成态在重装时被覆盖丢失。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "1) 版本身份改发布 id `YYYY-MM-DD.N`：`skill/changelog/<id>.md` 每发布一卡 + `00-索引.md` + 薄 `CHANGELOG.md`；打包到 `assets/.agov/changelog/`，安装后 `.agov/changelog/`；`package_version` 为发布 id。\n2) 安装器按 `INSTALLATION.json` 的 `upgrade.seen_ids` 与包内发布 id 差集算新增；`finalize.py` 成功才推进 `seen_ids`，重跑不丢 pending；旧安装按旧版本日期建基线，只列之后的发布卡；无版本记录旧安装只把最新发布算待办。\n3) 统一任务卡 `.agov/TODO.md`（新装/升级/无变化三态）：新增发布卡「升级：」行原样生成动作，`升级：无` 自动标完成；AGENTS 对齐（含模板版本落后）、宿主核对、finalize/验收清单；`finalize.py` 与 `verify.py` 把 TODO 未勾视为未完成；旧 `UPGRADE-TODO.md` 写指针。\n4) 固定指令自带写授权：新装输出「对 AI 说：看一眼 .agov 并完成接入 do」，升级「…并完成升级 do」；`needs_setup` 由 fresh/pending/align/agents 判定，同版本零变化才 false。\n5) `.agov/README.md` 改为一页状态机（先读 TODO）+ 目录地图 + 细则路由；三份手册/UPSTREAM 模板同步。\n6) 新增受管知识库 `.agov/knowledge/agov-guide/`（安装器随装刷新、`check_knowledge` 不要求 triggers 声明）；规则层补丁 T-095：`mode.py` 在 TODO 有未勾项时注入一行提醒，`script_effects._install_spec` 写面补 TODO/changelog/agov-guide，selftest 补用例。\n7) `tools/ci.py` 冒烟改测：TODO 未勾 finalize 失败→勾选通过、升级保留、同版本幂等且 UPSTREAM 字节稳定、新装/升级产物目录与 is 输出断言更新。"
+        },
+        {
+          "seq": 3,
+          "kind": "验证",
+          "heading": "验证",
+          "body": "`selftest.py`（补丁后 117/117）、`selftest_docs.py` 60/60、`tools/ci.py` 全过、`ai_doc.py check` 0 项不通过、`check_consistency.py` PASS、`check_knowledge.py --strict` PASS；临时包新装/旧日期基线升级/未勾 finalize 失败路径实测。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "T-095",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 6
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [
+        {
+          "id": "T-095",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T01:44:09",
+          "op": "create"
+        }
+      ]
+    },
+    {
       "id": "F-001",
       "kind": "pref",
       "title": "给用户的说明用最直白的话，先给结论、少术语",
@@ -6945,6 +7128,17 @@
         },
         {
           "id": "T-088",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-094",
           "origin": "mention",
           "evidence": [
             {
@@ -16099,6 +16293,456 @@
           "rev": 3,
           "ts": "2026-12-27T22:21:26",
           "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-089",
+      "kind": "todo",
+      "title": "规则层减法与只读放宽（P-051/P-052）",
+      "status": "待办",
+      "seq": 89,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/gate.py;.agov/hook/cmd_policy.py;.agov/hook/script_effects.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "判定层减法与只读放宽：删路径字样兜底（保留 AST 写目标与真实路径判定）、仓库外带签名副本认只读、git apply --check/--stat 只读豁免、plan 纯字面量 $env: 赋值前缀放行、脚本文件执行不扫路径参数；补丁 tools/T-089-rules-subtraction.patch，人工终端 release 应用。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "临时副本 selftest 116/116 通过（补丁应用后）；新增用例 115 覆盖临时副本/只读参数/git apply --check/$env 前缀/真实写保护；release 应用后全量校验通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 补丁 tools/T-089-rules-subtraction.patch 完成；临时副本应用（含遗留补丁 codex-spawn-agent.patch）selftest 116/116。子 agent 自检发现 4 处边界问题已修：外部副本认只读收紧为内容与仓库规范脚本字节一致；node -e/exec 内联写仍拒；git apply -- 之后参数不豁免；plan 下 git apply --check 放行。另修遗留补丁两处断言（apply_patch 期望、mode 变量遮蔽）。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-073",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:16",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:42:50",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-090",
+      "kind": "todo",
+      "title": "规则减法审计与生命周期（P-053）",
+      "status": "已完成",
+      "seq": 90,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/rule_audit.py;skill/references/01-模型与边界.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "新增只读审计脚本 tools/rule_audit.py：从 audit 命中数 + feedback 误拒候选 + deny-corpus 生成 0 命中/高误伤规则清单；规则码生命周期元数据（deprecated/replacedBy/availableUntil，先标不删）；references/01 改动判定段补优先删除/放宽现有规则（删除零成本）。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "rule_audit.py 只读运行输出清单且不改任何文件；references/01 含减法优先口径；check_consistency 与文档回归通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 新增只读审计脚本 tools/rule_audit.py（0 命中/高误伤清单 + 规则码 lifecycle 元数据），references/01 改动判定段补减法优先口径；已跑出清单验证。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:16",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:34:01",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T00:34:07",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-091",
+      "kind": "todo",
+      "title": "框架原则决策：fail-closed 边界收窄与减法优先（P-054）",
+      "status": "已完成",
+      "seq": 91,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "skill/references/01-模型与边界.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "落库决策：只对写/删/状态变更 fail-closed，只读诊断/临时副本/只读参数默认放行；分析先做减法（可删/可放宽清单优先）；同步 references/01 与使用说明书。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "新决策 D-073 生效并同步 references/01；文档回归与 check_consistency 通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 落库 D-073（fail-closed 边界收窄与减法优先），references/01 同步 fail-closed 边界与减法优先口径。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-073",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "验收",
+              "seq": 2,
+              "line": 1
+            },
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:17",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:34:08",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T00:34:08",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-092",
+      "kind": "todo",
+      "title": "知识库与工作流：规则减法审计（P-055）",
+      "status": "已完成",
+      "seq": 92,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/knowledge/agov-practice/00-索引.md;.agov/workflows/规则减法审计.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "agov-practice 新增 2 条（规则只增不减的熵增与减法审计；fail-closed 边界与隔离验证姿势），更新索引与强度分布；workflows 新增规则减法审计配方。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "check_knowledge.py --target . --strict 通过；索引条目数与强度分布一致。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 agov-practice 新增 02-规则与验证.md（条目 4/5）并更新索引与强度分布；workflows 新增 规则减法审计.md；check_knowledge --strict 通过。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:18",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:34:09",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T00:34:09",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-093",
+      "kind": "todo",
+      "title": "AGENTS.md 托管：模板版本提示与减薄（P-056）",
+      "status": "已完成",
+      "seq": 93,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "AGENTS.md.template;skill/scripts/verify.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "模板加托管版本行，verify 检查实例缺失关键口径只给建议提示不失败；模板继续减薄（可注入口径不重复写）。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "verify 对缺失口径给出提示且不改变判定；模板行数不增；ci 通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 模板加托管模板版本 v2 行（根与 .agov 同步），verify.py 增模板版本落后提示（仅建议不失败），模板标注可注入口径不重复写入。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:18",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:34:10",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T00:34:11",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-094",
+      "kind": "todo",
+      "title": "发布流程固化：发布前派子 agent 模拟真实使用自检（F-003）",
+      "status": "已完成",
+      "seq": 94,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/release.py;skill/references/01-模型与边界.md;AGENTS.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "把测试前派子 agent 模拟真实使用走完整流程固化为发布流程之一（release.py 说明/输出、AGENTS 发布段、references/01 验证档、使用说明书）。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "发布流程文档与 release.py 输出均含该要求；文档回归与 check_consistency 通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 固化发布前子 agent 自检（F-003）到 release.py 说明与输出、AGENTS.md 发布/规则层改动段、references/01 验证档第 8 条与使用说明书发布段。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "F-003",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T00:27:19",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T00:34:11",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T00:34:12",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-095",
+      "kind": "todo",
+      "title": "落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）",
+      "status": "已完成",
+      "seq": 95,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/T-095-format-inject-todo.patch;skill/scripts/install.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "落地 D-074 的下游更新流程：CHANGELOG 发布卡拆分、`.agov/TODO.md` 任务卡与 seen_ids 增量、固定授权指令、finalize/verify 门禁、受管 agov-guide 知识库与 TODO 注入提醒（规则层补丁 T-095）。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "`tools/ci.py` 全过（含新流程临时安装/升级冒烟与 TODO 门禁）；补丁 T-095 应用后 `selftest.py` 117/117；`ai_doc.py check`、`check_consistency.py`、`check_knowledge.py --strict` 通过；真实下游 fall 重跑新版安装器后生成 TODO 并可按固定指令完成升级。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-074",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [
+        {
+          "id": "D-074",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 6
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T01:44:13",
+          "op": "create"
         }
       ]
     }

@@ -2043,7 +2043,7 @@ def _():
     eq(E.resolve_script(str(f2)), "", "无产品签名的外部脚本不认")
 
 
-@case("65 只读 date/get-date 放行，plan 上下文带复述对齐提醒")
+@case("65 只读 date/get-date 放行，注入不含复述应答剧本")
 def _():
     for cmd in ('date "+%Y-%m-%d %H:%M:%S %Z"', "Get-Date -Format yyyy-MM-dd"):
         code, rule, _, _ = gate.decide(
@@ -2058,12 +2058,8 @@ def _():
         with contextlib.redirect_stdout(out):
             mode._emit_context(m, True)
         ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
-        if "复述" not in ctx or "确认" not in ctx:
-            raise AssertionError("%s 附加上下文缺少复述对齐提醒：%s" % (m, ctx))
-        if "〔首步〕" not in ctx or "同轮不重复" not in ctx:
-            raise AssertionError("%s 附加上下文缺少首步限定：%s" % (m, ctx))
-        if "方案未确认先复述" in ctx:
-            raise AssertionError("%s 注入不应每步要求复述（应只在首步限定）：%s" % (m, ctx))
+        if "复述" in ctx or "〔首步〕" in ctx:
+            raise AssertionError("%s 注入不应包含复述应答剧本：%s" % (m, ctx))
 
 
 @case("66 PowerShell -Command 内层只读语义与会话首轮 brief 注入")
@@ -4227,6 +4223,41 @@ def _():
         {"tool": "RunCommand", "tool_input": {"command": clean_cmd}}, mode="plan")
     eq(code, C.DENY, "plan 下清理脚本按 exec 拒绝")
     eq(rule, "R-PLAN-SHELL", "清理脚本 plan 规则")
+
+
+@case("110 偏好摘要注入：export/preferences.txt 单行数据、缺失为空、超长截断")
+def _():
+    with tempfile.TemporaryDirectory() as directory:
+        base = Path(directory)
+        exp = base / ".agov" / "docs" / "export"
+        exp.mkdir(parents=True)
+        eq(mode._preferences_line(base), "", "无导出偏好时为空")
+        pref = exp / "preferences.txt"
+        pref.write_text("当前偏好：F-001 先给结论；F-002 先检索再回答\n", encoding="utf-8")
+        eq(mode._preferences_line(base),
+           "当前偏好：F-001 先给结论；F-002 先检索再回答", "偏好单行读取")
+        ctx = mode.render_context("plan", prefs=mode._preferences_line(base))
+        if "当前偏好：F-001" not in ctx:
+            raise AssertionError("偏好摘要应进入注入上下文：%s" % ctx)
+        if "复述需求边界" in ctx or "〔首步〕" in ctx:
+            raise AssertionError("注入不应包含复述应答剧本：%s" % ctx)
+        pref.write_text("长" * 400 + "\n", encoding="utf-8")
+        eq(len(mode._preferences_line(base)), mode.PREF_MAX, "偏好摘要超长截断")
+        eq(mode._preferences_line(base / "missing"), "", "缺失目录返回空")
+
+
+@case("111 仓库工具 --help 在 plan 只读放行，实际执行仍拒绝")
+def _():
+    for cmd in ("py -3 tools/release.py --help", "py -3 tools/ci.py -h",
+                "python tools/package.py --help"):
+        code, rule, _, _ = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.ALLOW, "%s -> %s" % (cmd, rule))
+    for cmd in ("py -3 tools/release.py", "py -3 tools/ci.py"):
+        code, rule, _, _ = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.DENY, cmd)
+        eq(rule, "R-PLAN-SHELL", cmd)
 
 
 def main() -> int:

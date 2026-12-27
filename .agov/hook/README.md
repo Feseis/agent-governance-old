@@ -18,7 +18,7 @@
 |---|---|---|
 | `_common.py` | 事件解析（`script` 仅 shell 类工具读取）、受保护路径判定、状态读写、限制单一真源 `LIMITS`、审计（脱敏 + `cmd_len`/`reason_len` + `rules` 规则层指纹 + 按天/规则指纹滚动摘要 + 归档保留窗口对齐 `feedback_retention_days`）、hook 开始/完成/耗时记录（`hook_*` 字段，暴露 30s 超时；缺失兼容）、宿主事件元数据（Trae 等按 `session_id`+`tool_use_id` 关联 `call`，记录 `agent_id`/`agent_type`/`hook_event` 等字段，字段缺失不误报） | 被其他脚本 import |
 | `shell_lex.py` | 引号/转义感知的词法层：分段、`Word` 模板与动态标记（活跃变量/命令替换/通配）、重定向目标；引号内字面量、bare 通配与活跃语法单一真源 | 被 cmd_policy/script_effects/fs_guard import |
-| `mode.py` | 末词判定（去尾空白后末词独立 `do` 或 `/do` → build，其余 plan；`todo`/`undo`/`do。` 不算标记；不做否定/问句/引号/围栏/长文本判断）、写会话槽、首轮 brief 摘要与按需的 `triggers.json` 触发摘要注入（`UserPromptSubmit`：首轮/改动类/检索类/build 注入，纯问答后续轮省略）；全文扫描改动词与路径/文件类型；WorkBuddy 适配：`UserPromptSubmit` 用 `workbuddy:<sid>` 会话槽（无 `turn_id`，不绑轮次），`is_internal_continuation=true` 的内部续跑消息不改写槽、不输出上下文；`classify`/`explain` 只读诊断；触发摘要委托 `trigger_digest.py`；`hint` 为可注入短约束，`note` 仅人读不注入；上下文按消息分层：plan 纯问答只留最小约束（问答确认≠授权+验证档），改动类加结构判定契约，检索类加外搜提醒，build 恒全量；判定头说明宿主默认模式不参与判定并引导用户用「… do」回复；交付可见性提醒（声称界面/编辑器可见须核对入口可达与目标可见） | 用户消息到达时 |
+| `mode.py` | 末词判定（去尾空白后末词独立 `do` 或 `/do` → build，其余 plan；`todo`/`undo`/`do。` 不算标记；不做否定/问句/引号/围栏/长文本判断）、写会话槽、首轮 brief 摘要与按需的 `triggers.json` 触发摘要注入（`UserPromptSubmit`：首轮/改动类/检索类/build 注入，纯问答后续轮省略）；全文扫描改动词与路径/文件类型；WorkBuddy 适配：`UserPromptSubmit` 用 `workbuddy:<sid>` 会话槽（无 `turn_id`，不绑轮次），`is_internal_continuation=true` 的内部续跑消息不改写槽、不输出上下文；`classify`/`explain` 只读诊断；触发摘要委托 `trigger_digest.py`；`hint` 为可注入短约束，`note` 仅人读不注入；上下文按消息分层：plan 纯问答只留最小约束（问答确认≠授权+验证档），改动类加结构判定契约，检索类加外搜提醒，build 恒全量；判定头说明宿主默认模式不参与判定并引导用户用「… do」回复；交付可见性提醒（声称界面/编辑器可见须核对入口可达与目标可见）；上下文附偏好摘要单行数据（`export/preferences.txt`，≤200 字/≤3 条，无偏好不注入）；注入只写可用口径/工具，不写按用户话语触发的应答剧本 | 用户消息到达时 |
 | `trigger_digest.py` | 触发摘要单一预算渲染器（mode/doctor/check_knowledge 共用）：固定骨架（全部库 id + 精简尾注）后按优先级分配预算，hint 均衡水位分配（完整/截断 `…`/极少预算时显式省略并记录），再填 scope/actions/entry；返回 `text` 与 hint 覆盖元数据 | 被 mode/doctor/check_knowledge import |
 | `pending.py` | 会话挂起账本（状态目录 `pending.jsonl`）：`proposed`（plan 阶段待转正暂存，build 用 `ai_doc.py promote-pending` 转 T-xxx；旧 `todo` 兼容映射）/延后取舍/占位/限制/上游框架缺陷/被阻塞验证；plan 可用 `add`/`list`，`resolve`（须非空 `--ref`）/`drop` 仅 build，build 不新增 `proposed`/`todo`（`R-PENDING-PROPOSED`）；记录带 `session_id`/`owner`/`batch`（`--session`/`--owner`/`--batch`，缺省读 `AGENT_GOVERNANCE_SESSION_ID`/`AGENT_GOVERNANCE_OWNER`/`AGENT_GOVERNANCE_BATCH`，旧记录缺字段按空值兼容）；同会话或旧记录可关闭，跨会话/无会话关闭默认拒绝并提示 `--takeover`；`add --text-file` 从 UTF-8 文件读正文；锁诊断区分打开失败（权限/占用，不可重试）与锁竞争超时（可重试）并保留 errno/winerror；摘要预算内优先全文，放不下改全部 `P-xxx[kind]` 短标签不丢编号，压缩 target 长度取 `pending_max_target`（可配，不固定 23 字） | 发现遗留/阻塞项或收尾时 |
 | `cmd_policy.py` | 命令分析：委托 `shell_lex` 分段/分词/重定向，动词 → 能力（read/write/delete/state/exec/eval/unknown）与写/删目标；`python -c` 交 `py_analysis.readonly_expr` 严格白名单、`awk` 保守只读（合并所有 `-e/--source` 程序后扫描；`-i inplace` 按 write；`-f`/`-l`/未知 `-` 选项拒绝） | 被 gate / fs_guard import |
@@ -28,7 +28,7 @@
 | `net_guard.py` | 下载与依赖拉取红线 | 被 gate 调用 |
 | `script_effects.py` | 治理脚本效果单一真源（子命令/写面/选项解析/脚本身份） | 被 cmd_policy 调用 |
 | `proc_guard.py` | 长时进程登记与残留检查（running/exited/stale 状态机） | 被 gate 调用 / 收尾时手动 |
-| `selftest.py` | 109 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
+| `selftest.py` | 111 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
 | `doctor.py` | 安装自检：hook 是否真被调用、规则指纹、实际触发摘要（档位/长度/hint 完整/截断/省略/文本）、挂起项（含陈旧）、宿主覆盖提醒（Trae DeleteFile / Codex apply_patch / WorkBuddy 用户级 `settings.json` / pi `.pi/extensions` 的兜底提示，并标出 Trae 模板缺 `SubagentStart`/`PostToolUse`）、宿主事件覆盖矩阵、项目信任与扩展加载状态（只读证据；无法探测写未知，不编造）、状态目录说明（默认 `.git/agent-governance`，纠正 `.agov/state` 误判）、审计 `--stats`/`--denies`/`--since`/`--rules`/`--feedback`/`--group`/`--json`（只读，不写状态；读全部轮转归档 `audit-*.jsonl`+`audit.1.jsonl`+`audit.jsonl` 与滚动摘要） | 装完、怀疑没生效、复盘反馈时 |
 | `feedback.py` | 自反馈事件流只读聚合 `summary`（按宿主/会话工具调用次数/四类诊断/按天与规则指纹摘要/prompt triggers 注入与长度/hook 耗时与超时/过期按天与规则指纹）、`report`（合并 audit+feedback 底稿 Markdown，缺失源明确标注）、`denies --group`（从反馈事件聚合规则/规则指纹/工具/原因/命令全文与命令形态，并注明字段缺口）、`status` 与 `export --out` 导出（默认不含命令摘要） | 复盘反馈、收尾统计 |
 | `host_runtime.py` | 宿主观察事件适配与诊断归并（Codex：PermissionRequest/PostToolUse/SubagentStart/SessionStart，只读摘要注入；记录 `approval_len` 全量长度与 hook 耗时） | Codex 宿主调用时 |
@@ -270,4 +270,4 @@ python .agov/hook/selftest.py
 
 Windows 上若 `python` 是应用商店占位符，用 `py -3 .agov\hook\selftest.py`。
 
-109 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。
+111 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。

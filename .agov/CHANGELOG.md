@@ -6,7 +6,7 @@
 ## 如何确认当前版本
 
 1. 看 `<repo>/.agov/CHANGELOG.md`（或 skill 产物的 `CHANGELOG.md`）最上面一条的日期；
-2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 109/109）；
+2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 111/111）；
 3. 产物源可用 `assets/SNAPSHOT.txt` 的逐文件哈希前 12 位核对；目标仓库用 `scripts/verify.py --target <repo>` 与 selftest 确认安装完整。
 
 ## 条目格式
@@ -14,6 +14,12 @@
 每条按顺序写：日期、改了什么、升级既有项目要做什么、验证命令。只记录真实发生过的改动，不补造历史。
 
 ---
+
+## 2026-12-27（AI-first 体检整改：输出契约/派生稳定/偏好与工作流/上下文精简/AGENTS 瘦身）
+
+- 改动：① 宗旨落盘（D-068）：README/SKILL/`references/01`/AGENTS 声明 AI-first。② 输出与检索（D-070）：`ai_doc.py list/check/search` 增紧凑 `--json`，`list` 默认 `--limit 50`、`search` 默认 `--limit 8`；部分匹配按词元加权；新增 `--scope guidance`（references/prompts/使用说明书）并纳入 `all`；knowledge 排除根 README、空库明确提示、建议词限短词。③ 派生稳定（D-070）：预览 snapshot 只覆盖稳定输入（不含 pending），R13 对 `index.html` 做 pending 归一化比较，挂起账本变化不再使干净仓库 `check`/`check --doc` 失败。④ 模型持久化层（D-069）：docs 新 `kind=pref`（`F-xxx`，低仪式生效/已废弃/已删除），导出 `preferences.txt`（单行 ≤200 字/≤3 条）；建自用实践库 `.agov/knowledge/agov-practice/`（3 条工程约定）+ `triggers.json`；新增 `.agov/workflows/`（README + 示例，不加自动加载/执行）；`brief` 带 `preferences`。⑤ AGENTS.md 由 5844 压到约 3.4k 字符，改为项目卡+工具/入口地图；`check_consistency` 移除对 AGENTS 的多数协议关键词硬绑、改为校验能力/入口关键词，并把协议守卫留给 references/模板；`sync_counts` 同步文档回归计数 52→54。⑥ 规则层补丁 `tools/T-070-T-071-T-072-ai-first.patch`（受保护，交人工终端）：`py_analysis` 无改动；`mode.py` 偏好摘要单行注入（`export/preferences.txt`）、去掉“〔首步〕复述”应答剧本、注入文案改为“可用口径/工具/入口”并压缩；`script_effects.py` 放行 `tools/*.py --help/-h`（实际执行仍 exec）；`gate.py` python -c 拒绝提示补允许清单；`selftest.py` 更新 case 65、新增 110/111（109→111）；`.agov/hook/README.md` 同步。
+- 升级：人工终端运行 `py -3 tools/release.py`：应用并清理补丁、自动 `sync_counts`（109→111）、重建标识页/自测/ci/打包/宿主/自动关闭 T-070/T-071/T-072；既有项目升级 docs 后跑 `ai_doc.py sync` 重建派生；新 `pref` 类型与 `workflows/`、`agov-practice` 为增量能力。
+- 验证：工作区（补丁未应用）`selftest_docs 54/54`、`selftest 109/109`、`ai_doc check` 0 项不通过、`check_consistency` PASS、`check_knowledge --strict` PASS、`tools/ci.py` 全过；补丁临时副本应用后 `selftest 111/111`、同步计数与一致性/标识页通过。
 
 ## 2026-12-27（使用复盘 4 项修正：预览自测契约化与隔离、就绪度状态约束、规则层保守补丁、AGENTS 瘦身）
 

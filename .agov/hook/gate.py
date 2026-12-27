@@ -516,7 +516,8 @@ def _plan_shell_deny(analysis: dict, cmd: str) -> tuple:
                    "（URI 只读 + query_only）；直接 sqlite3 与 python -c 里的 sqlite3 不静态放行，属设计拒绝")
     if cap in ("exec", "eval"):
         hint = ("任意脚本、未知 -c/-m、node -e 或命令替换无法静态判定只读（python -c 仅放行 "
-                "json/re/pathlib/collections 与 sys.stdin/sys.argv 等严格只读 AST 白名单），"
+                "严格只读 AST 白名单：json/re/math/datetime/pathlib/collections/itertools/string、"
+                "只读 open/sqlite3(ro)、sys.stdin 的 read 系列与 sys.argv），"
                 "属设计拒绝；只读查看用 Read/Grep/白名单命令或 stdin 管道，"
                 "需执行请让用户以 do 授权进入 build")
         if "sqlite3" in cmd:

@@ -76,7 +76,7 @@ python scripts/install.py --target <目标仓库> --only hook --force
 ## 3 验收（缺一不可）
 
 ```bash
-python .agov/hook/selftest.py              # 109/109 通过
+python .agov/hook/selftest.py              # 111/111 通过
 python .agov/hook/doctor.py                # 判定通过，最近 10 分钟有宿主调用记录
 python .agov/hook/doctor.py --feedback     # 自反馈事件摘要与四类诊断（只读；未触发/未覆盖/记录丢失/宿主异常）
 python .agov/hook/feedback.py summary      # 直接读本地自反馈事件流（宿主/会话调用分布与诊断）

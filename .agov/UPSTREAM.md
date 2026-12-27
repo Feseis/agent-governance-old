@@ -13,15 +13,21 @@
 - 来源包：`../agent-governance-installer`（打包产物，安装时按目标仓库自动回填相对路径；移动安装包后重装刷新或手工替换）
 - 来源版本（产物 CHANGELOG 顶部日期）：2026-12-27
 - 本次更新：2026-12-27 同版本重装（读 `.agov/CHANGELOG.md` 顶部条目确认是否有需对齐项）
-- 规则自检基线：109/109
-- 产物指纹：assets/SNAPSHOT.txt sha256=a941c64292cf
+- 规则自检基线：111/111
+- 产物指纹：assets/SNAPSHOT.txt sha256=9cb60233c3af
 - 说明：本页记录最近使用的来源包。组件来源、实际摘要与结果见 `.agov/INSTALLATION.json`，可用目标仓库 `.agov/scripts/verify.py --target . --inventory`（安装包目录缺失时也可运行）复核。宿主接线定义变更后由人工重新核对信任。
 
 ## 给下游 AI：AGENTS.md 工作流对齐
 
 > 安装器不覆盖项目自有的 `AGENTS.md`；工作流口径以只读参考 `.agov/AGENTS.md.template`（上游 `AGENTS.md.template`，随安装/升级刷新）为准。**由下游 AI 阅读参考并更新 `AGENTS.md`，不靠人手工合并。**
 
-已对齐，无需处理（新装按最新模板生成；若手工改过 AGENTS.md，升级后以 `.agov/AGENTS.md.template` 为准复查）。
+检测到本仓库 `AGENTS.md` 与最新工作流口径不一致，**下游 AI 必做**（不要交给用户手工合并）：
+- 收尾回执改为有内容才写一行（全无则省略）
+- 指令块按需给、没有就整块省略
+- 补齐结构判定四格与边界矩阵
+- 补齐验证档（D/T0–T3）与停止条件
+- 缺少章节：非常规约定、场景入口、代码风格、验证、文档
+- 做法：阅读 `.agov/AGENTS.md.template`（上游最新 AGENTS.md 参考），只更新本仓库 `AGENTS.md` 中对应的工作流口径，保留项目卡、命令、模块、非常规约定等自有内容，不整篇照抄模板占位符；完成后重跑 `scripts/verify.py --target .` 并在交付说明回报。
 
 ## 文件归属
 

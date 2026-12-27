@@ -78,6 +78,13 @@ CANONICAL = {
     ".agov/scripts/check_knowledge.py": "_plain_read",
     ".agov/scripts/check_all.py": "_check_all_spec",
     "tools/check_consistency.py": "_plain_read",
+    "tools/release.py": "_tools_help_spec",
+    "tools/package.py": "_tools_help_spec",
+    "tools/ci.py": "_tools_help_spec",
+    "tools/build_zipapp.py": "_tools_help_spec",
+    "tools/build_whatis.py": "_tools_help_spec",
+    "tools/temp_guard.py": "_tools_help_spec",
+    "tools/sync_counts.py": "_tools_help_spec",
     "scripts/verify.py": "_plain_read",
     "scripts/check_knowledge.py": "_plain_read",
     "scripts/check_all.py": "_check_all_spec",
@@ -328,6 +335,13 @@ def _plain_read(args: list, env: dict) -> dict:
     return {"cap": "read"}
 
 
+def _tools_help_spec(args: list, env: dict) -> dict:
+    """仓库工具脚本：-h/--help 只读；实际运行维持 exec（plan 拒绝、build 按原行为）。"""
+    if _help_first(args):
+        return {"cap": "read"}
+    return {"cap": "exec"}
+
+
 def _help_first(args: list) -> bool:
     if args and args[0] in HELP_FLAGS:
         return True
@@ -514,6 +528,7 @@ HANDLERS = {
     "_feedback_spec": _feedback_spec,
     "_check_all_spec": _check_all_spec,
     "_install_spec": _install_spec,
+    "_tools_help_spec": _tools_help_spec,
 }
 
 

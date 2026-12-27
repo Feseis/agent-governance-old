@@ -135,8 +135,8 @@
       "mode": "plan",
       "tool": "Bash",
       "expect": "allow",
-      "note": "ai_doc check 是只读校验（回放在仓库根执行，不依赖本机路径）",
-      "command": "echo \"=== dump 与 db 一致性 ===\" && py -3 .agov/docs/ai_doc.py check 2>&1 | tail -4 && echo \"=== knowledge 旧路径残留 ===\" && grep -rl \"agent/\" .agov/knowledge | head"
+      "note": "ai_doc --read-only check 是只读校验（回放在仓库根执行，不依赖本机路径与 docs.db）",
+      "command": "echo \"=== dump 与 db 一致性 ===\" && py -3 .agov/docs/ai_doc.py --read-only check 2>&1 | tail -4 && echo \"=== knowledge 旧路径残留 ===\" && grep -rl \"agent/\" .agov/knowledge | head"
     },
     {
       "id": "plan-18-ps-getchilditem",

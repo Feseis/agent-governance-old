@@ -21,7 +21,7 @@ py -3 agov.pyz
 ```
 
 ```powershell
-py -3 "<agent-governance-installer>/scripts/install.py" --target .
+py -3 "../agent-governance-installer/scripts/install.py" --target .
 ```
 
 安装器会刷新 `.agov/` 框架、宿主 hooks 配置、`.agov/UPSTREAM.md`、`.agov/AGENTS.md.template` 与三份手册，并生成 **`.agov/UPGRADE-TODO.md`**（本次升级的可执行待办清单）。
@@ -50,6 +50,6 @@ py -3 "<agent-governance-installer>/scripts/install.py" --target .
 
 ## 失败处理
 
-- 升级中断：同一命令重试；或 `py -3 "<agent-governance-installer>/scripts/install.py" --target . --rollback`
-- 只更新部分组件：`py -3 "<agent-governance-installer>/scripts/install.py" --target . --only hook|docs --force --host none`
+- 升级中断：同一命令重试；或 `py -3 "../agent-governance-installer/scripts/install.py" --target . --rollback`
+- 只更新部分组件：`py -3 "../agent-governance-installer/scripts/install.py" --target . --only hook|docs --force --host none`
 - 校验失败：先看 `references/04-排障与验收.md`（产物内）；仍失败把命令与输出交给用户

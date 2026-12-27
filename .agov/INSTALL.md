@@ -18,10 +18,10 @@ py -3 agov.pyz
 ```
 
 ```powershell
-py -3 "<agent-governance-installer>/scripts/install.py" --target .
+py -3 "../agent-governance-installer/scripts/install.py" --target .
 ```
 
-> `<agent-governance-installer>` 指用户放好的产物目录路径（单文件安装器运行时保留此占位符，直接跑 `agov.pyz` 即可）。
+> `../agent-governance-installer` 指用户放好的产物目录路径（单文件安装器运行时保留此占位符，直接跑 `agov.pyz` 即可）。
 
 安装器已完成：复制 `.agov/`（框架 + 三份手册）、合并宿主 hooks 配置、追加 `.gitignore`、刷新 `.agov/UPSTREAM.md` 与 `.agov/AGENTS.md.template`；没有 `AGENTS.md` 时按模板生成（含 `{{占位符}}`）。输出末尾会打印「贴给 AI 的指令」。
 
@@ -55,6 +55,6 @@ py -3 "<agent-governance-installer>/scripts/install.py" --target .
 
 ## 失败处理
 
-- 安装中断：同一命令重试；或 `py -3 "<agent-governance-installer>/scripts/install.py" --target . --rollback`
+- 安装中断：同一命令重试；或 `py -3 "../agent-governance-installer/scripts/install.py" --target . --rollback`
 - 校验失败：先看 `references/04-排障与验收.md`（产物内）；仍失败把命令与输出交给用户
 - 想知道装了什么：`py -3 .agov/scripts/verify.py --target . --inventory`

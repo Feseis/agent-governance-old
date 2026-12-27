@@ -19,3 +19,4 @@
 - [ ] `py -3 .agov/docs/selftest_docs.py` 通过
 - [ ] `py -3 .agov/docs/ai_doc.py --read-only check` 0 项不通过
 - [ ] `py -3 .agov/hook/doctor.py` 有宿主调用记录
+- [ ] 全部完成后重跑安装器（幂等）刷新 `.agov/UPSTREAM.md` 与待办：UPSTREAM 显示已对齐、本清单待办清空

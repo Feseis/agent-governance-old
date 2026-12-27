@@ -104,12 +104,12 @@
     ]
   },
   "stats": {
-    "total": 133,
-    "active": 131,
+    "total": 137,
+    "active": 135,
     "effective": 68,
     "pending": 3,
     "todos": 3,
-    "completed": 50,
+    "completed": 54,
     "held": 10,
     "held_all": 10,
     "historical": 2,
@@ -118,12 +118,12 @@
       "decision": 66,
       "manual": 2,
       "spec": 1,
-      "todo": 64
+      "todo": 68
     },
     "by_status": {
       "生效": 68,
       "待办": 3,
-      "已完成": 50,
+      "已完成": 54,
       "搁置": 10,
       "已废弃": 2
     },
@@ -139,11 +139,15 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 50,
+        "已完成": 54,
         "已废弃": 1,
         "待办": 3,
         "搁置": 10
       }
+    },
+    "readiness_counts": {
+      "待排期": 1,
+      "阻塞": 2
     }
   },
   "docs": [
@@ -9835,12 +9839,12 @@
       "status": "待办",
       "seq": 27,
       "created": "2026-12-24",
-      "updated": "2026-12-26",
+      "updated": "2026-12-27",
       "supersedes": null,
       "deleted_at": null,
       "anchor": ".agov/hook/README.md;.agov/hook/doctor.py;.agov/hook/selftest.py",
       "verify": "",
-      "readiness": "",
+      "readiness": "待排期",
       "sections": [
         {
           "seq": 1,
@@ -9958,6 +9962,22 @@
               "line": 2
             }
           ]
+        },
+        {
+          "id": "T-068",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
         }
       ],
       "superseded_by": [],
@@ -9988,6 +10008,11 @@
           "rev": 5,
           "ts": "2026-12-26T23:25:38",
           "op": "update"
+        },
+        {
+          "rev": 6,
+          "ts": "2026-12-27T12:23:44",
+          "op": "status"
         }
       ]
     },
@@ -10503,7 +10528,7 @@
       "deleted_at": null,
       "anchor": "tools/release.py",
       "verify": "",
-      "readiness": "",
+      "readiness": "阻塞",
       "sections": [
         {
           "seq": 1,
@@ -10615,6 +10640,22 @@
               "line": 1
             }
           ]
+        },
+        {
+          "id": "T-068",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
         }
       ],
       "superseded_by": [],
@@ -10660,6 +10701,11 @@
           "rev": 8,
           "ts": "2026-12-27T00:22:17",
           "op": "update"
+        },
+        {
+          "rev": 9,
+          "ts": "2026-12-27T12:23:45",
+          "op": "status"
         }
       ]
     },
@@ -13544,7 +13590,7 @@
       "id": "T-064",
       "kind": "todo",
       "title": "人工终端应用 selftest 临时目录清理补丁并验证零残留",
-      "status": "待办",
+      "status": "已完成",
       "seq": 64,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -13565,12 +13611,42 @@
           "kind": "验收",
           "heading": "验收",
           "body": "1) 人工终端 py -3 tools/release.py 零报错应用补丁并自动清理 tools/selftest-tmp-cleanup.patch；2) 跑 py -3 .agov/hook/selftest.py 107/107 通过后 %TEMP% 下无新增 agenthook-* 目录；3) py -3 tools/ci.py 全过。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：2026-12-27 人工终端 release 已应用 tools/selftest-tmp-cleanup.patch，selftest.py 已含 try/finally 清理，%TEMP% agenthook-* 清零；重试增强并入 T-067 补丁"
         }
       ],
       "outgoing": [],
       "incoming": [],
-      "mentions": [],
-      "mentioned_by": [],
+      "mentions": [
+        {
+          "id": "T-067",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [
+        {
+          "id": "T-068",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
       "superseded_by": [],
       "replacement_heads": [],
       "supersedes_chain": [],
@@ -13594,6 +13670,339 @@
           "rev": 4,
           "ts": "2026-12-27T03:10:20",
           "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T12:23:46",
+          "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-065",
+      "kind": "todo",
+      "title": "修复 selftest_docs 临时目录泄漏并断言清理",
+      "status": "已完成",
+      "seq": 65,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/selftest_docs.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "selftest_docs.py 的 TMP（agentdocs- 前缀）在 main() try/finally 中 gc.collect + 重试清理，清理失败打印 FAIL 并计入失败；来源：挂起项 P-030（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "连续运行 selftest_docs 后 %TEMP% 无新增 agentdocs-*；清理失败时退出码非零；52/52 通过。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：selftest_docs main() try/finally + gc 重试清理 TMP，失败计入失败；52/52 通过且 agentdocs-* 零新增"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T12:16:48",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T12:23:47",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T12:23:48",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T12:23:49",
+          "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T12:32:00",
+          "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-066",
+      "kind": "todo",
+      "title": "修复 verify/ci/build_zipapp 临时目录清理失败残留",
+      "status": "已完成",
+      "seq": 66,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/ci.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "verify.py（两份副本）改 mkdtemp+finally 重试清理并失败记 FAIL；ci.py 的 agkit-ci- 用 temp_guard.remove_tree 重试并报告；build_zipapp.py 的 agov-pyz-/agov-zipapp- 改重试清理且清理失败非零；来源：挂起项 P-031（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "运行 verify/ci/build_zipapp 后登记前缀无新增残留；清理失败不再被 ignore_errors 静默；ci 全过。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：verify（两份）/ci/build_zipapp 清理改重试+失败报告；ci 全过、临时目录守卫零新增"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T12:16:48",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T12:23:50",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T12:23:51",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T12:23:52",
+          "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T12:32:00",
+          "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-067",
+      "kind": "todo",
+      "title": "临时目录零残留守卫与 selftest 清理补丁（人工终端应用）",
+      "status": "待办",
+      "seq": 67,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "",
+      "verify": "",
+      "readiness": "阻塞",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "新增 tools/temp_guard.py（前缀登记+快照比对+重试清理+CLI）；ci.py 运行前后快照断言零新增；references/04 写入临时目录约定；受保护路径 selftest.py 重试清理与失败报告由 tools/T-067-temp-guard.patch 交人工终端 release 应用；来源：挂起项 P-032（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "人工终端 py -3 tools/release.py 零报错应用补丁并清理该补丁文件；ci 输出临时目录守卫通过；连续 3 次 selftest/selftest_docs/ci 后 temp_guard.py 为 0 项。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：补丁 tools/T-067-temp-guard.patch 待人工终端 release.py 应用（文件名含 T-067，发布通过自动关闭）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "T-064",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T12:16:48",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T12:23:53",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T12:23:54",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T12:23:54",
+          "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T12:32:02",
+          "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-068",
+      "kind": "todo",
+      "title": "view 预览页展示待办就绪度多状态（徽标/筛选/统计/排序）",
+      "status": "已完成",
+      "seq": 68,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/preview_template.html",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "ai_doc.py 的 compute_stats 增加 readiness_counts、render_index 展示待办就绪度、search_view_data 命中带 readiness；preview_template.html 增加就绪度徽标（含未标注/aria/暗色变量）、按就绪度筛选并同步 URL、排序/分组与概览统计；为 T-027/T-030/T-064 标注就绪度并重建 .agov/view；来源：挂起项 P-033（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "selftest_docs 用例 39/47 断言预览页含 readinessBadge/readinessSelect/data-readiness/readiness_counts；导出 docs.json 含 readiness_counts；打开 .agov/view 可见待办就绪度徽标、筛选与统计。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：ai_doc 统计/索引/search + 模板就绪度徽标/筛选/排序/概览；selftest 52/52；.agov/view 已重建（T-027 待排期、T-030 阻塞）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "T-027",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-030",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "审批记录",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-064",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T12:16:48",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T12:23:56",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T12:23:57",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T12:23:57",
+          "op": "update"
+        },
+        {
+          "rev": 5,
+          "ts": "2026-12-27T12:32:01",
+          "op": "status"
         }
       ]
     }

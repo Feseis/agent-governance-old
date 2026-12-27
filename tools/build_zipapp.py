@@ -13,24 +13,63 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import hashlib
 import runpy
 import shutil
 import sys
 import tempfile
+import time
 import zipapp
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "dist" / "agov.pyz"
 
+
+def _remove_tree(path, attempts=3):
+    """带重试清理临时目录；清理失败不静默。"""
+    target = Path(path)
+    for _ in range(attempts):
+        if not target.exists():
+            return True
+        shutil.rmtree(target, ignore_errors=True)
+        if not target.exists():
+            return True
+        time.sleep(0.1)
+    return not target.exists()
+
+
+@contextlib.contextmanager
+def _temp_dir(prefix):
+    path = Path(tempfile.mkdtemp(prefix=prefix))
+    try:
+        yield path
+    finally:
+        if not _remove_tree(path):
+            raise RuntimeError("临时目录清理失败：%s" % path)
+
 MAIN = '''"""agov.pyz 单文件安装器：自解包到临时目录并调用 scripts/install.py。"""
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
+
+
+def _remove_tree(path, attempts=3):
+    """带重试清理解包临时目录；清理失败不静默。"""
+    for _ in range(attempts):
+        if not os.path.isdir(path):
+            return True
+        shutil.rmtree(path, ignore_errors=True)
+        if not os.path.isdir(path):
+            return True
+        time.sleep(0.1)
+    return not os.path.isdir(path)
 
 
 def main() -> int:
@@ -39,19 +78,28 @@ def main() -> int:
     if pyz is None:
         print("无法定位 agov.pyz 自身路径", file=sys.stderr)
         return 2
-    with tempfile.TemporaryDirectory(prefix="agov-pyz-") as tmp:
+    tmp = tempfile.mkdtemp(prefix="agov-pyz-")
+    rc = 0
+    try:
         try:
             with zipfile.ZipFile(pyz) as archive:
                 archive.extractall(tmp)
         except zipfile.BadZipFile:
             print("不是有效的 agov.pyz：" + str(pyz), file=sys.stderr)
-            return 2
-        script = Path(tmp) / "scripts" / "install.py"
-        if not script.is_file():
-            print("agov.pyz 缺少 scripts/install.py（包损坏或不是 agov.pyz）", file=sys.stderr)
-            return 2
-        env = dict(os.environ, AGOV_PYZ="1")
-        return subprocess.call([sys.executable, str(script)] + sys.argv[1:], env=env)
+            rc = 2
+        else:
+            script = Path(tmp) / "scripts" / "install.py"
+            if not script.is_file():
+                print("agov.pyz 缺少 scripts/install.py（包损坏或不是 agov.pyz）", file=sys.stderr)
+                rc = 2
+            else:
+                env = dict(os.environ, AGOV_PYZ="1")
+                rc = subprocess.call([sys.executable, str(script)] + sys.argv[1:], env=env)
+    finally:
+        if not _remove_tree(tmp):
+            print("临时目录清理失败：" + tmp, file=sys.stderr)
+            rc = rc or 1
+    return rc
 
 
 if __name__ == "__main__":
@@ -83,8 +131,7 @@ def stage(source: Path, staging: Path) -> int:
 
 
 def build(out: Path, source: Path = None) -> Path:
-    with tempfile.TemporaryDirectory(prefix="agov-zipapp-") as tmp:
-        tmp_path = Path(tmp)
+    with _temp_dir("agov-zipapp-") as tmp_path:
         if source is None:
             source = tmp_path / "product"
             package = runpy.run_path(str(ROOT / "tools" / "package.py"))

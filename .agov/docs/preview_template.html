@@ -58,6 +58,14 @@
   .status[data-status="已完成"] { background:#e6f4ea; border-color:#b9dcc4; color:#1c6b3a; }
   .status[data-status="搁置"] { background:#eef0f4; border-color:#cdd3df; color:#4b5568; }
   .status[data-status="已废弃"], .status[data-status="已删除"] { background:#f6eaea; border-color:#e2c2c2; color:#8a3a3a; }
+  .readiness { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); background:var(--accent-soft); color:var(--accent); white-space:nowrap; }
+  .readiness[data-readiness="进行中"] { background:#e3f0fb; border-color:#b7d3ee; color:#1c4f7a; }
+  .readiness[data-readiness="可做"] { background:#e6f4ea; border-color:#b9dcc4; color:#1c6b3a; }
+  .readiness[data-readiness="待排期"] { background:#fff3dc; border-color:#ecd39a; color:#7a5300; }
+  .readiness[data-readiness="保留"] { background:#eef0f4; border-color:#cdd3df; color:#4b5568; }
+  .readiness[data-readiness="待定"] { background:#f3eefb; border-color:#d6c8ea; color:#5a3d82; }
+  .readiness[data-readiness="阻塞"] { background:#f8e6e6; border-color:#e4b9b9; color:#8a2f2f; }
+  .readiness[data-readiness="未标注"] { background:#eef3ef; border-color:var(--line); color:var(--muted); }
   pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--code); padding:10px 12px; border-radius:7px; max-height:30rem; overflow:auto; }
   code { font-family:Consolas,monospace; font-size:.92em; }
   blockquote { border-left:3px solid #8eb6a0; margin-left:0; padding-left:12px; color:#3d5145; }
@@ -150,10 +158,14 @@ const toastEl = document.getElementById("toast");
 const model = data.documentation.status_model || {statuses:["生效","待办","已完成","搁置","已废弃","已删除"],
   historical:["已废弃","已删除"],
   recent_statuses:["生效","待办","已完成"],
+  readiness:["进行中","可做","待排期","保留","待定","阻塞"],
+  readiness_kinds:["todo"],
   kinds:[{id:"decision",label:"决策"},{id:"spec",label:"规范"},{id:"manual",label:"手册"},
     {id:"todo",label:"任务"},{id:"draft",label:"草稿"},{id:"archive",label:"归档"}]};
 const states = model.statuses;
 const historical = new Set(model.historical || ["已废弃", "已删除"]);
+const readinessValues = model.readiness || ["进行中", "可做", "待排期", "保留", "待定", "阻塞"];
+const readinessKinds = new Set(model.readiness_kinds || ["todo"]);
 const kinds = Object.fromEntries(model.kinds.map(kind => [kind.id, kind.label]));
 const NAV = [["overview", "#/", "概览"], ["docs", "#/docs", "文档"], ["knowledge", "#/knowledge", "知识库"], ["ai", "#/ai", "诊断"]];
 const SEARCH_WEIGHTS = searchSpec.weights
@@ -161,7 +173,7 @@ const SEARCH_WEIGHTS = searchSpec.weights
   : [14, 8, 4, 1];
 const SEARCH_ID_EXACT = searchSpec.id_exact || 1000;
 const SEARCH_PARTIAL = searchSpec.partial !== false;
-const catalogState = {docs: {query: "", kind: "", status: "", sort: "updated", group: "kind", archive: false},
+const catalogState = {docs: {query: "", kind: "", status: "", readiness: "", sort: "updated", group: "kind", archive: false},
   knowledge: {query: "", library: ""}};
 const projectName = meta.project || "文档";
 let activeObserver = null;
@@ -200,6 +212,14 @@ function kbHref(path, line) {
 function statusBadge(status) {
   const node = el("span", status, null, "status");
   node.dataset.status = status;
+  return node;
+}
+function readinessBadge(value) {
+  const label = value || "未标注";
+  const node = el("span", "就绪 " + label, null, "readiness");
+  node.dataset.readiness = label;
+  node.title = "就绪度：" + label;
+  node.setAttribute("aria-label", "就绪度：" + label);
   return node;
 }
 function toast(text) {
@@ -447,6 +467,10 @@ function searchDocs(query, filters = {}) {
     const doc = item.doc;
     if (filters.kind && doc.kind !== filters.kind) return false;
     if (filters.status && doc.status !== filters.status) return false;
+    if (filters.readiness) {
+      if (!readinessKinds.has(doc.kind)) return false;
+      if ((doc.readiness || "未标注") !== filters.readiness) return false;
+    }
     if (!filters.status && !filters.archive && historical.has(doc.status)) return false;
     return true;
   });
@@ -575,7 +599,6 @@ function hitHref(docId, sectionSeq, words) {
 }
 function appendDocMeta(parent, doc, options = {}) {
   const parts = [kinds[doc.kind] || doc.kind];
-  if (doc.readiness) parts.push("就绪 " + doc.readiness);
   parts.push("更新 " + doc.updated);
   const days = daysSince(doc.updated);
   if (days != null && (doc.status === "待办" || doc.status === "搁置")) parts.push("停滞 " + days + " 天");
@@ -626,6 +649,10 @@ function docRow(parent, doc, options = {}) {
   el("span", doc.title, line, "result-title");
   line.append(" ");
   line.append(statusBadge(doc.status));
+  if (readinessKinds.has(doc.kind) && (doc.readiness || doc.status === "待办")) {
+    line.append(" ");
+    line.append(readinessBadge(doc.readiness));
+  }
   appendDocMeta(row, doc, options);
   if (options.snippet) highlightInto(el("p", null, row, "snippet"), options.snippet, words);
   return row;
@@ -635,6 +662,14 @@ function sortDocs(list, sort) {
   if (sort === "id") copy.sort((a, b) => a.id.localeCompare(b.id));
   else if (sort === "title") copy.sort((a, b) => a.title.localeCompare(b.title, "zh-CN") || a.id.localeCompare(b.id));
   else if (sort === "stagnant") copy.sort((a, b) => (a.updated || "").localeCompare(b.updated || "") || a.id.localeCompare(b.id));
+  else if (sort === "readiness") {
+    const rank = value => {
+      const index = readinessValues.indexOf(value || "");
+      return index >= 0 ? index : (value ? readinessValues.length + 1 : readinessValues.length);
+    };
+    copy.sort((a, b) => rank(a.readiness) - rank(b.readiness)
+      || (b.updated || "").localeCompare(a.updated || "") || a.id.localeCompare(b.id));
+  }
   else copy.sort((a, b) => (b.updated || "").localeCompare(a.updated || "") || a.id.localeCompare(b.id));
   return copy;
 }
@@ -644,6 +679,7 @@ function groupDocs(list, group) {
     let key = "全部";
     if (group === "kind") key = kinds[doc.kind] || doc.kind;
     else if (group === "status") key = doc.status;
+    else if (group === "readiness") key = readinessKinds.has(doc.kind) ? ("就绪 " + (doc.readiness || "未标注")) : "非待办";
     else if (group === "prefix") key = String(doc.id).split("-")[0];
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(doc);
@@ -791,6 +827,14 @@ function overview() {
   tasks.classList.add("tasks-card");
   const taskBar = el("div", null, tasks, "toolbar");
   el("span", "待办 " + pending.length + " · 搁置 " + held.length, taskBar, "meta");
+  const taskReadiness = pending.reduce((acc, doc) => {
+    const key = doc.readiness || "未标注";
+    acc[key] = (acc[key] || 0) + 1;
+    return acc;
+  }, {});
+  const readinessSummary = readinessValues.map(value => value + " " + (taskReadiness[value] || 0));
+  if (taskReadiness["未标注"]) readinessSummary.push("未标注 " + taskReadiness["未标注"]);
+  el("span", "就绪度 " + readinessSummary.join(" / "), taskBar, "meta");
   const taskSortLabel = el("label", "排序 ", taskBar);
   const taskSort = el("select", null, taskSortLabel);
   taskSort.setAttribute("aria-label", "待办排序");
@@ -836,6 +880,20 @@ function overview() {
   const summary = card(main, "文档状态");
   const badges = el("div", null, summary, "badges");
   states.forEach(status => link(badges, status + " " + (stats.by_status[status] || 0), "#/docs?status=" + encodeURIComponent(status), "badge"));
+  const readinessCounts = stats.readiness_counts || {};
+  const readinessBox = el("div", null, summary, "badges");
+  readinessValues.forEach(value => {
+    const node = link(readinessBox, "就绪 " + value + " " + (readinessCounts[value] || 0),
+      "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent(value), "readiness");
+    node.dataset.readiness = value;
+    node.title = "筛选待办：就绪度 " + value;
+  });
+  if (readinessCounts["未标注"]) {
+    const node = link(readinessBox, "就绪 未标注 " + readinessCounts["未标注"],
+      "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent("未标注"), "readiness");
+    node.dataset.readiness = "未标注";
+    node.title = "筛选待办：未标注就绪度";
+  }
   el("p", "总条目 " + stats.total + " · 非历史 " + active + " · 历史 " + historyCount + "（已废弃/已删除）", summary, "meta");
   const table = el("table", null, el("div", null, summary, "table-wrap"));
   const head = el("tr", null, el("thead", null, table));
@@ -869,6 +927,7 @@ function syncDocsUrl() {
   if (state.query) params.set("q", state.query);
   if (state.kind) params.set("kind", state.kind);
   if (state.status) params.set("status", state.status);
+  if (state.readiness) params.set("readiness", state.readiness);
   if (state.sort && state.sort !== "updated") params.set("sort", state.sort);
   if (state.group && state.group !== "kind") params.set("group", state.group);
   if (state.archive) params.set("archive", "1");
@@ -886,6 +945,7 @@ function catalog(knowledge, params, library) {
     store.query = params.get("q") || "";
     store.kind = params.get("kind") || "";
     store.status = params.get("status") || "";
+    store.readiness = params.get("readiness") || "";
     store.sort = params.get("sort") || "updated";
     store.group = params.get("group") || "kind";
     store.archive = params.get("archive") === "1";
@@ -898,7 +958,7 @@ function catalog(knowledge, params, library) {
   search.value = store.query || "";
   search.placeholder = knowledge ? "检索路径、章节和内容（Esc 清空）" : "检索编号、标题、章节和内容（编号+Enter 直达，Esc 清空）";
   search.setAttribute("aria-label", search.placeholder);
-  let kindSelect = null, statusSelect = null, sortSelect = null, groupSelect = null, archiveBox = null;
+  let kindSelect = null, statusSelect = null, readinessSelect = null, sortSelect = null, groupSelect = null, archiveBox = null;
   if (!knowledge) {
     kindSelect = el("select", null, toolbar);
     kindSelect.setAttribute("aria-label", "按类型筛选");
@@ -910,15 +970,21 @@ function catalog(knowledge, params, library) {
     el("option", "全部状态", statusSelect).value = "";
     states.forEach(value => { el("option", value, statusSelect).value = value; });
     statusSelect.value = store.status || "";
+    readinessSelect = el("select", null, toolbar);
+    readinessSelect.setAttribute("aria-label", "按就绪度筛选");
+    el("option", "全部就绪度", readinessSelect).value = "";
+    readinessValues.forEach(value => { el("option", "就绪 " + value, readinessSelect).value = value; });
+    el("option", "就绪 未标注", readinessSelect).value = "未标注";
+    readinessSelect.value = store.readiness || "";
     sortSelect = el("select", null, toolbar);
     sortSelect.setAttribute("aria-label", "排序方式");
-    [["updated", "最近更新"], ["stagnant", "停滞最久"], ["id", "按编号"], ["title", "按标题"]].forEach(([value, label]) => {
+    [["updated", "最近更新"], ["stagnant", "停滞最久"], ["id", "按编号"], ["title", "按标题"], ["readiness", "按就绪度"]].forEach(([value, label]) => {
       el("option", label, sortSelect).value = value;
     });
     sortSelect.value = store.sort || "updated";
     groupSelect = el("select", null, toolbar);
     groupSelect.setAttribute("aria-label", "空关键词分组");
-    [["kind", "按类型分组"], ["status", "按状态分组"], ["prefix", "按编号前缀分组"], ["none", "不分组"]].forEach(([value, label]) => {
+    [["kind", "按类型分组"], ["status", "按状态分组"], ["readiness", "按就绪度分组"], ["prefix", "按编号前缀分组"], ["none", "不分组"]].forEach(([value, label]) => {
       el("option", label, groupSelect).value = value;
     });
     groupSelect.value = store.group || "kind";
@@ -988,11 +1054,12 @@ function catalog(knowledge, params, library) {
       syncKnowledgeUrl();
       return;
     }
-    const result = searchDocs(query, {kind: store.kind, status: store.status, archive: store.archive});
+    const result = searchDocs(query, {kind: store.kind, status: store.status, readiness: store.readiness, archive: store.archive});
     let values;
+    const readinessText = store.readiness ? " · 就绪 " + store.readiness : "";
     if (query) {
       values = result.hits.map(hit => hit.doc);
-      count.textContent = values.length + " 篇文档 · 按相关度排序" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "");
+      count.textContent = values.length + " 篇文档 · 按相关度排序" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "") + readinessText;
       lastHits = result.hits;
       if (!values.length) el("p", "没有匹配文档；试试清空筛选或搜索编号/关键词。", box, "empty");
       const hitsById = new Map(result.hits.map(hit => [hit.doc.id, hit]));
@@ -1003,7 +1070,7 @@ function catalog(knowledge, params, library) {
     } else {
       values = sortDocs(result.pool, store.sort);
       lastHits = [];
-      count.textContent = values.length + " 篇文档" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "") + (store.archive ? " · 含历史" : "");
+      count.textContent = values.length + " 篇文档" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "") + readinessText + (store.archive ? " · 含历史" : "");
       renderDocList(box, values, {group: store.group, todoJump: true, nextStep: true});
     }
     syncDocsUrl();
@@ -1018,11 +1085,13 @@ function catalog(knowledge, params, library) {
     if (!knowledge) {
       store.kind = "";
       store.status = "";
+      store.readiness = "";
       store.sort = "updated";
       store.group = "kind";
       store.archive = false;
       if (kindSelect) kindSelect.value = "";
       if (statusSelect) statusSelect.value = "";
+      if (readinessSelect) readinessSelect.value = "";
       if (sortSelect) sortSelect.value = "updated";
       if (groupSelect) groupSelect.value = "kind";
       if (archiveBox) archiveBox.checked = false;
@@ -1081,6 +1150,7 @@ function catalog(knowledge, params, library) {
   });
   if (kindSelect) kindSelect.addEventListener("change", () => { store.kind = kindSelect.value; update(); });
   if (statusSelect) statusSelect.addEventListener("change", () => { store.status = statusSelect.value; update(); });
+  if (readinessSelect) readinessSelect.addEventListener("change", () => { store.readiness = readinessSelect.value; update(); });
   if (sortSelect) sortSelect.addEventListener("change", () => { store.sort = sortSelect.value; update(); });
   if (groupSelect) groupSelect.addEventListener("change", () => { store.group = groupSelect.value; update(); });
   if (archiveBox) archiveBox.addEventListener("change", () => { store.archive = archiveBox.checked; update(); });
@@ -1186,7 +1256,7 @@ function documentPage(doc, jump) {
   const kind = el("span", kinds[doc.kind] || doc.kind, badges, "badge");
   kind.title = "文档类型";
   badges.append(statusBadge(doc.status));
-  if (doc.readiness) el("span", "就绪 " + doc.readiness, badges, "meta");
+  if (doc.readiness || (readinessKinds.has(doc.kind) && doc.status === "待办")) badges.append(readinessBadge(doc.readiness));
   el("span", "更新 " + doc.updated, badges, "meta");
   const days = daysSince(doc.updated);
   if (days != null && (doc.status === "待办" || doc.status === "搁置")) el("span", "停滞 " + days + " 天", badges, "meta");
@@ -1291,7 +1361,7 @@ function documentPage(doc, jump) {
   const addKV = (label, value) => { el("dt", label, dl); el("dd", value, dl); };
   addKV("类型", kinds[doc.kind] || doc.kind);
   addKV("状态", doc.status);
-  if (doc.readiness) addKV("就绪度", doc.readiness);
+  if (readinessKinds.has(doc.kind)) addKV("就绪度", doc.readiness || "未标注");
   addKV("创建", doc.created || "—");
   addKV("更新", doc.updated || "—");
   if (doc.supersedes) addKV("替代", doc.supersedes);

@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-27（临时目录零残留根治 T-065/066/067 + view 待办就绪度展示 T-068）
+
+- 改动：① 临时目录根治：`selftest_docs.py` 的 `agentdocs-` TMP 在 `main()` `try/finally` 中 `gc.collect()`+重试清理，失败打印 FAIL 并计入失败；两份 `verify.py` 的 `agkit-verify-` 改 `mkdtemp`+重试清理并失败记 FAIL；`ci.py` 的 `agkit-ci-` 改重试清理并报告；`build_zipapp.py` 的 `agov-pyz-`/`agov-zipapp-`（含内嵌 `__main__.py`）改重试清理且失败非零；新增 `tools/temp_guard.py`（登记前缀、运行前后快照、`temp_dir` 上下文、CLI）；`ci.py` 接入零残留守卫（新增残留即失败）；`references/04` 增「临时目录约定」；受保护 `selftest.py` 的重试清理与失败报告补丁 `tools/T-067-temp-guard.patch` 交人工终端。② view 多状态：`ai_doc.py` 的 `compute_stats` 增 `readiness_counts`（待办按就绪度+未标注）、`render_index` 展示待办就绪度、`search_view_data` 命中带 `readiness`；`preview_template.html` 增就绪度徽标（含未标注/aria/title）、按就绪度筛选并同步 URL/hash、排序/分组与概览统计；`selftest_docs` 用例 39/47 增预览页断言（用例数 52 不变）；T-027 标注待排期、T-030 阻塞，重建 `.agov/view`。
+- 升级：人工终端 `py -3 tools/release.py` 应用 `tools/T-067-temp-guard.patch` 并重建产物/同步宿主；历史残留已清理（登记前缀 0 项）。
+- 验证：`selftest 107/107`、`selftest_docs 52/52`、`check_consistency` PASS、`ai_doc check` 0 不通过、`temp_guard.py` 0 项；`tools/ci.py` 全过（含零残留守卫）。
+
 ## 2026-12-27（release.py 发布收尾自动关闭待办：补丁名含 T-xxx / --close）
 
 - 改动：`tools/release.py` 新增待办自动关闭：`tools/*.patch` 文件名含 `T-xxx`（可多个）视为“发布通过即验收”，在补丁应用、校验、打包、宿主更新全部通过后自动置“已完成”、在「进展」追加一行（日期 + 补丁名或 `--close` + 产物指纹）、刷新 dump/export/view 并跑 `check_consistency.py` + `ai_doc.py check`，随同一次源仓库提交与推送/打 tag；新增 `--close T-xxx[,T-yyy]` 显式兜底与 `--dry-run` 预览，已完成幂等跳过、未找到即停；需人工二次验收的任务不要把 T-xxx 写进补丁名。`AGENTS.md`、`docs/使用说明书.md`、`skill/references/01-模型与边界.md` 同步。

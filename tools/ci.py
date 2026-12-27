@@ -21,6 +21,8 @@ import tempfile
 import time
 from pathlib import Path
 
+import temp_guard
+
 ROOT = Path(__file__).resolve().parents[1]
 PY = sys.executable
 if hasattr(sys.stdout, "reconfigure"):
@@ -716,6 +718,8 @@ def main() -> int:
     args = parser.parse_args()
     tmp_root = None
     started = time.perf_counter()
+    temp_before = temp_guard.snapshot()
+    rc = 0
     try:
         run("hook 自检", [ROOT / ".agov" / "hook" / "selftest.py"])
         run("文档自检", [ROOT / ".agov" / "docs" / "selftest_docs.py"])
@@ -746,15 +750,24 @@ def main() -> int:
         timed("agov.pyz 冒烟", smoke_zipapp, pkg, tmp_root)
         timed("临时安装冒烟", smoke_install, pkg, tmp_root)
         print("\n全部通过")
-        return 0
     except (CiError, subprocess.CalledProcessError) as exc:
         print("\n失败：%s" % exc, file=sys.stderr)
-        return 1
+        rc = 1
     finally:
         if args.timings:
             print_timings(time.perf_counter() - started)
         if tmp_root and tmp_root.exists():
-            shutil.rmtree(tmp_root, ignore_errors=True)
+            if not temp_guard.remove_tree(tmp_root):
+                print("[ci] 临时目录清理失败：%s" % tmp_root, file=sys.stderr)
+                rc = rc or 1
+        leaks = temp_guard.new_entries(temp_before)
+        if leaks:
+            print("[ci] 临时目录守卫失败：本次运行新增残留 %d 项：%s" % (
+                len(leaks), "、".join(leaks[:10])), file=sys.stderr)
+            rc = rc or 1
+        elif not args.timings:
+            print("[ci] 临时目录守卫通过：登记前缀零新增")
+    return rc
 
 
 if __name__ == "__main__":

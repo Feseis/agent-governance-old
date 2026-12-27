@@ -737,6 +737,9 @@ def render_index(docs: list) -> str:
     lines.append("- 状态分布：%s" % " / ".join(
         "%s %d" % (status, stats["by_status"][status])
         for status in STATUS if stats["by_status"].get(status)))
+    if stats.get("readiness_counts"):
+        lines.append("- 待办就绪度：%s" % " / ".join(
+            "%s %d" % (key, value) for key, value in stats["readiness_counts"].items()))
     lines.append("- 生成方式：`ai_doc.py export`；修改请走 `ai_doc.py new/edit/set` 后重跑 export。")
     lines.append("")
 
@@ -776,13 +779,26 @@ def compute_stats(docs) -> dict:
     """唯一统计口径：非历史/历史、待办/已完成/搁置分开，避免同标签两个数。"""
     by_kind, by_status = defaultdict(int), defaultdict(int)
     matrix = defaultdict(lambda: defaultdict(int))
+    readiness = defaultdict(int)
     total = 0
     for doc in docs:
         total += 1
         by_kind[doc["kind"]] += 1
         by_status[doc["status"]] += 1
         matrix[doc["kind"]][doc["status"]] += 1
+        if doc["kind"] == "todo" and doc["status"] == "待办":
+            try:
+                value = doc["readiness"]
+            except (KeyError, IndexError):
+                value = None
+            readiness[(value or "").strip() or "未标注"] += 1
     status_counts = {status: by_status[status] for status in STATUS if by_status.get(status)}
+    readiness_counts = {}
+    for value in READINESS:
+        if readiness.get(value):
+            readiness_counts[value] = readiness[value]
+    if readiness.get("未标注"):
+        readiness_counts["未标注"] = readiness["未标注"]
     historical = sum(status_counts.get(status, 0) for status in SM.HISTORICAL_STATUS)
     return {
         "total": total,
@@ -799,6 +815,7 @@ def compute_stats(docs) -> dict:
         "by_status": status_counts,
         "by_kind_status": {kind: dict(sorted(statuses.items()))
                            for kind, statuses in sorted(matrix.items())},
+        "readiness_counts": readiness_counts,
     }
 
 
@@ -1017,7 +1034,8 @@ def search_view_data(data, query, words, kind=None, status=None, include_archive
         heading = (section.get("heading") or section.get("kind")) if section else ""
         evidence = (section.get("body") or "") if section and section_score(section) else doc["title"]
         hit = {"source": "docs", "id": doc["id"], "kind": doc["kind"],
-               "status": doc["status"], "title": doc["title"], "updated": doc["updated"],
+               "status": doc["status"], "readiness": doc.get("readiness") or "",
+               "title": doc["title"], "updated": doc["updated"],
                "section": heading, "section_seq": section.get("seq") if section else None,
                "snippet": R.snippet(evidence, words),
                "superseded_by": doc.get("superseded_by", []),

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import re
@@ -16,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -23,6 +25,20 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _paths  # noqa: E402
 import _installation as installation
+
+def _remove_tree(path, attempts=5, delay=0.2):
+    """带重试清理临时目录；清理失败不静默。"""
+    target = Path(path)
+    for _ in range(attempts):
+        if not target.exists():
+            return True
+        gc.collect()
+        shutil.rmtree(target, ignore_errors=True)
+        if not target.exists():
+            return True
+        time.sleep(delay)
+    return not target.exists()
+
 
 MECHANISM_WORDS = ("末词", "末 token", "do 结尾", "以 do 结尾", "以独立 do",
                    "末尾加 do", "末尾加 /do")
@@ -549,7 +565,8 @@ def main() -> int:
     gate = target / ".agov" / "hook" / "gate.py"
     mode = target / ".agov" / "hook" / "mode.py"
     if gate.exists() and mode.exists():
-        with tempfile.TemporaryDirectory(prefix="agkit-verify-") as state:
+        state = tempfile.mkdtemp(prefix="agkit-verify-")
+        try:
             env = {"AGENT_GOVERNANCE_STATE": state, "AGENT_GOVERNANCE_HOST": "0"}
             event = json.dumps({"tool": "Write", "tool_input": {"file_path": "x.txt"}})
             deny = run([sys.executable, str(gate)], target, stdin=event, env=env)
@@ -560,6 +577,9 @@ def main() -> int:
             allow = run([sys.executable, str(gate)], target, stdin=event, env=env)
             check("build 下写操作放行（退出码 0）", setup.returncode == allow.returncode == 0,
                   "模式设置 %d，闸门 %d" % (setup.returncode, allow.returncode))
+        finally:
+            if not _remove_tree(state):
+                check("临时目录清理（agkit-verify-）", False, "残留：%s" % state)
 
     width = max(len(n) for n, _, _ in rows)
     for name, ok, detail in rows:

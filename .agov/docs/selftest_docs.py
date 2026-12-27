@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import gc
 import importlib.util
 import io
 import json
@@ -16,6 +17,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 from pathlib import Path
 
@@ -30,6 +32,20 @@ A.DOCS = TMP
 A.DB = TMP / "docs.db"
 A.DUMP = TMP / "docs.dump.sql"
 A.BACKUP_DIR = TMP / "backup"
+
+
+def _remove_tree(path, attempts=5, delay=0.2):
+    """带重试清理自测临时目录；清理失败不静默。"""
+    for _ in range(attempts):
+        if not path.exists():
+            return True
+        gc.collect()
+        shutil.rmtree(path, ignore_errors=True)
+        if not path.exists():
+            return True
+        time.sleep(delay)
+    return not path.exists()
+
 
 CASES = []
 
@@ -1779,7 +1795,8 @@ def _():
                    "searchDocs", "searchKnowledge", "searchPage", "todo-grid", "next-step",
                    "stagnant", "anchor-btn", "setTimeout(update, 160)", "scrollTo",
                    "sessionStorage", "history.replaceState", "knowledgeSectionHit",
-                   "pending-list", "00-索引.md", "highlightArticle", "ArrowDown", "Escape"):
+                   "pending-list", "00-索引.md", "highlightArticle", "ArrowDown", "Escape",
+                   "readinessBadge", "readinessSelect", "readiness_counts", "data-readiness"):
         if marker not in template:
             raise AssertionError("预览模板缺少能力标记：%s" % marker)
     if "http://" in template or "https://" in template or "<link" in template:
@@ -2238,6 +2255,17 @@ def _():
     eq(item["readiness"], "进行中", "docs.json readiness")
     if "进行中" not in exported["status_model"].get("readiness", []):
         raise AssertionError("status_model 缺 readiness 元数据")
+    eq(exported["stats"]["readiness_counts"].get("进行中"), 1, "docs.json 就绪度统计")
+    eq(exported["stats"]["readiness_counts"].get("未标注"), 1, "docs.json 未标注统计")
+    view_dir = TMP / "view-readiness"
+    eq(run(A.cmd_export, out=str(view_dir), view=True)[0], 0)
+    html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
+    for marker in ("readinessBadge", "readinessSelect", "data-readiness", "readiness_counts",
+                   "就绪度：", "按就绪度筛选"):
+        if marker not in html:
+            raise AssertionError("预览页缺就绪度展示能力：%s" % marker)
+    view_data = json.loads((view_dir / "docs" / "docs.json").read_text(encoding="utf-8"))
+    eq(view_data["stats"]["readiness_counts"].get("进行中"), 1, "预览 docs.json 就绪度统计")
     # R17 非法值
     with contextlib.closing(A.connect()) as conn:
         conn.execute("UPDATE doc SET readiness='乱写' WHERE id=?", (t1,))
@@ -2508,14 +2536,22 @@ def _():
 
 def main() -> int:
     failed = 0
-    for name, fn in CASES:
-        try:
-            fn()
-            print("PASS  %s" % name)
-        except Exception as exc:
-            failed += 1
-            print("FAIL  %s\n      %s" % (name, exc))
+    cleaned = True
+    try:
+        for name, fn in CASES:
+            try:
+                fn()
+                print("PASS  %s" % name)
+            except Exception as exc:
+                failed += 1
+                print("FAIL  %s\n      %s" % (name, exc))
+    finally:
+        gc.collect()
+        cleaned = _remove_tree(TMP)
     total = len(CASES)
+    if not cleaned:
+        print("FAIL  临时目录清理失败：%s" % TMP)
+        failed += 1
     print("\n%d/%d 通过" % (total - failed, total))
     return 1 if failed else 0
 

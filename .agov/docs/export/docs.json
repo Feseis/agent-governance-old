@@ -3443,7 +3443,7 @@
       "status": "生效",
       "seq": 38,
       "created": "2026-12-24",
-      "updated": "2026-12-24",
+      "updated": "2026-12-27",
       "supersedes": null,
       "deleted_at": null,
       "anchor": ".agov/hook/README.md;skill/scripts/install.py;.agov/docs/ai_doc.py;skill/references/03-文档资产.md",
@@ -3466,7 +3466,7 @@
           "seq": 3,
           "kind": "后果与约束",
           "heading": "后果与约束",
-          "body": "验证档 T3。覆盖旧输入、缺字段、状态目录只读、跨 worktree、锁并发、组件局部升级及恢复、路由排除与目录迁移、交付版本与效果验收、派生输出漂移。Windows Codex 的 apply_patch 真实覆盖与子代理摘要见 T-027。源码规则补丁先在隔离镜像验证，再由维护者应用。"
+          "body": "验证档 T3。覆盖旧输入、缺字段、状态目录只读、跨 worktree、锁并发、组件局部升级及恢复、路由排除与目录迁移、交付版本与效果验收、派生输出漂移。Windows Codex 的 apply_patch 真实覆盖与子代理摘要见 T-027。源码规则补丁先在隔离镜像验证，再由维护者应用。\n2026-12-27 Windows Codex 实测见 T-027。压缩后 SessionStart 与子代理 SubagentStart 均观察到只读摘要。父轮 build，子代理 Bash 为 plan 且 auth.source 为 none。父子共用会话指纹，parent_session 为空，血缘未知。"
         }
       ],
       "outgoing": [],
@@ -3491,6 +3491,11 @@
               "section": "后果与约束",
               "seq": 3,
               "line": 1
+            },
+            {
+              "section": "后果与约束",
+              "seq": 3,
+              "line": 2
             }
           ]
         }
@@ -3535,6 +3540,11 @@
         {
           "rev": 5,
           "ts": "2026-12-24T13:48:10",
+          "op": "update"
+        },
+        {
+          "rev": 6,
+          "ts": "2026-12-27T23:46:24",
           "op": "update"
         }
       ]
@@ -3863,7 +3873,7 @@
       "status": "生效",
       "seq": 41,
       "created": "2026-12-24",
-      "updated": "2026-12-25",
+      "updated": "2026-12-27",
       "supersedes": null,
       "deleted_at": null,
       "anchor": ".agov/hook/gate.py;.agov/hook/mode.py;.agov/hook/_common.py;.agov/hook/doctor.py",
@@ -3886,12 +3896,34 @@
           "seq": 3,
           "kind": "边界",
           "heading": "边界",
-          "body": "委托类放行以宿主实测覆盖为前提，未登记适配器保持拒绝；模板命令 fail-open 加固（脚本/解释器缺失返回退出码 2）与 Codex 实机探针列入 T-030，不在本轮改模板；受保护路径只由人工终端应用补丁。"
+          "body": "委托类放行以宿主实测覆盖为前提，未登记适配器保持拒绝；模板命令 fail-open 加固（脚本/解释器缺失返回退出码 2）与 Codex 实机探针列入 T-030，不在本轮改模板；受保护路径只由人工终端应用补丁。\n2026-12-27 Windows Codex 实测见 T-030。问答工具 request_user_input_async 在 plan 被 R-PLAN-UNKNOWN 拒绝，回复后授权未测。补丁、命令和 MCP 均有 PreToolUse 记录。委托默认策略按 D-053，Codex 工具名识别缺口见 T-027。\nT-030 人工终端汇总已核对，21 次判定的诊断计数均为零。问答回复后写入与延迟搜索仍缺宿主实测。"
         }
       ],
       "outgoing": [],
       "incoming": [],
       "mentions": [
+        {
+          "id": "D-053",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
+            }
+          ]
+        },
+        {
+          "id": "T-027",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
+            }
+          ]
+        },
         {
           "id": "T-030",
           "origin": "mention",
@@ -3900,6 +3932,16 @@
               "section": "边界",
               "seq": 3,
               "line": 1
+            },
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
+            },
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 3
             }
           ]
         }
@@ -3977,6 +4019,16 @@
           "rev": 6,
           "ts": "2026-12-25T12:45:46",
           "op": "status"
+        },
+        {
+          "rev": 7,
+          "ts": "2026-12-27T23:46:26",
+          "op": "update"
+        },
+        {
+          "rev": 8,
+          "ts": "2026-12-27T23:59:12",
+          "op": "update"
         }
       ]
     },
@@ -5297,6 +5349,17 @@
       "mentioned_by": [
         {
           "id": "D-039",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
+            }
+          ]
+        },
+        {
+          "id": "D-041",
           "origin": "mention",
           "evidence": [
             {
@@ -10429,7 +10492,7 @@
           "seq": 3,
           "kind": "进展",
           "heading": "进展",
-          "body": "2026-12-25 复核（D-046 分流）：依赖 Windows Codex 实机与宿主事件证据，保留待办。\n2026-12-26 并入原 T-056：增加 Codex 子代理血缘探针——子代理会话是否携带父会话标识（SubagentStart/PostToolUse 字段）、能否传 parent_session_id；无血缘标未知。"
+          "body": "2026-12-25 复核（D-046 分流）：依赖 Windows Codex 实机与宿主事件证据，保留待办。\n2026-12-26 并入原 T-056：增加 Codex 子代理血缘探针——子代理会话是否携带父会话标识（SubagentStart/PostToolUse 字段）、能否传 parent_session_id；无血缘标未知。\n2026-12-27 Windows Codex 实测见 evaluation/host-evidence/codex-windows-2026-12-27.md。补丁 plan 拒绝、build 放行与文件结果一致。压缩及子代理摘要可见，父轮 build 下子代理检查为 plan。parent_session 为空，血缘未知。剩余为人工应用 tools/codex-spawn-agent.patch 后复测 plan 启动及子代理写入边界。\n源仓库复测再次确认子代理收到只读摘要，Bash 判为 plan，auth.source 为 none，parent_session 为空。补丁四处上下文匹配，预览被 R-PROTECTED 拦截，仍待应用和实机复测。"
         }
       ],
       "outgoing": [],
@@ -10489,6 +10552,22 @@
               "section": "后果与约束",
               "seq": 3,
               "line": 1
+            },
+            {
+              "section": "后果与约束",
+              "seq": 3,
+              "line": 2
+            }
+          ]
+        },
+        {
+          "id": "D-041",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
             }
           ]
         },
@@ -10516,6 +10595,11 @@
               "section": "进展",
               "seq": 3,
               "line": 2
+            },
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 4
             }
           ]
         },
@@ -10580,6 +10664,16 @@
           "rev": 6,
           "ts": "2026-12-27T12:23:44",
           "op": "status"
+        },
+        {
+          "rev": 7,
+          "ts": "2026-12-27T23:46:28",
+          "op": "update"
+        },
+        {
+          "rev": 8,
+          "ts": "2026-12-27T23:59:10",
+          "op": "update"
         }
       ]
     },
@@ -11113,7 +11207,7 @@
           "seq": 3,
           "kind": "进展",
           "heading": "进展",
-          "body": "2026-12-25 复核（D-046 分流）：codex-feedback 补丁已应用（P-055/P-056 已关闭），剩余 Codex/插件覆盖探针与模板 fail-open 加固，保留待办。\n2026-12-26 清理收窄：codex-feedback 补丁已应用；剩余模板在脚本/解释器缺失时返回退出码 2 的 fail-open 加固与 Codex/插件覆盖探针（探针部分与 T-027 合并跟踪）。\n2026-12-27 模板侧加固完成：.codex/.trae/WorkBuddy hook 模板在脚本/解释器缺失时显式 exit 2（非受治理仓库 WorkBuddy 放行 0），install 可原位升级旧模板；tools/ci.py 探针通过。剩余仅真机 Codex/插件覆盖探针（外部条件）。"
+          "body": "2026-12-25 复核（D-046 分流）：codex-feedback 补丁已应用（P-055/P-056 已关闭），剩余 Codex/插件覆盖探针与模板 fail-open 加固，保留待办。\n2026-12-26 清理收窄：codex-feedback 补丁已应用；剩余模板在脚本/解释器缺失时返回退出码 2 的 fail-open 加固与 Codex/插件覆盖探针（探针部分与 T-027 合并跟踪）。\n2026-12-27 模板侧加固完成：.codex/.trae/WorkBuddy hook 模板在脚本/解释器缺失时显式 exit 2（非受治理仓库 WorkBuddy 放行 0），install 可原位升级旧模板；tools/ci.py 探针通过。剩余仅真机 Codex/插件覆盖探针（外部条件）。\n2026-12-27 实测见 evaluation/host-evidence/codex-windows-2026-12-27.md。补丁、PowerShell、Python、回环 POST、Git、MCP 和问答均有审计。问答在回复前被拒，延迟工具搜索不可用，诊断汇总被 R-PROTECTED 拦截。待补齐上述证据，委托复测见 T-027。\n人工终端已补齐诊断汇总，143 条事件，21 次判定，14 次放行、7 次拒绝，各项诊断为零。现行规则自测 115/115，同轮回复带 do 仍保持 plan。剩余实机缺口为问答回复后的写入与延迟工具搜索，见同一证据文件。"
         }
       ],
       "outgoing": [],
@@ -11154,6 +11248,11 @@
               "section": "进展",
               "seq": 3,
               "line": 2
+            },
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 4
             }
           ]
         }
@@ -11167,6 +11266,16 @@
               "section": "边界",
               "seq": 3,
               "line": 1
+            },
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 2
+            },
+            {
+              "section": "边界",
+              "seq": 3,
+              "line": 3
             }
           ]
         },
@@ -11273,6 +11382,16 @@
           "rev": 9,
           "ts": "2026-12-27T12:23:45",
           "op": "status"
+        },
+        {
+          "rev": 10,
+          "ts": "2026-12-27T23:46:30",
+          "op": "update"
+        },
+        {
+          "rev": 11,
+          "ts": "2026-12-27T23:59:09",
+          "op": "update"
         }
       ]
     },

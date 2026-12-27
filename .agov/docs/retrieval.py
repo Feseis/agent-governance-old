@@ -217,6 +217,25 @@ def knowledge_libraries(root: Path) -> list:
     return out
 
 
+def workflows_data(root: Path) -> dict:
+    """只读收集 .agov/workflows 下的 Markdown 配方；不执行其中任何命令。"""
+    root = Path(root)
+    base = root / ".agov" / "workflows"
+    files = []
+    if base.is_dir():
+        for path in sorted(base.rglob("*.md")):
+            relative = path.relative_to(base)
+            if (any(part.startswith(("_", ".")) for part in relative.parts)
+                    or path.is_symlink() or not path.resolve().is_relative_to(base.resolve())):
+                continue
+            text = path.read_text(encoding="utf-8-sig")
+            headings = [{"line": number, "heading": match[1]}
+                        for number, line in prose_lines(text) if (match := HEADING.match(line))]
+            files.append({"path": path.relative_to(root).as_posix(),
+                          "name": path.name, "text": text, "headings": headings})
+    return {"schema_version": 1, "dir": ".agov/workflows", "files": files}
+
+
 def knowledge_data(root: Path) -> dict:
     base = root / ".agov" / "knowledge"
     files = []

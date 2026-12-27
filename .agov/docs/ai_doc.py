@@ -1134,6 +1134,7 @@ def view_bundle(conn) -> dict:
     knowledge = R.knowledge_data(ROOT)
     context = preview_context(render_index(data["docs"]))
     examples = preview_examples(data)
+    workflows = R.workflows_data(ROOT)
     pending_items, pending_error = read_pending(ROOT)
     pending = {"items": pending_items, "error": pending_error}
     meta = {
@@ -1145,9 +1146,9 @@ def view_bundle(conn) -> dict:
         "search": SEARCH_SPEC,
     }
     snapshot = hashlib.sha256(
-        embed_json([data, knowledge, context, examples, meta]).encode("utf-8")).hexdigest()[:12]
+        embed_json([data, knowledge, workflows, context, examples, meta]).encode("utf-8")).hexdigest()[:12]
     return {"snapshot": snapshot, "meta": meta, "pending": pending,
-            "documentation": data, "knowledge": knowledge,
+            "documentation": data, "knowledge": knowledge, "workflows": workflows,
             "context": context, "examples": examples}
 
 

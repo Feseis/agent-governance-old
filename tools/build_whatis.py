@@ -27,11 +27,13 @@ PLACEHOLDER = "/*__WHATIS_DATA__*/null"
 AUTH_HOST = "授权来源：本条用户消息判定（宿主事件）；问答回复不授予写权限。"
 AUTH_NO_SESSION = "授权来源：无会话/轮次身份，未绑定授权（按 plan 处理）。"
 AUTH_SAME_TURN = "授权来源：沿用同轮上一轮（%s）；本条回复不授予写权限。"
+AUTH_DELEGATED = "授权来源：继承父会话槽（%s）；子任务文本不授予写权限。"
 SAME_TURN_REASON = ("判定原因：同轮问答/续跑回复不授予写权限（保持上一轮授权，只改变任务范围）。")
 SRC_TOKENS = (
     "授权来源：本条用户消息判定（%s）；问答回复不授予写权限。",
     "授权来源：无会话/轮次身份，未绑定授权（按 plan 处理）。",
     "授权来源：沿用同轮上一轮（%s）；本条回复不授予写权限。",
+    AUTH_DELEGATED,
     SAME_TURN_REASON,
     "is_internal_continuation",
 )
@@ -45,6 +47,13 @@ BRIEF_FIXTURE = (
     "新会话摘要（来自 export/00-索引.md）：文档总数：88（非历史 86 / 历史 2） | "
     "待办 9：T-026 示例待办；T-027 示例待办…等 9 | 生效决策 50 / 规范 3 | "
     "最近：T-036 示例；D-052 示例；T-035 示例"
+)
+TRIGGER_FIXTURE = (
+    "知识库触发（示例）：agov-practice[路径 .agov/docs/** 命中；改前读 00-索引.md；"
+    "仅提示不强制]"
+)
+PREF_FALLBACK_FIXTURE = (
+    "当前偏好：F-001 给用户的说明先给结论、少术语；F-002 人工交接只给一条入口命令"
 )
 
 MESSAGE_SAMPLES = [
@@ -173,16 +182,21 @@ def build_data() -> dict:
             }
         gate_rows.append({**item, "results": results})
 
+    prefs_real = mode._preferences_line(root=ROOT)
     return {
         "meta": {
             "generator": "tools/build_whatis.py",
             "source": ".agov/hook/mode.py · .agov/hook/gate.py",
-            "fixtureNote": "挂起账本与首轮摘要为示例文本（实际内容由仓库状态动态生成）",
+            "fixtureNote": "偏好行优先实读本仓库 export/preferences.txt（无偏好时 mode.py 不注入该行）；挂起账本、首轮摘要与触发提示为示例文本（实际内容由仓库状态动态生成）",
+            "prefSource": ("本仓库 .agov/docs/export/preferences.txt 实读"
+                           if prefs_real else "示例文本（当前仓库未导出偏好，演示注入效果）"),
+            "prefMax": mode.PREF_MAX,
         },
         "rules": rules,
         "text": {
             "head": {"plan": head_plan, "build": head_build},
-            "auth": {"host": AUTH_HOST, "noSession": AUTH_NO_SESSION, "sameTurn": AUTH_SAME_TURN},
+            "auth": {"host": AUTH_HOST, "noSession": AUTH_NO_SESSION,
+                     "sameTurn": AUTH_SAME_TURN, "delegated": AUTH_DELEGATED},
             "contract": {"principle": principle, "minimal": minimal_plan,
                          "plan": contract_plan, "build": contract_build},
             "webHint": web_hint,
@@ -190,7 +204,12 @@ def build_data() -> dict:
             "ruleText": dict(mode.RULE_TEXT),
             "internalNote": "WorkBuddy 内部续跑（is_internal_continuation: true）：不改写模式槽，不输出任何上下文。",
         },
-        "fixtures": {"pending": PENDING_FIXTURE, "brief": BRIEF_FIXTURE},
+        "fixtures": {
+            "pending": PENDING_FIXTURE,
+            "brief": BRIEF_FIXTURE,
+            "prefs": prefs_real or PREF_FALLBACK_FIXTURE,
+            "triggers": TRIGGER_FIXTURE,
+        },
         "samples": samples,
         "gate": {"tool": "RunCommand", "samples": gate_rows},
     }

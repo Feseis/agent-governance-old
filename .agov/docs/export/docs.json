@@ -118,9 +118,9 @@
     "total": 148,
     "active": 146,
     "effective": 74,
-    "pending": 3,
-    "todos": 3,
-    "completed": 59,
+    "pending": 2,
+    "todos": 2,
+    "completed": 60,
     "prefs": 2,
     "held": 10,
     "held_all": 10,
@@ -135,8 +135,8 @@
     },
     "by_status": {
       "生效": 74,
-      "待办": 3,
-      "已完成": 59,
+      "待办": 2,
+      "已完成": 60,
       "搁置": 10,
       "已废弃": 2
     },
@@ -155,14 +155,13 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 59,
+        "已完成": 60,
         "已废弃": 1,
-        "待办": 3,
+        "待办": 2,
         "搁置": 10
       }
     },
     "readiness_counts": {
-      "可做": 1,
       "待排期": 1,
       "阻塞": 1
     }
@@ -14711,7 +14710,7 @@
       "id": "T-073",
       "kind": "todo",
       "title": "前端 AI：预览页展示偏好 F-xxx / 工作流入口，并提示挂起面板为导出时快照",
-      "status": "待办",
+      "status": "已完成",
       "seq": 73,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -14719,19 +14718,25 @@
       "deleted_at": null,
       "anchor": ".agov/docs/preview_template.html",
       "verify": "",
-      "readiness": "可做",
+      "readiness": "",
       "sections": [
         {
           "seq": 1,
           "kind": "目标",
           "heading": "目标",
-          "body": "按最新 docs 数据契约更新 .agov/docs/preview_template.html（并同步 export/index.html、.agov/view）：1) 文档库与详情支持 kind=pref（偏好）标识/过滤/分组；2) 提供 .agov/workflows 目录入口或索引展示（只读，不执行）；3) 挂起账本面板标明“导出时快照，最新状态用 brief/ai_doc.py”；4) 保持现有模板稳定契约（__AGENT_DOCS_DATA_JSON__ 占位符、2 个内联 script、无外链、id=view-root、hash 路由 #/docs|#/knowledge|#/diagnostics、内嵌 JSON 转义与 docs.json v1 同源）；不改后端 ai_doc.py 契约与 R13 规范化。"
+          "body": "按最新 docs 数据契约更新 .agov/docs/preview_template.html，并用 py -3 .agov/docs/ai_doc.py sync 同步 .agov/docs/export/index.html 与本地预览 .agov/view：1) 文档库、徽标与详情支持 kind=pref（偏好）标识/过滤/分组；2) 提供 .agov/workflows 真实文件索引、只读阅读与检索（只读展示，不执行）；3) 挂起账本面板标明「导出时快照，最新状态用 ai_doc.py --read-only brief」；4) 保持模板稳定契约（__AGENT_DOCS_DATA_JSON__ 占位符、2 个内联 script、无外链、id=view-root、hash 路由 #/docs、#/knowledge、#/diagnostics 与内嵌 JSON 转义，docs.json v1 字段不变；后端 view_bundle 仅按用户拍板新增顶层 workflows 字段，不改 docs.json 字段与 R13 规范化）。"
         },
         {
           "seq": 2,
           "kind": "验收",
           "heading": "验收",
           "body": "py -3 .agov/docs/selftest_docs.py 54/54 通过；ai_doc.py check 0 项不通过；Chrome headless 冒烟：偏好条目可见、workflows 入口可达、挂起面板带快照说明、hash 路由无报错；页面仍单文件离线无外部资源。"
+        },
+        {
+          "seq": 3,
+          "kind": "审批记录",
+          "heading": "审批记录",
+          "body": "- 2026-12-27：用户拍板：后端 view_bundle 只增顶层 workflows 字段列真实文件；what-is-agent-governance 同步按 AI-first 全新重构并加偏好注入模拟。验收：selftest_docs 54/54、ai_doc check 0 失败、build_whatis --check PASS、全量 ci.py 通过；Chrome headless 两页交互冒烟 22/22 通过，模拟器 4 组场景与 mode.render_context 逐字一致，截图目检浅深色版面正常。同步重做 tools/whatis_template.html 与 tools/build_whatis.py 并更新 docs/使用说明书.md 简介。"
         }
       ],
       "outgoing": [],
@@ -14746,6 +14751,16 @@
           "rev": 1,
           "ts": "2026-12-27T14:54:52",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T15:23:51",
+          "op": "update"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T15:23:52",
+          "op": "status"
         }
       ]
     }

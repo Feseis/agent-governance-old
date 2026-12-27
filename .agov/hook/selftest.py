@@ -1955,6 +1955,13 @@ def _():
         spec = E.dispatch("scripts/install.py", args_list, {}) or {}
         if not any(str(t).endswith("/.agov/scripts") for t in spec.get("targets", [])):
             raise AssertionError("install 写面应含 .agov/scripts（%r）：%r" % (args_list, spec))
+    for args_list in (["--target", "."], ["--target", ".", "--only", "docs"]):
+        spec = E.dispatch("scripts/install.py", args_list, {}) or {}
+        bad_targets = [t for t in spec.get("targets", [])
+                       if t not in (".", "./")
+                       and not (t.endswith("/.agov") or "/.agov/" in t)]
+        if bad_targets:
+            raise AssertionError("install 写面只应含 .agov/ 与目标根（%r）：%r" % (args_list, bad_targets))
 
     inst = C.repo_root() / "skill" / "scripts" / "install.py"
     if inst.is_file():

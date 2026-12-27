@@ -479,16 +479,16 @@ def _install_spec(args: list, env: dict) -> dict:
     vals, flags = parse_cli(
         args,
         value_flags=("--target", "--only", "--host"),
-        bool_flags=("-h", "--help", "--dry-run", "--append-agents", "--force", "--no-verify", "--rollback"),
+        bool_flags=("-h", "--help", "--dry-run", "--append-agents", "--force",
+                    "--no-verify", "--rollback", "--migrate-legacy"),
     )
-    if flags.get("--rollback"):
+    if flags.get("--rollback") or flags.get("--migrate-legacy"):
         return {"cap": "state", "subcmd": "rollback"}
     if flags.get("-h") or flags.get("--help") or flags.get("--dry-run"):
         return {"cap": "read"}
     if "--target" not in vals or vals["--target"] in (None, ""):
         return {"cap": "write", "targets": [""], "unresolved": True}
     tval, unres = expand_target(vals["--target"], env or {})
-    host = vals.get("--host", "trae,codex")
     only = None
     if "--only" in vals:
         raw = vals["--only"]
@@ -497,16 +497,14 @@ def _install_spec(args: list, env: dict) -> dict:
         comps = {x.strip().lower() for x in raw.split(",") if x.strip()}
         only = comps or None               # 空串/纯逗号：install.py 视为全量
     base = str(tval).rstrip("/\\")
+    # 安装器只写 .agov/：宿主配置、根 AGENTS.md 与根 .gitignore 不在安装写面内
     targets = [tval, *(base + "/.agov/" + name for name in (
-        "UPSTREAM.md", "CHANGELOG.md", "INSTALLATION.json", ".install-journal.json",
-        ".install-lock.db", "scripts"))]
+        "README.md", ".gitignore", "UPSTREAM.md", "CHANGELOG.md", "INSTALLATION.json",
+        ".install-journal.json", ".install-lock.db", "scripts", "host",
+        "AGENTS.md.template", "INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md",
+        "UPGRADE-TODO.md", "workflows"))]
     if only is None:
-        targets += [base + "/.agov/hook", base + "/.agov/docs", base + "/.agov/knowledge",
-                    base + "/.gitignore", base + "/AGENTS.md"]
-        hosts = {h.strip().lower() for h in str(host or "").split(",") if h.strip()}
-        for item in ("trae", "codex"):
-            if item in hosts:
-                targets.append(base + "/.%s/hooks.json" % item)
+        targets += [base + "/.agov/hook", base + "/.agov/docs", base + "/.agov/knowledge"]
     else:
         if "hook" in only:
             targets.append(base + "/.agov/hook")

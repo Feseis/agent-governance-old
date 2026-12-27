@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import errno
+import gc
 import io
 import json
 import os
@@ -4167,6 +4168,16 @@ def _():
 
 def main() -> int:
     failed = 0
+    def _cleanup(path):
+        for _ in range(5):
+            if not path.exists():
+                return True
+            gc.collect()
+            shutil.rmtree(path, ignore_errors=True)
+            if not path.exists():
+                return True
+            time.sleep(0.2)
+        return not path.exists()
     try:
         for name, fn in CASES:
             try:
@@ -4177,8 +4188,11 @@ def main() -> int:
                 print("FAIL  %s\n      %s" % (name, exc))
     finally:
         # 自测临时目录（TMP/WORK）无论成败都清理，避免在系统临时目录堆积
-        shutil.rmtree(TMP, ignore_errors=True)
-        shutil.rmtree(WORK, ignore_errors=True)
+        cleaned = [_cleanup(TMP), _cleanup(WORK)]
+        for path, ok in ((TMP, cleaned[0]), (WORK, cleaned[1])):
+            if not ok:
+                print("FAIL  临时目录清理失败：%s" % path)
+                failed += 1
     total = len(CASES)
     print("\n%d/%d 通过" % (total - failed, total))
     return 1 if failed else 0

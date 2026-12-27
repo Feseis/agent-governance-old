@@ -107,9 +107,9 @@
     "total": 137,
     "active": 135,
     "effective": 68,
-    "pending": 3,
-    "todos": 3,
-    "completed": 54,
+    "pending": 2,
+    "todos": 2,
+    "completed": 55,
     "held": 10,
     "held_all": 10,
     "historical": 2,
@@ -122,8 +122,8 @@
     },
     "by_status": {
       "生效": 68,
-      "待办": 3,
-      "已完成": 54,
+      "待办": 2,
+      "已完成": 55,
       "搁置": 10,
       "已废弃": 2
     },
@@ -139,15 +139,15 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 54,
+        "已完成": 55,
         "已废弃": 1,
-        "待办": 3,
+        "待办": 2,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 2
+      "阻塞": 1
     }
   },
   "docs": [
@@ -13818,7 +13818,7 @@
       "id": "T-067",
       "kind": "todo",
       "title": "临时目录零残留守卫与 selftest 清理补丁（人工终端应用）",
-      "status": "待办",
+      "status": "已完成",
       "seq": 67,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -13845,6 +13845,12 @@
           "kind": "审批记录",
           "heading": "审批记录",
           "body": "- 2026-12-27：补丁 tools/T-067-temp-guard.patch 待人工终端 release.py 应用（文件名含 T-067，发布通过自动关闭）"
+        },
+        {
+          "seq": 4,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-067-temp-guard.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=cf893861035f。"
         }
       ],
       "outgoing": [],
@@ -13891,6 +13897,16 @@
           "rev": 5,
           "ts": "2026-12-27T12:32:02",
           "op": "status"
+        },
+        {
+          "rev": 6,
+          "ts": "2026-12-27T12:35:54",
+          "op": "status"
+        },
+        {
+          "rev": 7,
+          "ts": "2026-12-27T12:35:55",
+          "op": "update"
         }
       ]
     },

@@ -2,16 +2,16 @@
   "components": {
     "docs": {
       "files": {
-        ".agov/docs/ai_doc.py": "5da2c0ce052ba9873b7491fceb78ce4b46ffb953bd610a562dbaac429a3ebf5f",
-        ".agov/docs/preview_template.html": "7224fda33d972b842b3f5589ac4de6c428c95ff5003b088fc6881a7ad5790c38",
+        ".agov/docs/ai_doc.py": "93f73ac3a1496f63f38a35b47aec6e1ce7f4a2d7e9638158e18615ad24131104",
+        ".agov/docs/preview_template.html": "68457edb48fcb8bdbfbefe745c1fba58b83bb3c3ac55eba9c011a0edfb49de25",
         ".agov/docs/retrieval.py": "bf099906ba3003aeb211225db83bc315bd42386cf58bd90bce5978dac0f06803",
         ".agov/docs/schema.sql": "cf101afb3e957275ad4edbd3a04d0877380a8d2f1224add80610efd82584f7f2",
-        ".agov/docs/selftest_docs.py": "c33e709c99fe2b64821dbc2bdef1560e39399545eb619475129dabef60f5f33c",
+        ".agov/docs/selftest_docs.py": "5d2e94b34c79440a8f427e994745246a3a39bfdea486a3247fbb3ba19927f582",
         ".agov/docs/status_model.py": "d7619348182c63dea580dd6b166466955bbd8a4890463ae8b5caa8807a33adac",
         ".agov/docs/view_template.html": "f8149dab95a6de43fdfc356bd84fd78b9d38ce06b10cc8b247f397eb702b54fa"
       },
       "result": "匹配来源包",
-      "source": "assets/SNAPSHOT.txt sha256=d3c87e487799"
+      "source": "assets/SNAPSHOT.txt sha256=cf893861035f"
     },
     "hook": {
       "files": {
@@ -29,13 +29,13 @@
         ".agov/hook/proc_guard.py": "161c83db373b25f4fc040804256b4a6fab9d0b024314c990efaa808f86ac4e85",
         ".agov/hook/py_analysis.py": "54033fc9c1dcb2807ba3f797254476c13afd3d2c942d5ca8c231e72a6f14fed4",
         ".agov/hook/script_effects.py": "31e34256fe3a8fc9831a0546c0fdb3a90c3a569535b3ef1610647011b2b6cb46",
-        ".agov/hook/selftest.py": "08512da6cc50df5cc73f9e5d3d0834c5a01f5b191ab152b497e2d94d6104ffdc",
+        ".agov/hook/selftest.py": "8457dcf851c48577f2cb21bc445a40d54f0c34c2754eafb676e8a028a38483d4",
         ".agov/hook/shell_lex.py": "06de216b0cece8b852ad37b9cc8ed4ce25acf92424613b490c5c1da38e400422",
         ".agov/hook/sqlite_ro.py": "407f155ffebd4f9c5692e0a32267be2073cc77633fb2986bbabc0c2840a2d722",
         ".agov/hook/trigger_digest.py": "0b38c98559ecf6c30c2b8d4c05ebbf6e363bfed3ba44d148bda4f07a177469c0"
       },
       "result": "匹配来源包",
-      "source": "assets/SNAPSHOT.txt sha256=d3c87e487799"
+      "source": "assets/SNAPSHOT.txt sha256=cf893861035f"
     },
     "knowledge": {
       "files": {
@@ -64,9 +64,9 @@
       "trust": "未知"
     },
     "workbuddy": {
-      "configuration": "f23258f98460e4dd4d93c49bbb2ae27edcad18f03b8be7bc309ce7ffdc297070",
-      "result": "已写入",
-      "trust": "需重新核对"
+      "configuration": "76f758d23f58fc9cf4c34163eb05dd9eb816dfab79821373fd1a68af6428c69d",
+      "result": "已存在，未改动",
+      "trust": "未知"
     }
   },
   "package_version": "2026-12-27",

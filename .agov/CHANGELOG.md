@@ -15,6 +15,18 @@
 
 ---
 
+## 2026-12-27（临时目录零残留根治 T-065/066/067 + view 待办就绪度展示 T-068）
+
+- 改动：① 临时目录根治：`selftest_docs.py` 的 `agentdocs-` TMP 在 `main()` `try/finally` 中 `gc.collect()`+重试清理，失败打印 FAIL 并计入失败；两份 `verify.py` 的 `agkit-verify-` 改 `mkdtemp`+重试清理并失败记 FAIL；`ci.py` 的 `agkit-ci-` 改重试清理并报告；`build_zipapp.py` 的 `agov-pyz-`/`agov-zipapp-`（含内嵌 `__main__.py`）改重试清理且失败非零；新增 `tools/temp_guard.py`（登记前缀、运行前后快照、`temp_dir` 上下文、CLI）；`ci.py` 接入零残留守卫（新增残留即失败）；`references/04` 增「临时目录约定」；受保护 `selftest.py` 的重试清理与失败报告补丁 `tools/T-067-temp-guard.patch` 交人工终端。② view 多状态：`ai_doc.py` 的 `compute_stats` 增 `readiness_counts`（待办按就绪度+未标注）、`render_index` 展示待办就绪度、`search_view_data` 命中带 `readiness`；`preview_template.html` 增就绪度徽标（含未标注/aria/title）、按就绪度筛选并同步 URL/hash、排序/分组与概览统计；`selftest_docs` 用例 39/47 增预览页断言（用例数 52 不变）；T-027 标注待排期、T-030 阻塞，重建 `.agov/view`。
+- 升级：人工终端 `py -3 tools/release.py` 应用 `tools/T-067-temp-guard.patch` 并重建产物/同步宿主；历史残留已清理（登记前缀 0 项）。
+- 验证：`selftest 107/107`、`selftest_docs 52/52`、`check_consistency` PASS、`ai_doc check` 0 不通过、`temp_guard.py` 0 项；`tools/ci.py` 全过（含零残留守卫）。
+
+## 2026-12-27（release.py 发布收尾自动关闭待办：补丁名含 T-xxx / --close）
+
+- 改动：`tools/release.py` 新增待办自动关闭：`tools/*.patch` 文件名含 `T-xxx`（可多个）视为“发布通过即验收”，在补丁应用、校验、打包、宿主更新全部通过后自动置“已完成”、在「进展」追加一行（日期 + 补丁名或 `--close` + 产物指纹）、刷新 dump/export/view 并跑 `check_consistency.py` + `ai_doc.py check`，随同一次源仓库提交与推送/打 tag；新增 `--close T-xxx[,T-yyy]` 显式兜底与 `--dry-run` 预览，已完成幂等跳过、未找到即停；需人工二次验收的任务不要把 T-xxx 写进补丁名。`AGENTS.md`、`docs/使用说明书.md`、`skill/references/01-模型与边界.md` 同步。
+- 升级：人工终端照常 `py -3 tools/release.py`（补丁名带 T-xxx 时自动关闭）；无补丁或补丁已应用后的收尾用 `py -3 tools/release.py --close T-xxx`。
+- 验证：临时副本集成实测补丁名含 T-027 自动关闭 + `--close T-026` 关闭（状态/进展/派生刷新/一致性校验/自动提交通过）、二次运行幂等跳过且不产生新提交、非法 `--close` 报格式错误、`--dry-run --close T-026` 预览正确；`selftest.py` 107/107、`selftest_docs.py` 52/52、`check_consistency.py`、`ai_doc.py check`、`tools/ci.py` 全过。
+
 ## 2026-12-27（T-026 Trae CN 3.4.44 宿主证据与血缘实测）
 
 - 改动：Trae 真机实测（host `agent-hooks.log` 4 个 run 共 2200+ 事件 + 本会话实时探针）：仅 `UserPromptSubmit`/`PreToolUse` 两事件，字段无 `turn_id`/`parent_session_id`/`permission_mode`，`agent_id`/`agent_type` 恒为 `solo_agent`；子代理内部工具触发 PreToolUse 并沿用父会话槽（无独立子槽/无血缘字段），外层 `Agent`、`TodoWrite`、`ToolSearch`、`DeferExecuteTool`、`DeleteFile` 不触发；`DeleteFile` 在 `activeProfileId=auto_approval` 下无审批弹窗（`deleteToolApproval` 仅在自定义模式生效，用户选择保持“自动审批”不切自定义，默认兜底改为约定禁 DeleteFile + Shell 删除红线 + git 恢复）；状态目录不可写（exit 2）与只读（gate 仍判定+stderr 告警、mode 写槽失败 exit 2）、字段缺失、解释器/脚本缺失（exit 2）、上下文交接（`additionalContext` 注入）与 30s 超时（`TimedOut`/`Exit Code: -1`）边界已实测；脱敏样例落 `evaluation/host-evidence/trae-3.4.44/`。新增规则层补丁 `tools/trae-host-evidence.patch`（doctor 多代理矩阵 trae=已实测、Trae 覆盖提醒补未覆盖工具与自动审批兜底提示、selftest 同步、hook README 更新 Trae 工具覆盖与事件字段表；用例数 107 不变）；`skill/references/02-宿主接入.md`、`05-宿主权限兜底.md`、`docs/使用说明书.md` 同步。

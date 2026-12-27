@@ -249,6 +249,7 @@ def upgrade_todo_text(previous: str, current: str, align_todos: list) -> str:
         "- [ ] `py -3 .agov/docs/selftest_docs.py` 通过",
         "- [ ] `py -3 .agov/docs/ai_doc.py --read-only check` 0 项不通过",
         "- [ ] `py -3 .agov/hook/doctor.py` 有宿主调用记录",
+        "- [ ] 全部完成后重跑安装器（幂等）刷新 `.agov/UPSTREAM.md` 与待办：UPSTREAM 显示已对齐、本清单待办清空",
     ]
     return "\n".join(lines) + "\n"
 
@@ -337,6 +338,20 @@ def ensure_agents_reference(target: Path, dry: bool, publication=None) -> tuple:
     if old == tpl:
         return "已存在，未改动", False
     put_file(target, dst, tpl.encode("utf-8"), dry, publication)
+    return ("已生成" if old is None else "已刷新"), True
+
+
+def ensure_workflows(target: Path, dry: bool, publication=None) -> tuple:
+    """确保 .agov/workflows/README.md 就位（升级/重装也补目录）；不覆盖项目自有配方。"""
+    src = ASSETS / ".agov" / "workflows" / "README.md"
+    if not src.is_file():
+        return "缺少模板 assets/.agov/workflows/README.md（请用重新打包的产物）", False
+    data = src.read_bytes()
+    dst = target / ".agov" / "workflows" / "README.md"
+    old = dst.read_bytes() if dst.is_file() else None
+    if old == data:
+        return "已存在，未改动", False
+    put_file(target, dst, data, dry, publication)
     return ("已生成" if old is None else "已刷新"), True
 
 
@@ -856,6 +871,8 @@ def main() -> int:
         upstream_result, change_note(previous_version, current_version)))
     agents_ref_result, agents_ref_changed = ensure_agents_reference(target, args.dry_run, plan)
     say("  AGENTS.md.template：%s" % agents_ref_result)
+    workflows_result, workflows_changed = ensure_workflows(target, args.dry_run, plan)
+    say("  工作流目录 .agov/workflows/README.md：%s" % workflows_result)
     manuals_copied, manuals_skipped = copy_manuals(target, args.dry_run, plan)
     say("  手册 INSTALL.md/UPGRADE.md/AGENTS-MIGRATION.md：复制 %d 个%s" % (
         len(manuals_copied),
@@ -940,6 +957,8 @@ def main() -> int:
         changed.append(".agov" if (not only and copied) else ".agov/UPSTREAM.md")
     if agents_ref_changed and ".agov" not in changed and ".agov/AGENTS.md.template" not in changed:
         changed.append(".agov/AGENTS.md.template")
+    if workflows_changed and ".agov" not in changed and ".agov/workflows/README.md" not in changed:
+        changed.append(".agov/workflows/README.md")
     if manuals_copied and ".agov" not in changed:
         for name in manuals_copied:
             if ".agov/" + name not in changed:

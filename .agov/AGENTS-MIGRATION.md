@@ -39,7 +39,7 @@
    - 可复用经验 → `.agov/knowledge/<库名>/`（含 `00-索引.md` 条目）
    - 流程配方 → `.agov/workflows/<名字>.md`
 5. 在 `AGENTS.md` 首行加上托管标记 `<!-- agov:managed -->`。
-6. 验收：`py -3 .agov/scripts/verify.py --target .` 无「AGENTS.md 工作流口径待对齐」提示；`.agov/UPSTREAM.md`「给下游 AI」显示已对齐；`AGENTS.md` 含模板全部章节。
+6. 验收：重跑安装器（同一命令，幂等）刷新 `.agov/UPSTREAM.md` 与 `.agov/UPGRADE-TODO.md`（待办清空、显示已对齐）；`py -3 .agov/scripts/verify.py --target .` 无「AGENTS.md 未托管或口径待对齐」提示；`.agov/UPSTREAM.md`「给下游 AI」显示已对齐；`AGENTS.md` 含模板全部章节。
 
 ## 3. 边界
 

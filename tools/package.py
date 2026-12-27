@@ -22,6 +22,7 @@
   scripts/*.py
   assets/.agov/{hook,docs}
   assets/.agov/knowledge/    （来自 .agov/knowledge）
+  assets/.agov/workflows/README.md （工作流目录说明；项目自有配方不入包、升级不覆盖）
   assets/.agov/CHANGELOG.md  （来自 skill/CHANGELOG.md，随 install 进目标仓库）
   assets/hooks/trae.json
   assets/hooks/codex.json
@@ -64,6 +65,8 @@ DIRS = [
     (".agov/knowledge", "assets/.agov/knowledge",
      lambda p: p == ROOT / ".agov" / "knowledge" / "README.md"
      or "_template" in p.relative_to(ROOT / ".agov" / "knowledge").parts),
+    (".agov/workflows", "assets/.agov/workflows",
+     lambda p: p.name == "README.md"),          # 只带目录说明；项目自有配方不入包、升级不覆盖
 ]
 
 FILES = [

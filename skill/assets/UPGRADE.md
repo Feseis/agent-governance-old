@@ -34,6 +34,8 @@ py -3 "<agent-governance-installer>/scripts/install.py" --target .
 2. **升级动作**：读 `.agov/CHANGELOG.md` 中**晚于上次安装版本**的所有条目，逐条看「升级」行并执行（跨多个版本时从旧到新逐条做；文档数据变更通常要求 `py -3 .agov/docs/ai_doc.py sync` 重建派生）。
 3. **配置核对**：宿主接线命令串改动后需重新信任（Codex `/hooks`、Trae 设置、WorkBuddy 重启或开新会话、pi project trust）。
 
+全部勾完后重跑一次安装器（同一命令，幂等）：它会刷新 `.agov/UPSTREAM.md`（对齐待办清空、显示已对齐）与 `.agov/UPGRADE-TODO.md`；确认待办清空后再做第 3 步验收。
+
 ## 第 3 步：验收（全过才算升完）
 
 | 检查 | 命令 | 预期 |

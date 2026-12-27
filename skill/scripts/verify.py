@@ -622,6 +622,12 @@ def main() -> int:
             warnings.append(
                 "AGENTS.md 未托管或口径待对齐（%s）：请下游 AI 按 .agov/AGENTS-MIGRATION.md 对齐 AGENTS.md"
                 "（保留项目自有内容，加托管标记），详见 .agov/UPGRADE-TODO.md" % "；".join(bits))
+        elif upstream.is_file():
+            up_text = upstream.read_text(encoding="utf-8", errors="replace")
+            if "下游 AI 必做" in up_text:
+                warnings.append(
+                    "UPSTREAM.md 的 AGENTS.md 对齐待办已过期（AGENTS.md 已对齐）：重跑安装器"
+                    "（py -3 agov.pyz 或产物 scripts/install.py --target .）刷新 UPSTREAM.md 与待办")
     skill_dirty = _skill_repo_dirty(package) if package is not None else []
     if skill_dirty:
         warnings.append("技能包仓库工作树有未提交改动：%d 项（避免以未提交状态分发）" % len(skill_dirty))

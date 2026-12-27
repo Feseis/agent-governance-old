@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-27（安装分发补齐：workflows 目录随装、迁移后刷新 UPSTREAM）
+
+- 改动：① `tools/package.py` 产物带 `.agov/workflows/README.md`（项目自有配方不入包）；`skill/scripts/install.py` 增 `ensure_workflows`，升级/重装也补目录且不覆盖配方。② `UPGRADE.md`/`AGENTS-MIGRATION.md` 加「完成后重跑安装器（幂等）刷新 UPSTREAM 与待办」；`UPGRADE-TODO.md` 验收加该步；`verify.py` 增 UPSTREAM 待办过期告警。③ `ci.py` 断言 workflows README 就位、迁移后重跑安装器 UPSTREAM 已对齐。
+- 升级：人工终端 `py -3 tools/release.py` 发版；下游重跑 `py -3 agov.pyz` 即补 `.agov/workflows/README.md` 并刷新 UPSTREAM 待办。
+- 验证：`ci.py` 全过、`selftest_docs` 55/55、`ai_doc check` 0 项不通过。
+
 ## 2026-12-27（默认安装/更新机制：三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管）
 
 - 改动：① 新增三份给下游 AI 的手册 `INSTALL.md`（零基础新装）、`UPGRADE.md`（旧版对齐）、`AGENTS-MIGRATION.md`（AGENTS.md 托管与自定义迁移），随产物分发并复制到目标 `.agov/`；`tools/package.py`/`tools/build_zipapp.py` 纳入产物。② `AGENTS.md.template` 同步 AI-first 口径：首行托管标记 `<!-- agov:managed -->`、只读 brief 入口、新增「记忆与流程」章节（偏好 F-xxx / knowledge / workflows），并加验证档指针。③ `skill/scripts/install.py`：安装/升级输出改为「【贴给 AI 的安装/升级指令】」指向 INSTALL.md 或 UPGRADE.md；升级/重装生成 `.agov/UPGRADE-TODO.md`（对齐待办 + 升级动作 + 验收命令）；对齐检测换新标记（托管标记、AI-first、F-xxx、workflows、--read-only brief、验证档）；`UPSTREAM.md` 增「先读哪份手册」与托管声明。④ `verify.py` 增三份手册就位检查与未托管告警；`ci.py` 安装冒烟断言三份手册、UPGRADE-TODO、未托管待办。⑤ 文档同步：README、使用说明书、SKILL.md、references/03、installer-README/AGENTS。

@@ -278,7 +278,8 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
         raise CiError("agov.pyz 全新安装失败：%s" % ((first.stdout or "") + (first.stderr or "")))
     for rel in (".agov/hook/gate.py", ".agov/UPSTREAM.md", ".trae/hooks.json",
                 ".codex/hooks.json", ".pi/extensions/agent-governance.ts", "AGENTS.md",
-                ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md"):
+                ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
+                ".agov/workflows/README.md"):
         if not (target / rel).is_file():
             raise CiError("agov.pyz 未写入 %s" % rel)
     if "【贴给 AI 的安装/升级指令】" not in first.stdout or ".agov/INSTALL.md" not in first.stdout:
@@ -312,6 +313,20 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
         raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
     if "【贴给 AI 的安装/升级指令】" not in again.stdout or "UPGRADE.md" not in again.stdout:
         raise CiError("升级输出未指向 UPGRADE.md / UPGRADE-TODO.md")
+    if "全部完成后重跑安装器" not in todo.read_text(encoding="utf-8"):
+        raise CiError("UPGRADE-TODO.md 缺少重跑安装器验收项")
+    if not (target / ".agov" / "workflows" / "README.md").is_file():
+        raise CiError("升级未补齐 .agov/workflows/README.md")
+    # 模拟迁移完成（补回托管标记）后重跑安装器：UPSTREAM 待办应清空
+    agents_path.write_text(agents_path.read_text(encoding="utf-8").replace(
+        "<!-- legacy project -->", "<!-- agov:managed -->"), encoding="utf-8")
+    done = subprocess.run([PY, str(out), "--no-verify"], cwd=str(target), capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", env=env, timeout=300)
+    if done.returncode != 0:
+        raise CiError("迁移后重跑安装器失败：%s" % ((done.stdout or "") + (done.stderr or "")))
+    up_text = (target / ".agov" / "UPSTREAM.md").read_text(encoding="utf-8")
+    if "已对齐，无需处理" not in up_text or "下游 AI 必做" in up_text:
+        raise CiError("迁移后重跑安装器未刷新 UPSTREAM.md 待办")
     record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
     if not record.get("package_version"):
         raise CiError("INSTALLATION.json 缺少 package_version")
@@ -489,7 +504,8 @@ def smoke_install(pkg: Path, parent: Path) -> None:
         raise CiError(".agov/UPSTREAM.md 未回填技能包相对路径")
     if "INSTALL.md" not in up_text or "UPGRADE.md" not in up_text:
         raise CiError(".agov/UPSTREAM.md 未给出三份手册的先读顺序")
-    for rel in (".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md"):
+    for rel in (".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md",
+                ".agov/workflows/README.md"):
         if not (target / rel).is_file():
             raise CiError("安装未复制 AI 手册：%s" % rel)
     up_bytes = upstream.read_bytes()

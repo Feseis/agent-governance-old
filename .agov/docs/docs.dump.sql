@@ -188,6 +188,8 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-072','todo','AI-first 体检整改：输出契约/派生稳定/偏好注入/实践库/工作流/AGENTS 瘦身/规则层补丁','已完成',72,'2026-12-27','2026-12-27',NULL,NULL,'tools/ci.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-073','todo','前端 AI：预览页展示偏好 F-xxx / 工作流入口，并提示挂起面板为导出时快照','已完成',73,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/preview_template.html',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-074','todo','落地默认安装与更新机制：三份 AI 手册、AGENTS 托管与升级待办清单','已完成',74,'2026-12-27','2026-12-27',NULL,NULL,'skill/scripts/install.py;AGENTS.md.template',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-075','todo','workflows 目录未纳入分发：tools/package.py DIRS 与 install.py 都不带 .agov/workflows（README/示例），下游升级后没有该目录，但 AGENTS.md 模板与记忆章节指向 .agov/workflows/；修复：package DIRS 加 .agov/workflows（README+_template 或示例），install 空目录/README 随装创建且升级不覆盖项目自有配方','已完成',75,'2026-12-27','2026-12-27',NULL,NULL,'tools/package.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-076','todo','下游迁移 AGENTS 后 UPSTREAM.md 待办不刷新：UPSTREAM 由安装器生成，AI 迁移完只勾 UPGRADE-TODO 未重跑安装器，UPSTREAM「给下游 AI」仍列旧待办（fall 实测 16:40 生成 vs 16:44 迁移）。修复：AGENTS-MIGRATION.md/UPGRADE.md 加''迁移后重跑安装器（幂等）刷新 UPSTREAM 与待办''，或在 UPGRADE-TODO 验收加该步，或 verify 提示 UPSTREAM 待办过期','已完成',76,'2026-12-27','2026-12-27',NULL,NULL,'skill/assets/AGENTS-MIGRATION.md',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -897,6 +899,20 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-073',3,'审批记录
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-074',1,'目标','目标','按 D-071 落地：新增 INSTALL.md/UPGRADE.md/AGENTS-MIGRATION.md 三份 AI 手册并随产物分发、安装复制到 .agov/；AGENTS.md.template 同步 AI-first 口径与托管标记；install.py 生成 UPGRADE-TODO.md、对齐标记换新、输出指向手册；verify/ci 覆盖三场景（空仓库新装、旧版升级、自定义 AGENTS 迁移）。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-074',2,'验收','验收','selftest/selftest_docs/ai_doc check/check_consistency/ci.py 全过；ci 安装冒烟断言三份手册就位、UPGRADE-TODO 生成、旧 AGENTS 被判未对齐；CHANGELOG 与说明书同步。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-074',3,'进展','进展','2026-12-27 落地 D-071：三份手册（INSTALL/UPGRADE/AGENTS-MIGRATION）随 package/zipapp 分发并复制到目标 .agov/；AGENTS.md.template 加托管标记与 AI-first/偏好/workflows/只读 brief 口径；install.py 输出改「【贴给 AI 的安装/升级指令】」、升级生成 UPGRADE-TODO.md、对齐标记换新；verify 增手册检查与未托管告警；ci 安装冒烟断言三份手册/UPGRADE-TODO/未托管待办；README、使用说明书、SKILL、references/03、CHANGELOG 同步。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-075',1,'目标','目标','workflows 目录未纳入分发：tools/package.py DIRS 与 install.py 都不带 .agov/workflows（README/示例），下游升级后没有该目录，但 AGENTS.md 模板与记忆章节指向 .agov/workflows/；修复：package DIRS 加 .agov/workflows（README+_template 或示例），install 空目录/README 随装创建且升级不覆盖项目自有配方
+
+目标路径：tools/package.py
+
+来源：挂起项 P-037（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-075',2,'验收','验收','待明确（由挂起项 P-037 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-075',3,'进展','进展','2026-12-27 修复：tools/package.py DIRS 加 .agov/workflows（仅 README）；install.py 增 ensure_workflows，升级/重装也补 .agov/workflows/README.md 且不覆盖项目自有配方；ci smoke_zipapp/smoke_install 断言 workflows README 就位。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',1,'目标','目标','下游迁移 AGENTS 后 UPSTREAM.md 待办不刷新：UPSTREAM 由安装器生成，AI 迁移完只勾 UPGRADE-TODO 未重跑安装器，UPSTREAM「给下游 AI」仍列旧待办（fall 实测 16:40 生成 vs 16:44 迁移）。修复：AGENTS-MIGRATION.md/UPGRADE.md 加''迁移后重跑安装器（幂等）刷新 UPSTREAM 与待办''，或在 UPGRADE-TODO 验收加该步，或 verify 提示 UPSTREAM 待办过期
+
+目标路径：skill/assets/AGENTS-MIGRATION.md
+
+来源：挂起项 P-038（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',2,'验收','验收','待明确（由挂起项 P-038 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',3,'进展','进展','2026-12-27 修复：UPGRADE.md/AGENTS-MIGRATION.md 加「完成后重跑安装器（幂等）刷新 UPSTREAM 与待办」；install.py UPGRADE-TODO 验收加该步；verify.py 增 UPSTREAM 待办过期告警（AGENTS 已对齐仍列旧待办时提示重跑安装器）；ci 断言迁移后重跑安装器 UPSTREAM 已对齐。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -1792,4 +1808,10 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-073',3,'2026-12-27T15:23:52'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-074',1,'2026-12-27T16:11:07','create','{"title": "落地默认安装与更新机制：三份 AI 手册、AGENTS 托管与升级待办清单", "kind": "todo", "status": "待办", "readiness": "进行中", "sections": ["目标", "验收"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-074',2,'2026-12-27T16:33:06','update','{"section": "进展", "body": "2026-12-27 落地 D-071：三份手册（INSTALL/UPGRADE/AGENTS-MIGRATION）随 package/zipapp 分发并复制到目标 .agov/；AGENTS.md.template 加托管标记与 AI-first/偏好/workflows/只读 brief 口径；install.py 输出改「【贴给 AI 的安装/升级指令】」、升级生成 UPGRADE-TODO.md、对齐标记换新；verify 增手册检查与未托管告警；ci 安装冒烟断言三份手册/UPGRADE-TODO/未托管待办；README、使用说明书、SKILL、references/03、CHANGELOG 同步。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-074',3,'2026-12-27T16:33:07','status','{"status": "已完成", "readiness": null, "readiness_cleared": "状态离开待办自动清空"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-075',1,'2026-12-27T16:58:50','create','{"title": "workflows 目录未纳入分发：tools/package.py DIRS 与 install.py 都不带 .agov/workflows（README/示例），下游升级后没有该目录，但 AGENTS.md 模板与记忆章节指向 .agov/workflows/；修复：package DIRS 加 .agov/workflows（README+_template 或示例），install 空目录/README 随装创建且升级不覆盖项目自有配方", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-075',2,'2026-12-27T16:58:56','update','{"section": "进展", "body": "2026-12-27 修复：tools/package.py DIRS 加 .agov/workflows（仅 README）；install.py 增 ensure_workflows，升级/重装也补 .agov/workflows/README.md 且不覆盖项目自有配方；ci smoke_zipapp/smoke_install 断言 workflows README 就位。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-075',3,'2026-12-27T16:58:57','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',1,'2026-12-27T16:58:50','create','{"title": "下游迁移 AGENTS 后 UPSTREAM.md 待办不刷新：UPSTREAM 由安装器生成，AI 迁移完只勾 UPGRADE-TODO 未重跑安装器，UPSTREAM「给下游 AI」仍列旧待办（fall 实测 16:40 生成 vs 16:44 迁移）。修复：AGENTS-MIGRATION.md/UPGRADE.md 加''迁移后重跑安装器（幂等）刷新 UPSTREAM 与待办''，或在 UPGRADE-TODO 验收加该步，或 verify 提示 UPSTREAM 待办过期", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',2,'2026-12-27T16:58:58','update','{"section": "进展", "body": "2026-12-27 修复：UPGRADE.md/AGENTS-MIGRATION.md 加「完成后重跑安装器（幂等）刷新 UPSTREAM 与待办」；install.py UPGRADE-TODO 验收加该步；verify.py 增 UPSTREAM 待办过期告警（AGENTS 已对齐仍列旧待办时提示重跑安装器）；ci 断言迁移后重跑安装器 UPSTREAM 已对齐。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',3,'2026-12-27T16:58:59','status','{"status": "已完成"}');
 COMMIT;

@@ -4,6 +4,10 @@
 
 一套可复用的 agent 治理模型。它不包含任何具体项目的内容，只提供三层结构和可执行的校验。
 
+**宗旨（AI-first）**：agov 是为 LLM（通用大模型）量身定制的文档工具与文档治理体系。第一读者是模型，人只是管理员：一切设计以模型好查、好写、稳定可预期、极少上下文开销、不破坏治理安全为最高标准；人读页面与仪式排在之后。
+
+持久化分工：项目事实/决策/规范/偏好（`pref`，F-xxx）在 `.agov/docs`；可复用经验在 `.agov/knowledge/`（自用库 `agov-practice`）；用户自定义流程配方在 `.agov/workflows/`（Markdown，默认不加载、不执行）。
+
 先看一页式介绍与 **AI 视角的 hook 提示模拟器**：[在线预览](https://feseis.github.io/agent-governance/what-is-agent-governance.html)（GitHub Pages 直接渲染；源码 [`docs/what-is-agent-governance.html`](docs/what-is-agent-governance.html)，GitHub 网页只显示源码不渲染 HTML）。单文件离线；随发布产物根目录分发为 `what-is-agent-governance.html`。
 
 Hook 只约束宿主实际交给它的操作。权限隔离依靠宿主审批和操作系统沙箱。文档可校验、可重建、可审计，历史结论仍需结合当前代码复核。

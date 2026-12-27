@@ -20,11 +20,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 RECEIPT_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/SKILL.md", "skill/references/03-文档资产.md",
 )
 COMMIT_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/SKILL.md",
     "skill/references/06-版本控制与提交.md", "README.md",
 )
@@ -39,7 +39,7 @@ COUNT_HOOK_FILES = (
     "prompts/03-误判.md",
 )
 ACCEPT_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md",
 )
 ACCEPT_PHRASE = "默认视为验收通过"
@@ -86,7 +86,7 @@ READONLY_FILES = (
     "skill/references/04-排障与验收.md", "docs/使用说明书.md",
 )
 INJECTION_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md",
     "skill/references/03-文档资产.md", "skill/SKILL.md",
 )
@@ -103,7 +103,7 @@ EXEC_CHECK_FILES = (
     "skill/references/03-文档资产.md", "docs/使用说明书.md", "skill/SKILL.md",
 )
 VERIFY_RISK_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md",
 )
 VERIFY_TIER_WORDS = ("验证档", "通过即停", "测试脚本", "交付可见性")
@@ -113,19 +113,19 @@ MIGRATION_FILES = (
     "skill/SKILL.md",
 )
 PRINCIPLE_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md", "skill/SKILL.md",
 )
 PENDING_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/SKILL.md", "skill/references/03-文档资产.md",
 )
 TODO_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/SKILL.md", "skill/references/03-文档资产.md",
 )
 BLOCKED_CHECK_FILES = (
-    "AGENTS.md.template", "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md",
     "skill/references/03-文档资产.md", "skill/SKILL.md",
     ".agov/knowledge/README.md", ".agov/knowledge/_template/00-使用说明.md",
@@ -136,7 +136,7 @@ FEEDBACK_PROMPT_WORDS = (
     "证据缺口", "pending.py add --kind defect", "规则指纹", "升级前", "占位",
     "事件专报", "项目侧", "交付可见性", "legacy",
 )
-FEEDBACK_SYNC_FILES = ("AGENTS.md", "skill/references/03-文档资产.md")
+FEEDBACK_SYNC_FILES = ("skill/references/03-文档资产.md",)
 AUDIT_EVIDENCE_FILES = (
     ".agov/hook/README.md", "skill/references/04-排障与验收.md",
     "docs/使用说明书.md",
@@ -157,17 +157,17 @@ SEARCH_FILES = (
     ".agov/knowledge/README.md", ".agov/knowledge/_template/00-使用说明.md",
     "skill/SKILL.md", "skill/references/03-文档资产.md",
     "docs/使用说明书.md", "AGENTS.md.template",
-    "skill/assets/example-AGENTS.md", "AGENTS.md", "README.md",
+    "skill/assets/example-AGENTS.md", "README.md",
 )
 UPSTREAM_TEMPLATE = "skill/assets/UPSTREAM.md.template"
 UPSTREAM_WORDS = ("上游", "下游", "单向", "只读", "项目自有", "升级", "反馈")
 UPSTREAM_DOC_FILES = (
     "docs/使用说明书.md", "skill/SKILL.md", "skill/references/03-文档资产.md",
 )
-PACKAGING_FILES = ("AGENTS.md", "docs/使用说明书.md", "skill/SKILL.md")
+PACKAGING_FILES = ("docs/使用说明书.md", "skill/SKILL.md")
 PACKAGING_WORDS = ("自动", "agent-governance-installer", "CHANGELOG")
 BOOTSTRAP_FILES = (
-    "AGENTS.md", "AGENTS.md.template", "skill/assets/example-AGENTS.md",
+    "AGENTS.md.template", "skill/assets/example-AGENTS.md",
     "docs/使用说明书.md", "skill/references/01-模型与边界.md", "skill/SKILL.md",
     ".agov/hook/README.md",
 )
@@ -175,7 +175,7 @@ BOOTSTRAP_WORDS = ("自举", "人工终端")
 TOOL_AIM_FILES = (
     "README.md", "skill/SKILL.md", "docs/使用说明书.md",
     "skill/references/01-模型与边界.md", "AGENTS.md.template",
-    "skill/assets/example-AGENTS.md", "AGENTS.md",
+    "skill/assets/example-AGENTS.md",
 )
 TOOL_AIM_WORDS = ("工具设计宗旨", "往返")
 HOOK_README = ".agov/hook/README.md"
@@ -388,6 +388,12 @@ def check(root: Path) -> list:
             continue
         if "trigger_digest.py" not in text:
             errors.append("%s 缺少触发摘要单一渲染器口径（需含「trigger_digest.py」）" % rel)
+    agents_text = require_file(root / "AGENTS.md")
+    if agents_text is not None:
+        for word in ("ai_doc.py", ".agov/hook", "selftest.py", "release.py",
+                     "triggers.json", "pref", "workflows", "字符预算"):
+            if word not in agents_text:
+                errors.append("AGENTS.md 缺少能力/入口关键词：%s" % word)
     for rel in COUNT_DOCS_FILES:
         text = require_file(root / rel)
         if text is None:

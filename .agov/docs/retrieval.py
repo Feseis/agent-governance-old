@@ -178,7 +178,7 @@ def suggest_words(query, vocabulary, limit=5) -> list:
     scored, seen = [], set()
     for raw in vocabulary:
         term = str(raw or "").strip()
-        if not term:
+        if not term or len(term) > 24:
             continue
         low = term.casefold()
         if low == q or low in seen:
@@ -204,12 +204,26 @@ def snippet(text, words, width=115):
     return ("…" if start else "") + flat[start:start + width] + ("…" if start + width < len(flat) else "")
 
 
+def knowledge_libraries(root: Path) -> list:
+    """仓库里已声明的正式实践库目录名（排除 _ 开头模板与隐藏目录）。"""
+    base = Path(root) / ".agov" / "knowledge"
+    if not base.is_dir():
+        return []
+    out = []
+    for path in sorted(base.iterdir()):
+        if (path.is_dir() and not path.is_symlink()
+                and not path.name.startswith(("_", "."))):
+            out.append(path.name)
+    return out
+
+
 def knowledge_data(root: Path) -> dict:
     base = root / ".agov" / "knowledge"
     files = []
     for path in sorted(base.rglob("*.md")):
         relative = path.relative_to(base)
-        if (any(part.startswith(("_", ".")) for part in relative.parts)
+        if (len(relative.parts) < 2
+                or any(part.startswith(("_", ".")) for part in relative.parts)
                 or path.is_symlink() or not path.resolve().is_relative_to(base.resolve())):
             continue
         text = path.read_text(encoding="utf-8-sig")
@@ -232,8 +246,13 @@ def _word_score(word, metadata, heading, text, partial=False):
         return 1
     if partial:
         grams = cjk_bigrams(word)
-        if grams and any(g in metadata or g in text for g in grams):
-            return 1
+        if grams:
+            if any(g in heading for g in grams):
+                return 3
+            if any(g in metadata for g in grams):
+                return 2
+            if any(g in text for g in grams):
+                return 1
     return 0
 
 

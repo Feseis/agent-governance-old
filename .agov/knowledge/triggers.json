@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "libraries": [
+    {
+      "id": "agov-practice",
+      "scope": [".agov/**", "tools/**", "skill/**", "AGENTS.md"],
+      "entry": [".agov/knowledge/agov-practice/00-使用说明.md",
+                ".agov/knowledge/agov-practice/00-索引.md"],
+      "actions": ["change", "delivery"],
+      "hint": "改 docs/tools/hook 前读 agov-practice 索引",
+      "note": "agent-governance 自身工程实践（人读说明）"
+    }
+  ]
+}

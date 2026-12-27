@@ -53,7 +53,7 @@ DUMP = DOCS / "docs.dump.sql"
 BACKUP_DIR = DOCS / "backup"
 
 PREFIX = {"decision": "D", "todo": "T", "spec": "S",
-          "manual": "M", "draft": "R", "archive": "A"}
+          "manual": "M", "pref": "F", "draft": "R", "archive": "A"}
 KIND_BY_PREFIX = {v: k for k, v in PREFIX.items()}
 STATUS = list(SM.STATUS_ORDER)
 READINESS = list(SM.READINESS_ORDER)
@@ -68,6 +68,7 @@ REQUIRED = {
     "todo": ["目标", "验收"],
     "spec": ["条目"],
     "manual": ["步骤"],
+    "pref": [],
     "draft": [],
     "archive": [],
 }
@@ -76,7 +77,7 @@ PLACEHOLDER = "（待补充）"
 DOC_DDL = """
 CREATE TABLE IF NOT EXISTS doc (
   id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK(kind IN ('decision','todo','spec','manual','draft','archive')),
+  kind TEXT NOT NULL CHECK(kind IN ('decision','todo','spec','manual','pref','draft','archive')),
   title TEXT NOT NULL,
   status TEXT NOT NULL CHECK(status IN ('生效','待办','已完成','搁置','已废弃','已删除')),
   seq INTEGER,
@@ -118,6 +119,11 @@ VIEW_JSON = "docs.json"
 VIEW_HTML = "index.html"
 VIEW_SCHEMA_VERSION = 1
 DATA_PLACEHOLDER = "__AGENT_DOCS_DATA_JSON__"
+PAYLOAD_OPEN = '<script id="payload" type="application/json">'
+PAYLOAD_CLOSE = "</script>"
+PREF_FILE = "preferences.txt"
+PREF_DIGEST_MAX = 200
+PREF_DIGEST_LIMIT = 3
 SEARCH_WEIGHTS = (14, 8, 4, 1)
 SEARCH_ID_EXACT = 1000
 SEARCH_SPEC = {
@@ -220,7 +226,7 @@ def migrate(conn) -> None:
                          "CHECK(origin IN ('manual','mention'))")
         row = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='doc'").fetchone()
-        if row and "已完成" not in (row[0] or ""):
+        if row and ("已完成" not in (row[0] or "") or "'pref'" not in (row[0] or "")):
             _rebuild_doc_table(conn)
         _migrate_statuses(conn)
         _migrate_readiness(conn)
@@ -666,6 +672,7 @@ def brief_data(conn, days: int = 7, limit: int = 8) -> dict:
         "held": held,
         "held_all": stats["held_all"],
         "completed": stats["completed"],
+        "preferences": preferences_from_docs(docs),
         "pending": pending_items,
         "pending_error": pending_error,
         "derived": derived_issues(conn),
@@ -699,6 +706,11 @@ def render_brief(data: dict) -> str:
     if readiness_counts:
         lines.append("就绪度：" + "、".join(
             "%s %d" % (key, value) for key, value in readiness_counts.items()))
+    prefs = data.get("preferences") or []
+    if prefs:
+        shown = "；".join("%s %s" % (p["id"], p["title"]) for p in prefs[:5])
+        more = "…等 %d 条" % len(prefs) if len(prefs) > 5 else ""
+        lines.append("偏好 %d：%s%s" % (len(prefs), shown, more))
     derived = data.get("derived") or []
     if derived:
         parts = []
@@ -728,7 +740,7 @@ def render_brief(data: dict) -> str:
     latest = recent.get("latest") or {}
     kind_names = SM.KIND_LABELS
     parts = []
-    for k in ("decision", "spec", "todo", "manual", "draft", "archive"):
+    for k in ("decision", "spec", "manual", "pref", "todo", "draft", "archive"):
         if counts.get(k):
             parts.append("%s %d（最新 %s）" % (kind_names[k], counts[k], latest.get(k, "")))
     lines.append("近 %d 天：%s" % (recent["days"], "、".join(parts) if parts else "无更新"))
@@ -737,6 +749,34 @@ def render_brief(data: dict) -> str:
             "%s %s" % (d["id"], d["title"]) for d in recent["docs"]))
     lines.append("下一步：" + "；".join(data["next_steps"]))
     return "\n".join(lines) + "\n"
+
+
+def preferences_from_docs(docs) -> list:
+    """生效偏好条目（kind=pref/status=生效），按编号排序；供 brief 与注入摘要共用。"""
+    out = [{"id": d["id"], "title": d.get("title") or "",
+            "updated": d.get("updated") or ""}
+           for d in docs if d.get("kind") == "pref" and d.get("status") == "生效"]
+    out.sort(key=lambda item: item["id"])
+    return out
+
+
+def preferences_text(docs) -> str:
+    """导出的注入摘要（单行 ≤200 字、最多 3 条标题）；无生效偏好返回空串。"""
+    prefs = preferences_from_docs(docs)
+    if not prefs:
+        return ""
+    parts = []
+    for item in prefs[:PREF_DIGEST_LIMIT]:
+        title = " ".join(str(item["title"]).split())
+        if len(title) > 48:
+            title = title[:47] + "…"
+        parts.append("%s %s" % (item["id"], title))
+    line = "当前偏好：" + "；".join(parts)
+    if len(prefs) > PREF_DIGEST_LIMIT:
+        line += "；等%d条（查看：ai_doc.py --read-only list --kind pref）" % len(prefs)
+    if len(line) > PREF_DIGEST_MAX:
+        line = line[:PREF_DIGEST_MAX - 1] + "…"
+    return line
 
 
 def render_index(docs: list) -> str:
@@ -821,6 +861,7 @@ def compute_stats(docs) -> dict:
         "pending": matrix.get("todo", {}).get("待办", 0),
         "todos": matrix.get("todo", {}).get("待办", 0),
         "completed": matrix.get("todo", {}).get("已完成", 0),
+        "prefs": matrix.get("pref", {}).get("生效", 0),
         "held": matrix.get("todo", {}).get("搁置", 0),
         "held_all": status_counts.get("搁置", 0),
         "historical": historical,
@@ -1018,8 +1059,13 @@ def search_view_data(data, query, words, kind=None, status=None, include_archive
                 return exact
             if partial:
                 grams = R.cjk_bigrams(word)
-                if grams and any(g in field for field in fields for g in grams):
-                    return 1
+                if grams:
+                    best = 0
+                    for field, weight in zip(fields, weights):
+                        count = sum(1 for g in grams if g in field)
+                        if count:
+                            best = max(best, weight * count)
+                    return best
             return 0
 
         matches = [word_hit(word) for word in words]
@@ -1040,8 +1086,11 @@ def search_view_data(data, query, words, kind=None, status=None, include_archive
                     total += 1
                 elif partial:
                     grams = R.cjk_bigrams(word)
-                    if grams and any(g in heading or g in body for g in grams):
-                        total += 1
+                    if grams:
+                        if any(g in heading for g in grams):
+                            total += 3
+                        elif any(g in body for g in grams):
+                            total += 1
             return total
 
         section = max(candidates, key=section_score, default=None)
@@ -1096,10 +1145,30 @@ def view_bundle(conn) -> dict:
         "search": SEARCH_SPEC,
     }
     snapshot = hashlib.sha256(
-        embed_json([data, knowledge, context, examples, pending, meta]).encode("utf-8")).hexdigest()[:12]
+        embed_json([data, knowledge, context, examples, meta]).encode("utf-8")).hexdigest()[:12]
     return {"snapshot": snapshot, "meta": meta, "pending": pending,
             "documentation": data, "knowledge": knowledge,
             "context": context, "examples": examples}
+
+
+def _canonical_preview_html(html: str) -> str:
+    """R13 比较用：内嵌 pending 是易变运行状态（挂起账本），不影响文档派生一致性。"""
+    start = html.find(PAYLOAD_OPEN)
+    if start < 0:
+        return html
+    start += len(PAYLOAD_OPEN)
+    end = html.find(PAYLOAD_CLOSE, start)
+    if end < 0:
+        return html
+    try:
+        bundle = json.loads(html[start:end])
+    except ValueError:
+        return html
+    if not isinstance(bundle, dict) or "pending" not in bundle:
+        return html
+    stable = dict(bundle)
+    stable["pending"] = {"items": [], "error": ""}
+    return html[:start] + embed_json(stable) + html[end:]
 
 
 def render_preview_html(bundle) -> str:
@@ -1135,13 +1204,19 @@ def reading_files(conn, bundle=None):
         yield doc["id"] + ".md", render_md(doc, doc["sections"], [
             {"to_id": link["id"], "rel": link["rel"]} for link in links])
     yield EXPORT_INDEX, render_index(data["docs"])
+    yield PREF_FILE, preferences_text(data["docs"])
     yield VIEW_JSON, json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     yield VIEW_HTML, render_preview_html(bundle)
 
 
+def _file_digest(name: str, content: str) -> str:
+    data = _canonical_preview_html(content) if name == VIEW_HTML else content
+    return hashlib.sha256(data.encode("utf-8")).hexdigest()
+
+
 def publish_data(bundle, files):
     return {"version": 1, "snapshot": bundle["snapshot"], "files": {
-        name: hashlib.sha256(content.encode("utf-8")).hexdigest() for name, content in files.items()
+        name: _file_digest(name, content) for name, content in files.items()
     }}
 
 
@@ -1162,7 +1237,13 @@ def publication_issues(directory, bundle, files):
         file = directory / name
         if not file.is_file():
             differences.append((name, "缺失"))
-        elif file.read_text(encoding="utf-8", errors="replace") != content:
+            continue
+        disk = file.read_text(encoding="utf-8", errors="replace")
+        if name == VIEW_HTML:
+            same = _canonical_preview_html(disk) == _canonical_preview_html(content)
+        else:
+            same = disk == content
+        if not same:
             differences.append((name, "与当前输入不一致"))
     record = read_publication(directory)
     if EXPORT_INDEX in files:
@@ -2108,6 +2189,79 @@ def cmd_link(args) -> int:
     return 0
 
 
+GUIDANCE_REL = ("skill/SKILL.md", "skill/references", "references", "prompts",
+                "docs/使用说明书.md", "使用说明书.md")
+
+
+def guidance_files(root=None) -> list:
+    """可检索的指南/流程 markdown（references、prompts、使用说明书）；只读。"""
+    base = Path(root or ROOT)
+    out = []
+    for rel in GUIDANCE_REL:
+        path = base / rel
+        if path.is_file():
+            if path not in out:
+                out.append(path)
+        elif path.is_dir():
+            for item in sorted(path.glob("*.md")):
+                if item.is_file() and item not in out:
+                    out.append(item)
+    return out
+
+
+def search_guidance(words, partial=False, match_label="", root=None) -> list:
+    """在 skill/references、prompts 与使用说明书中按章节检索（模型查流程/规则用）。"""
+    base = Path(root or ROOT)
+    hits = []
+    for path in guidance_files(base):
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        lines = text.splitlines()
+        starts = [(1, "")]
+        for number, line in enumerate(lines, start=1):
+            if line.startswith("#"):
+                title = line.lstrip("#").strip()
+                if title:
+                    starts.append((number, title))
+        for index, (line_no, heading) in enumerate(starts):
+            start = line_no - 1
+            end = starts[index + 1][0] - 1 if index + 1 < len(starts) else len(lines)
+            body = "\n".join(lines[start:end])
+            low = body.casefold()
+            heading_low = heading.casefold()
+            total = 0
+            matched = True
+            for word in words:
+                if word in heading_low:
+                    total += 6
+                elif word in low:
+                    total += 2
+                elif partial:
+                    grams = R.cjk_bigrams(word)
+                    if grams and any(g in heading_low for g in grams):
+                        total += 3
+                    elif grams and any(g in low for g in grams):
+                        total += 1
+                    else:
+                        matched = False
+                        break
+                else:
+                    matched = False
+                    break
+            if not matched:
+                continue
+            rel = path.relative_to(base).as_posix() if path.is_relative_to(base) else path.name
+            hit = {"source": "guidance", "path": rel, "section": heading,
+                   "line": line_no, "snippet": R.snippet(body, words)}
+            if match_label:
+                hit["match"] = match_label
+            hits.append((total, hit))
+    hits.sort(key=lambda item: (-item[0], item[1]["path"], item[1]["line"]))
+    return hits
+
+
 def search_documents(conn, query, words, kind=None, status=None, include_archive=False,
                      partial=False, match_label=""):
     return search_view_data(build_view_data(conn), query, words, kind, status, include_archive,
@@ -2117,7 +2271,7 @@ def search_documents(conn, query, words, kind=None, status=None, include_archive
 def _search_vocabulary(args, scope):
     """零命中建议词来源：文档标题/章节、知识库标题、triggers 别名与关键词。"""
     terms = []
-    if scope != "knowledge":
+    if scope in ("docs", "all"):
         try:
             with closing(open_read_conn(args)) as conn:
                 data = build_view_data(conn)
@@ -2127,7 +2281,15 @@ def _search_vocabulary(args, scope):
                     terms.append(section.get("heading") or "")
         except FileNotFoundError:
             pass
-    if scope != "docs":
+    if scope in ("guidance", "all"):
+        for path in guidance_files():
+            try:
+                for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+                    if line.startswith("#"):
+                        terms.append(line.lstrip("#").strip())
+            except OSError:
+                pass
+    if scope in ("knowledge", "all"):
         try:
             kdata = R.knowledge_data(ROOT)
             for item in kdata["files"]:
@@ -2163,61 +2325,58 @@ def cmd_search(args) -> int:
         print("请提供关键词，--limit 至少为 1", file=sys.stderr)
         return 2
     aliases = R.alias_groups(ROOT)
+    use_docs = scope in ("docs", "all")
+    use_kb = scope in ("knowledge", "all")
+    use_guide = scope in ("guidance", "all")
 
     def run_docs(query_words, partial=False, label=""):
         with closing(open_read_conn(args)) as conn:
-            return search_documents(conn, args.query, query_words, args.kind, args.status,
+            return search_documents(conn, args.query, query_words, getattr(args, "kind", None),
+                                    getattr(args, "status", None),
                                     getattr(args, "include_archive", False), partial, label)
 
     def run_knowledge(query_words, partial=False, label=""):
         return R.search_knowledge(R.knowledge_data(ROOT), query_words, partial, label)
 
-    hits = []
-    if scope != "knowledge":
-        try:
-            hits.extend(run_docs(words))
-        except FileNotFoundError:
-            if scope == "docs":
-                return _no_db()
-            print("数据库不存在，本次仅检索知识库", file=sys.stderr)
-    if scope != "docs":
-        try:
-            hits.extend(run_knowledge(words))
-        except (OSError, UnicodeError) as exc:
-            print("知识库读取失败：%s" % exc, file=sys.stderr)
-            return 2
+    def run_guidance(query_words, partial=False, label=""):
+        return search_guidance(query_words, partial, label)
+
+    def collect(query_words, partial=False, label=""):
+        got = []
+        if use_docs:
+            try:
+                got.extend(run_docs(query_words, partial, label))
+            except FileNotFoundError:
+                if scope == "docs":
+                    return None
+                print("数据库不存在，本次仅检索非文档范围", file=sys.stderr)
+        if use_kb:
+            try:
+                got.extend(run_knowledge(query_words, partial, label))
+            except (OSError, UnicodeError) as exc:
+                print("知识库读取失败：%s" % exc, file=sys.stderr)
+        if use_guide:
+            got.extend(run_guidance(query_words, partial, label))
+        return got
+
+    hits = collect(words)
+    if hits is None:
+        return _no_db()
     if not hits and aliases:
         for variant in R.alias_variants(words, aliases):
-            if scope != "knowledge":
-                try:
-                    hits.extend(run_docs(variant, False, "别名扩展"))
-                except FileNotFoundError:
-                    pass
-            if scope != "docs":
-                try:
-                    hits.extend(run_knowledge(variant, False, "别名扩展"))
-                except (OSError, UnicodeError):
-                    pass
-            if hits:
+            got = collect(variant, False, "别名扩展")
+            if got:
+                hits = got
                 break
     if not hits:
-        if scope != "knowledge":
-            try:
-                hits.extend(run_docs(words, True, "部分匹配"))
-            except FileNotFoundError:
-                pass
-        if scope != "docs":
-            try:
-                hits.extend(run_knowledge(words, True, "部分匹配"))
-            except (OSError, UnicodeError):
-                pass
+        hits = collect(words, True, "部分匹配") or []
     hits.sort(key=lambda item: item[0], reverse=True)
     found = [hit for _, hit in hits[:args.limit]]
     if getattr(args, "json", False):
-        print(json.dumps(found, ensure_ascii=False, indent=2))
+        print(json.dumps(found, ensure_ascii=False, separators=(",", ":")))
     else:
         for hit in found:
-            if hit["source"] == "knowledge":
+            if hit["source"] in ("knowledge", "guidance"):
                 match = ("（%s）" % hit["match"]) if hit.get("match") else ""
                 print("%s:%d\t%s\t%s%s" % (hit["path"], hit["line"], hit["section"],
                                            hit["snippet"], match))
@@ -2227,10 +2386,13 @@ def cmd_search(args) -> int:
             match = ("（%s）" % hit["match"]) if hit.get("match") else ""
             print("%s\t%s\t%s\t%s%s" % (hit["id"], status, hit["title"], hit["snippet"], match))
             print("  %s · %s · %s" % (hit["kind"], hit["updated"], hit["section"] or "标题"))
-        print("提示：可用 --kind <类型> / --status <状态> 过滤；当前 scope=%s" % scope,
+        print("提示：可用 --kind <类型> / --status <状态> 过滤；当前 scope=%s（可选 docs/knowledge/guidance/all）" % scope,
               file=sys.stderr)
     if not found:
-        print("（无匹配）", file=sys.stderr)
+        if scope == "knowledge" and not R.knowledge_libraries(ROOT):
+            print("（无匹配：本仓库暂无正式实践库，仅骨架；说明见 .agov/knowledge/README.md）", file=sys.stderr)
+        else:
+            print("（无匹配）", file=sys.stderr)
         suggestions = R.suggest_words(args.query, _search_vocabulary(args, scope), limit=5)
         if suggestions:
             print("建议词：" + "、".join(suggestions), file=sys.stderr)
@@ -2238,17 +2400,23 @@ def cmd_search(args) -> int:
 
 
 def cmd_list(args) -> int:
+    kind = getattr(args, "kind", None)
+    status = getattr(args, "status", None)
+    stale = getattr(args, "stale", None)
+    as_json = bool(getattr(args, "json", False))
+    limit = getattr(args, "limit", 50)
+    if limit is None:
+        limit = 50
     try:
         with closing(open_read_conn(args)) as conn:
             ready_col = "readiness" if "readiness" in table_columns(conn) else "NULL AS readiness"
             sql = "SELECT id,kind,title,status,updated,%s FROM doc WHERE 1=1" % ready_col
             params = []
-            todo_default = args.kind == "todo" and args.status is None
-            if args.kind:
+            todo_default = kind == "todo" and status is None
+            if kind:
                 sql += " AND kind=?"
-                params.append(args.kind)
-            status = args.status
-            if status is None and args.kind == "todo":
+                params.append(kind)
+            if status is None and kind == "todo":
                 status = "待办"
             if status:
                 sql += " AND status=?"
@@ -2260,23 +2428,36 @@ def cmd_list(args) -> int:
                     params.extend([SM.READINESS_STATUS, readiness])
                 else:
                     sql += " AND 0"
-            if args.stale:
+            if stale:
                 sql += " AND updated < ?"
-                params.append((date.today() - timedelta(days=args.stale)).isoformat())
+                params.append((date.today() - timedelta(days=stale)).isoformat())
             sql += " ORDER BY id"
             items = rows(conn, sql, params)
             held = completed = None
-            if todo_default and not args.stale:
+            if todo_default and not stale:
                 held = one(conn, "SELECT COUNT(*) c FROM doc WHERE kind='todo' AND status='搁置'")["c"]
                 completed = one(conn, "SELECT COUNT(*) c FROM doc WHERE kind='todo' AND status='已完成'")["c"]
     except FileNotFoundError:
         return _no_db()
-    for d in items:
+    total = len(items)
+    shown = items if limit <= 0 else items[:limit]
+    if as_json:
+        payload = {"items": [{"id": d["id"], "kind": d["kind"], "title": d["title"],
+                              "status": d["status"], "updated": d["updated"],
+                              "readiness": d.get("readiness") or ""} for d in shown],
+                   "total": total, "hidden": max(total - len(shown), 0)}
+        if held is not None:
+            payload.update({"completed": completed, "held": held})
+        print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+        return 0
+    for d in shown:
         tag = ("[%s] " % d["readiness"]) if d.get("readiness") else ""
         print("%s\t%s\t%s\t%s%s" % (d["id"], d["status"], d["updated"], tag, d["title"]))
+    if total > len(shown):
+        print("… 其余 %d 条未显示（--limit 0 显示全部，--json 取结构化）" % (total - len(shown)))
     if held is not None:
         print("待办 %d 条；已完成 %d 条、搁置 %d 条（仅计数，不列明细）" % (
-            len(items), completed, held))
+            total, completed, held))
     return 0
 
 
@@ -2764,6 +2945,22 @@ def cmd_check(args) -> int:
                       1 if not failures else 0, "%d 项不通过" % len(failures)))
         conn.commit()
 
+    as_json = bool(getattr(args, "json", False))
+    if as_json:
+        payload = {
+            "ok": not failures,
+            "doc": only_doc,
+            "docs": len(docs),
+            "failures": failures,
+            "warnings": warnings,
+            "warnings_count": len(warnings),
+            "stale_derived": [{"label": label, "count": count, "command": command}
+                              for label, count, command in stale_derived],
+            "verify_pending": len(pending or []),
+        }
+        print(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+        conn.close()
+        return 0 if not failures else 2
     for f in failures:
         print("FAIL  %-4s %-10s %s" % (f["rule"], f["target"], f["detail"]))
     for w in warnings:
@@ -3311,10 +3508,10 @@ def build_parser() -> argparse.ArgumentParser:
     q.add_argument("query")
     q.add_argument("--kind", default=None, choices=list(PREFIX.keys()))
     q.add_argument("--status", default=None, choices=STATUS)
-    q.add_argument("--limit", type=int, default=20)
+    q.add_argument("--limit", type=int, default=8)
     q.add_argument("--include-archive", action="store_true", help="包含已废弃与已删除条目")
-    q.add_argument("--scope", choices=("docs", "knowledge", "all"), default="docs")
-    q.add_argument("--json", action="store_true", help="结构化输出")
+    q.add_argument("--scope", choices=("docs", "knowledge", "guidance", "all"), default="docs")
+    q.add_argument("--json", action="store_true", help="结构化输出（紧凑 JSON）")
     q.set_defaults(func=cmd_search)
 
     ls = add("list", help="列表")
@@ -3324,6 +3521,9 @@ def build_parser() -> argparse.ArgumentParser:
     ls.add_argument("--stale", type=int, default=None, help="超过 N 天未更新")
     ls.add_argument("--readiness", default=None, choices=READINESS,
                     help="按待办就绪度过滤")
+    ls.add_argument("--limit", type=int, default=50,
+                    help="最多返回条数（默认 50；0 表示全部）")
+    ls.add_argument("--json", action="store_true", help="结构化输出（紧凑 JSON）")
     ls.set_defaults(func=cmd_list)
 
     gr = add("graph", help="查看引用与替代链")
@@ -3347,6 +3547,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--review", action="store_true", help="额外提示正文中提及的失效编号")
     c.add_argument("--verify", action="store_true",
                    help="执行每个条目的 verify 命令（人工终端/CI 用；agent 非只读会被拒）")
+    c.add_argument("--json", action="store_true", help="结构化输出（紧凑 JSON）")
     c.set_defaults(func=cmd_check)
 
     d = add("dump", help="导出文本 dump")

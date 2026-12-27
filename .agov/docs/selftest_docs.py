@@ -1002,7 +1002,9 @@ def _():
     eq(list(A.STATUS), ["生效", "待办", "已完成", "搁置", "已废弃", "已删除"], "STATUS 顺序")
     meta = A.SM.model_metadata()
     eq(meta["statuses"], list(A.STATUS), "status_model.statuses")
-    eq(meta["kinds"][3], {"id": "todo", "label": "任务"}, "任务显示名")
+    todo_meta = next(k for k in meta["kinds"] if k["id"] == "todo")
+    eq(todo_meta, {"id": "todo", "label": "任务"}, "任务显示名")
+    eq(next(k for k in meta["kinds"] if k["id"] == "pref")["label"], "偏好", "偏好显示名")
 
     code, out = run(A.cmd_new, kind="todo", title="新任务", anchor=None, verify=None, no_dump=True)
     eq(code, 0, out)
@@ -1195,7 +1197,8 @@ def _():
     eq(stats["by_status"], {"生效": 1, "待办": 1, "已完成": 1, "搁置": 1, "已废弃": 1}, "by_status")
     model = data["status_model"]
     eq(model["statuses"], ["生效", "待办", "已完成", "搁置", "已废弃", "已删除"], "model.statuses")
-    eq(model["kinds"][3], {"id": "todo", "label": "任务"}, "model.kinds")
+    eq(next(k for k in model["kinds"] if k["id"] == "todo"), {"id": "todo", "label": "任务"},
+       "model.kinds")
     eq(model["recent_statuses"], ["生效", "待办", "已完成"], "model.recent_statuses")
 
     code, out = run(A.cmd_brief, days=7, limit=8, json=False, read_only=True)
@@ -1826,7 +1829,7 @@ def _():
     reset_export()
 
 
-@case("38 预览数据含 meta/pending，v1 兼容且快照随挂起项变化、损坏降级")
+@case("38 预览数据含 meta/pending，v1 兼容、稳定快照不随挂起变化且损坏降级")
 def _():
     reset_export()
     seed(title="改键界面与按键映射持久化", kind="todo", status="待办",
@@ -1862,8 +1865,7 @@ def _():
                     {"ev": "add", "id": "P-003", "kind": "todo", "text": "新增", "target": ""},
                     ensure_ascii=False) + "\n", encoding="utf-8")
                 changed = A.view_bundle(conn)
-                if changed["snapshot"] == bundle["snapshot"]:
-                    raise AssertionError("挂起项变化应改变快照")
+                eq(changed["snapshot"], bundle["snapshot"], "挂起变化不改稳定快照")
                 eq(len(changed["pending"]["items"]), 2, "新增挂起项")
                 ledger.write_text("{broken\n", encoding="utf-8")
                 broken = A.view_bundle(conn)
@@ -2747,6 +2749,91 @@ def _():
     text = out.getvalue()
     if "占用" not in text or "重试" not in text:
         raise AssertionError("锁冲突应给中文提示：%s" % text)
+    reset_export()
+
+
+@case("53 偏好 F 类型：new/list --json/brief/导出摘要上限与废弃退出")
+def _():
+    reset_export()
+    seed()
+    for i in range(1, 5):
+        code, out = run(A.cmd_new, kind="pref", title="长期做法 %d：先给结论再说明" % i,
+                        status=None, section=None, anchor=None, verify=None, no_dump=True)
+        eq(code, 0, out)
+    last = out.strip()
+    if not last.startswith("F-"):
+        raise AssertionError("偏好编号应以 F- 开头：%s" % last)
+    with contextlib.closing(A.connect()) as conn:
+        row = A.one(conn, "SELECT kind,status FROM doc WHERE id=?", (last,))
+        eq((row["kind"], row["status"]), ("pref", "生效"), "偏好默认生效")
+        A.dump_db(conn)
+    eq(run(A.cmd_export, out=None)[0], 0)
+    prefs = (TMP / "export" / A.PREF_FILE).read_text(encoding="utf-8")
+    if not prefs or len(prefs) > A.PREF_DIGEST_MAX:
+        raise AssertionError("偏好摘要长度异常：%r" % prefs)
+    if "F-001" not in prefs or "F-003" not in prefs or "F-004" in prefs:
+        raise AssertionError("偏好摘要应只含前 3 条：%r" % prefs)
+    if "等4条" not in prefs:
+        raise AssertionError("超过 3 条应提示总数：%r" % prefs)
+    code, out = run(A.cmd_brief, days=7, limit=8, json=True, read_only=True, all=False)
+    eq(code, 0, out)
+    eq(len(json.loads(out)["preferences"]), 4, "brief 带生效偏好")
+    code, out = run(A.cmd_list, kind="pref", status=None, stale=None, json=True, limit=2)
+    eq(code, 0, out)
+    payload = json.loads(out)
+    eq((payload["total"], len(payload["items"]), payload["hidden"]), (4, 2, 2), "list --json/--limit")
+    code, out = run(A.cmd_set, id="F-001", status="已废弃", supersedes=None, title=None,
+                    anchor=None, verify=None, readiness=None, note=None, sync_mentions=False,
+                    no_sync_mentions=False, no_dump=False)
+    eq(code, 0, out)
+    prefs2 = (TMP / "export" / A.PREF_FILE).read_text(encoding="utf-8")
+    if "F-001" in prefs2:
+        raise AssertionError("已废弃偏好不应出现在摘要：%r" % prefs2)
+    reset_export()
+
+
+@case("54 检索 guidance/相关性/空实践库提示、check --json 与挂起变化不误报 R13")
+def _():
+    reset_export()
+    seed()
+    guide_root = TMP / "guide"
+    (guide_root / "docs").mkdir(parents=True)
+    (guide_root / "docs" / "使用说明书.md").write_text(
+        "# 指南\n\n## 发布\n人工终端执行 release，校验后提交。\n", encoding="utf-8")
+    hits = A.search_guidance(("人工终端",), root=guide_root)
+    if not hits or hits[0][1]["source"] != "guidance":
+        raise AssertionError("guidance 检索应命中说明书章节：%r" % hits[:1])
+    for kind, title, body in (("decision", "用户与偏好说明", "正文"),
+                              ("decision", "其他主题", "偏好")):
+        code, out = run(A.cmd_new, kind=kind, title=title, status=None,
+                        section=["背景=背景", "决策=%s" % body], anchor=None, verify=None,
+                        no_dump=True)
+        eq(code, 0, out)
+    with contextlib.closing(A.connect()) as conn:
+        data = A.build_view_data(conn)
+        words = A.R.query_words("用户偏好")
+        ranked = A.search_view_data(data, "用户偏好", words, partial=True)
+        eq(ranked[0][1]["title"], "用户与偏好说明", "部分匹配按词元命中加权")
+        A.dump_db(conn)
+    code, out = run(A.cmd_check, verify=False, read_only=True, json=True)
+    eq(code, 0, out)
+    payload = json.loads(out)
+    eq((payload["ok"], payload["failures"]), (True, []), "check --json 契约")
+    if not isinstance(payload.get("warnings"), list) or "stale_derived" not in payload:
+        raise AssertionError("check --json 缺字段：%r" % payload)
+    eq(run(A.cmd_export, out=None)[0], 0)
+    view_dir = TMP / ".agov" / "view"
+    eq(run(A.cmd_export, out=str(view_dir), view=True)[0], 0)
+    state = TMP / ".git" / "agent-governance"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "pending.jsonl").write_text(json.dumps(
+        {"ev": "add", "id": "P-900", "kind": "proposed", "text": "挂起后派生不应过期"},
+        ensure_ascii=False) + "\n", encoding="utf-8")
+    code, out = run(A.cmd_check, verify=False, read_only=True, json=True)
+    eq(code, 0, out)
+    eq(json.loads(out)["failures"], [], "挂起账本变化不应使派生 R13 失败")
+    code, out = run(A.cmd_check, verify=False, read_only=True, doc="D-001")
+    eq(code, 0, out)
     reset_export()
 
 

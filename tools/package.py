@@ -59,7 +59,9 @@ DIRS = [
     (".agov/docs", "assets/.agov/docs",
      lambda p: p.name in ("ai_doc.py", "retrieval.py", "status_model.py", "schema.sql",
                           "selftest_docs.py", "view_template.html", "preview_template.html")),
-    (".agov/knowledge", "assets/.agov/knowledge", None),
+    (".agov/knowledge", "assets/.agov/knowledge",
+     lambda p: p == ROOT / ".agov" / "knowledge" / "README.md"
+     or "_template" in p.relative_to(ROOT / ".agov" / "knowledge").parts),
 ]
 
 FILES = [

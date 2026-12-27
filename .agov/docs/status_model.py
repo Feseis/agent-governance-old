@@ -9,11 +9,12 @@ STATUS_ORDER = ("生效", "待办", "已完成", "搁置", "已废弃", "已删�
 HISTORICAL_STATUS = frozenset({"已废弃", "已删除"})
 RECENT_STATUSES = frozenset({"生效", "待办", "已完成"})
 
-KIND_ORDER = ("decision", "spec", "manual", "todo", "draft", "archive")
+KIND_ORDER = ("decision", "spec", "manual", "pref", "todo", "draft", "archive")
 KIND_LABELS = {
     "decision": "决策",
     "spec": "规范",
     "manual": "手册",
+    "pref": "偏好",
     "todo": "任务",
     "draft": "草稿",
     "archive": "归档",
@@ -24,6 +25,7 @@ KIND_STATUSES = {
     "decision": ("生效", "搁置", "已废弃", "已删除"),
     "spec": ("生效", "搁置", "已废弃", "已删除"),
     "manual": ("生效", "搁置", "已废弃", "已删除"),
+    "pref": ("生效", "已废弃", "已删除"),
     "todo": ("待办", "已完成", "搁置", "已废弃", "已删除"),
     "draft": ("生效", "搁置", "已废弃", "已删除"),
     "archive": ("生效", "搁置", "已废弃", "已删除"),
@@ -33,6 +35,7 @@ DEFAULT_STATUS = {
     "decision": "生效",
     "spec": "生效",
     "manual": "生效",
+    "pref": "生效",
     "todo": "待办",
     "draft": "生效",
     "archive": "生效",

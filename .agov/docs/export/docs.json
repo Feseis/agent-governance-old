@@ -32,6 +32,10 @@
         "label": "手册"
       },
       {
+        "id": "pref",
+        "label": "偏好"
+      },
+      {
         "id": "todo",
         "label": "任务"
       },
@@ -63,6 +67,11 @@
         "已废弃",
         "已删除"
       ],
+      "pref": [
+        "生效",
+        "已废弃",
+        "已删除"
+      ],
       "todo": [
         "待办",
         "已完成",
@@ -87,6 +96,7 @@
       "decision": "生效",
       "spec": "生效",
       "manual": "生效",
+      "pref": "生效",
       "todo": "待办",
       "draft": "生效",
       "archive": "生效"
@@ -105,25 +115,27 @@
     "readiness_status": "待办"
   },
   "stats": {
-    "total": 139,
-    "active": 137,
-    "effective": 69,
-    "pending": 2,
-    "todos": 2,
+    "total": 148,
+    "active": 146,
+    "effective": 74,
+    "pending": 6,
+    "todos": 6,
     "completed": 56,
+    "prefs": 2,
     "held": 10,
     "held_all": 10,
     "historical": 2,
     "archived": 2,
     "by_kind": {
-      "decision": 67,
+      "decision": 70,
       "manual": 2,
+      "pref": 2,
       "spec": 1,
-      "todo": 69
+      "todo": 73
     },
     "by_status": {
-      "生效": 69,
-      "待办": 2,
+      "生效": 74,
+      "待办": 6,
       "已完成": 56,
       "搁置": 10,
       "已废弃": 2
@@ -131,9 +143,12 @@
     "by_kind_status": {
       "decision": {
         "已废弃": 1,
-        "生效": 66
+        "生效": 69
       },
       "manual": {
+        "生效": 2
+      },
+      "pref": {
         "生效": 2
       },
       "spec": {
@@ -142,13 +157,15 @@
       "todo": {
         "已完成": 56,
         "已废弃": 1,
-        "待办": 2,
+        "待办": 6,
         "搁置": 10
       }
     },
     "readiness_counts": {
+      "可做": 1,
       "待排期": 1,
-      "阻塞": 1
+      "阻塞": 1,
+      "未标注": 3
     }
   },
   "docs": [
@@ -5047,12 +5064,34 @@
           ]
         },
         {
+          "id": "F-002",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "来源",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        },
+        {
           "id": "T-036",
           "origin": "mention",
           "evidence": [
             {
               "section": "进展",
               "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-070",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
               "line": 1
             }
           ]
@@ -6392,6 +6431,228 @@
         {
           "rev": 1,
           "ts": "2026-12-27T13:34:25",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-068",
+      "kind": "decision",
+      "title": "agov 宗旨：为 LLM 量身定制的文档工具与文档治理体系（AI-first）",
+      "status": "生效",
+      "seq": 68,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "AGENTS.md",
+      "verify": "py -3 tools/check_consistency.py",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "agov 的第一读者是通用大模型，人只是管理员与使用者。此前部分设计沿用人类 wiki/项目管理仪式（长注入、锁文案守卫、残缺的模型记忆层），与宗旨不一致。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "以 AI-first 作为首要判断标准：模型好查（brief/search/get/编号/摘要）、好写（一条命令零仪式）、稳定可预期（固定契约/JSON/limit/预算/rev/dump/校验）、极少上下文开销（常驻注入有硬预算，其余按需）、不破坏治理安全（记忆/经验/流程都不能绕过闸门与受保护路径）。人读页面与仪式排在之后；工具面向模型暴露能力而非应答剧本。本条写入 README 开头、AGENTS 项目定位与 references/01 开篇。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "T-071",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:41:22",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-069",
+      "kind": "decision",
+      "title": "模型记忆层：偏好 F-xxx、实践库 knowledge、工作流 workflows 与文档真源分工",
+      "status": "生效",
+      "seq": 69,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/preview_template.html",
+      "verify": "py -3 .agov/docs/selftest_docs.py",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "自用 agov 时知识库无数据、用户长期偏好无落点、流程配方不可检索；三项职责混在 docs/人类约定里。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "1) 偏好与长期约定：docs 新增 kind=pref（前缀 F-），低仪式、仓库级提交；生效偏好由导出 preferences.txt 提供 ≤200 字/≤3 条单行摘要，由 mode.py 每条新用户消息作为纯数据注入（无偏好零注入）；不写按关键词触发的应答规则。2) 实践库：沿用 .agov/knowledge 路径，含义放宽为可复用经验（含本项目反复验证的做法）；排除根 README，建自用首库 agov-practice 与 triggers.json（hint 注入走既有 300 字预算）。3) 工作流：新增 .agov/workflows/，只放 Markdown 配方，无自动加载/执行，命令仍走闸门，安装升级不覆盖。4) 权限/安全/受保护路径仍是硬层，任何持久化数据都不能改变它。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:41:23",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-070",
+      "kind": "decision",
+      "title": "派生一致性与模型输出契约修正（AI-first 体检 P0）",
+      "status": "生效",
+      "seq": 70,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/ai_doc.py",
+      "verify": "py -3 .agov/docs/selftest_docs.py",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "干净仓库 check 与 check --doc 因挂起账本变化报 4 条 R13；list 默认 18KB 无 json/limit；search 部分匹配噪声与盲区；工具 --help 在 plan 被拒。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "1) 预览快照只覆盖稳定输入（docs/knowledge/context/examples/meta），R13 比较前把内嵌 pending 归一化，挂起状态变化不再使派生过期；2) list/check/search 支持紧凑 --json、--limit（list 默认 50、search 默认 8）；3) 搜索部分匹配按词元命中加权，新增 --scope guidance 覆盖 skill/references、prompts、使用说明书，并纳入 all；knowledge 排除根 README、空库明确提示；4) 知识库正文检索排除说明文件。规则层工具 --help 放行与 mode 注入精简走补丁交人工终端。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:41:24",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "F-001",
+      "kind": "pref",
+      "title": "给用户的说明用最直白的话，先给结论、少术语",
+      "status": "生效",
+      "seq": 1,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "来源",
+          "heading": "来源",
+          "body": "2026-12-27 用户纠正：用最直白的话跟我说明"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:40:04",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "F-002",
+      "kind": "pref",
+      "title": "人工终端交接只给一条发布入口命令，不重复罗列脚本内部步骤",
+      "status": "生效",
+      "seq": 2,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "来源",
+          "heading": "来源",
+          "body": "2026-12-27 发布交接复盘（D-050）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-050",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "来源",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:40:05",
           "op": "create"
         }
       ]
@@ -14178,6 +14439,266 @@
           "rev": 6,
           "ts": "2026-12-27T14:04:57",
           "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-070",
+      "kind": "todo",
+      "title": "交付/人工终端入口收口到单一 release 命令（AGENTS 能力清单与 D-050 指针）",
+      "status": "待办",
+      "seq": 70,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "AGENTS.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "AGENTS.md 与 references 用能力/入口地图表述：人工终端交接收口到 D-050 的 py -3 tools/release.py 一条命令，不重复列出其内部已做的校验/同步/关单；D-050 追加修订说明。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "AGENTS.md 含发布入口指针且不出现条件式应答指令；references/03 与使用说明书同步；check_consistency 通过；人工终端只需跑 py -3 tools/release.py（T-072 补丁应用后自动关闭本待办）。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-050",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "验收",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:33:38",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T14:41:31",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T14:41:32",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T14:41:33",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-071",
+      "kind": "todo",
+      "title": "落地 agov 宗旨：为 LLM 定制的文档工具与文档治理体系（AI-first）",
+      "status": "待办",
+      "seq": 71,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "README.md",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "把 D-068 宗旨写入 README 开头、AGENTS 项目定位、references/01 开头，并作为设计评审首要标准。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "四处均出现 AI-first 宗旨表述且语义一致：模型好查/好写/稳定可预期/极少上下文/不破坏治理安全；check_consistency 通过。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-068",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:33:38",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T14:41:34",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T14:41:35",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T14:41:36",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-072",
+      "kind": "todo",
+      "title": "AI-first 体检整改：输出契约/派生稳定/偏好注入/实践库/工作流/AGENTS 瘦身/规则层补丁",
+      "status": "待办",
+      "seq": 72,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/ci.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "按体检结论落地 P0/P1：check R13 快照去易变状态、list/check/search 紧凑 JSON 与 limit、guidance 检索与相关性；偏好 F-xxx + 注入摘要、knowledge 自用库、workflows 目录；AGENTS 瘦身 ≤4500；规则层补丁（mode 偏好注入与注入精简、tools --help 放行）。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "selftest_docs 与规则层补丁用例全过；干净仓库 check/check --doc 0 失败；list/check/search 支持 --json/--limit；偏好摘要 ≤200 字 ≤3 条；workflows 与 agov-practice 可见；AGENTS ≤4500；补丁在人工终端 release 中应用后 selftest 109→新数全过并自动关闭本待办。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "T-070",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "验收",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:33:38",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T14:41:36",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T14:41:37",
+          "op": "update"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-27T14:41:38",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-073",
+      "kind": "todo",
+      "title": "前端 AI：预览页展示偏好 F-xxx / 工作流入口，并提示挂起面板为导出时快照",
+      "status": "待办",
+      "seq": 73,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/preview_template.html",
+      "verify": "",
+      "readiness": "可做",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "按最新 docs 数据契约更新 .agov/docs/preview_template.html（并同步 export/index.html、.agov/view）：1) 文档库与详情支持 kind=pref（偏好）标识/过滤/分组；2) 提供 .agov/workflows 目录入口或索引展示（只读，不执行）；3) 挂起账本面板标明“导出时快照，最新状态用 brief/ai_doc.py”；4) 保持现有模板稳定契约（__AGENT_DOCS_DATA_JSON__ 占位符、2 个内联 script、无外链、id=view-root、hash 路由 #/docs|#/knowledge|#/diagnostics、内嵌 JSON 转义与 docs.json v1 同源）；不改后端 ai_doc.py 契约与 R13 规范化。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "py -3 .agov/docs/selftest_docs.py 54/54 通过；ai_doc.py check 0 项不通过；Chrome headless 冒烟：偏好条目可见、workflows 入口可达、挂起面板带快照说明、hash 路由无报错；页面仍单文件离线无外部资源。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T14:54:52",
+          "op": "create"
         }
       ]
     }

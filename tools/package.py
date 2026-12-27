@@ -17,6 +17,7 @@
   feedback-prompt.md         （来自 prompts/06-反馈.md，下游反馈提示词）
   what-is-agent-governance.html     （来自 docs/what-is-agent-governance.html，对外标识页）
   install.cmd                （双击安装入口）
+  INSTALL.md / UPGRADE.md / AGENTS-MIGRATION.md （给下游 AI 的三份手册）
   references/*.md
   scripts/*.py
   assets/.agov/{hook,docs}
@@ -48,6 +49,7 @@ if _TOOLS_DIR not in sys.path:
     sys.path.insert(0, _TOOLS_DIR)
 from gitops import GitOpError, commit_all, dirty_lines, push_repo  # noqa: E402
 OWNED = ("README.md", "AGENTS.md", "SKILL.md", "CHANGELOG.md", "install.cmd",
+         "INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md",
          "使用说明书.md", "what-is-agent-governance.html",
          "references", "scripts", "assets")
 
@@ -71,6 +73,9 @@ FILES = [
     ("skill/assets/installer-README.md", "README.md"),
     ("skill/assets/installer-AGENTS.md", "AGENTS.md"),
     ("skill/assets/install.cmd", "install.cmd"),
+    ("skill/assets/INSTALL.md", "INSTALL.md"),
+    ("skill/assets/UPGRADE.md", "UPGRADE.md"),
+    ("skill/assets/AGENTS-MIGRATION.md", "AGENTS-MIGRATION.md"),
     ("docs/使用说明书.md", "使用说明书.md"),
     ("prompts/06-反馈.md", "feedback-prompt.md"),
     ("docs/what-is-agent-governance.html", "what-is-agent-governance.html"),

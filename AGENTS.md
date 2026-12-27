@@ -1,3 +1,4 @@
+<!-- agov:managed -->
 # AGENTS.md
 
 > 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 111/111；文档回归 55/55）。
@@ -31,7 +32,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | `.agov/docs/` | 文档真源：`ai_doc.py`、`retrieval.py`、模板、文档库与 export/view 阅读层 |
 | `.agov/knowledge/` | 实践库：可复用经验条目（自用库 `agov-practice`） |
 | `.agov/workflows/` | 工作流：用户自定义 Markdown 配方（默认不加载、不执行） |
-| `skill/` | 分发的 SKILL.md、references、安装/校验脚本与模板 |
+| `skill/` | 分发的 SKILL.md、references、安装/校验脚本、模板与三份 AI 手册（`INSTALL`/`UPGRADE`/`AGENTS-MIGRATION`，安装复制到 `.agov/`） |
 | `tools/` | `package.py`、`ci.py`、`release.py`、`sync_counts.py`、`temp_guard.py`、`build_whatis.py` |
 | `evaluation/` | 评估报告、路线图、pilot 实验 |
 | `docs/` | 使用说明书源（随 skill 分发） |
@@ -50,6 +51,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 - ✅ 可改：`.agov/docs`、`.agov/knowledge`、`.agov/workflows`、`skill/`、`tools/`、`docs/`、`evaluation/`
 - ⚠️ 先确认：受保护路径判定逻辑、产物结构、闸门默认语义、跨模块协议/数据迁移；删除、发布等不可逆动作
 - 🚫 不做：手改 `..\agent-governance-installer`；提交 `docs.db`、`.agov/state` 与本地数据
+- 验证档 D/T0–T3 与停止条件见 `skill/references/01`（同档通过即停；失败分产品缺陷/测试脚本/环境）
 
 ## 提交
 

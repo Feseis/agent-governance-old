@@ -277,16 +277,23 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
     if first.returncode != 0:
         raise CiError("agov.pyz 全新安装失败：%s" % ((first.stdout or "") + (first.stderr or "")))
     for rel in (".agov/hook/gate.py", ".agov/UPSTREAM.md", ".trae/hooks.json",
-                ".codex/hooks.json", ".pi/extensions/agent-governance.ts", "AGENTS.md"):
+                ".codex/hooks.json", ".pi/extensions/agent-governance.ts", "AGENTS.md",
+                ".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md"):
         if not (target / rel).is_file():
             raise CiError("agov.pyz 未写入 %s" % rel)
-    if "【贴给 AI 的对齐指令】" not in first.stdout:
-        raise CiError("agov.pyz 全新安装未输出对齐指令")
+    if "【贴给 AI 的安装/升级指令】" not in first.stdout or ".agov/INSTALL.md" not in first.stdout:
+        raise CiError("agov.pyz 全新安装未输出指向 INSTALL.md 的指令")
+    if "<!-- agov:managed -->" not in (target / "AGENTS.md").read_text(encoding="utf-8"):
+        raise CiError("新装 AGENTS.md 缺少托管标记")
     if "<agent-governance-installer>" not in (target / ".agov" / "UPSTREAM.md").read_text(
             encoding="utf-8"):
         raise CiError("agov.pyz 安装不应把临时解包目录写进 UPSTREAM.md")
     with (target / "AGENTS.md").open("a", encoding="utf-8") as fh:
         fh.write("\n<!-- custom line -->\n")
+    # 模拟旧项目：未托管（无托管标记）的 AGENTS.md，升级后应生成 UPGRADE-TODO 待办
+    agents_path = target / "AGENTS.md"
+    agents_path.write_text(agents_path.read_text(encoding="utf-8").replace(
+        "<!-- agov:managed -->", "<!-- legacy project -->"), encoding="utf-8")
     know = target / ".agov" / "knowledge" / "mykb"
     know.mkdir(parents=True, exist_ok=True)
     (know / "00-索引.md").write_text("keep\n", encoding="utf-8")
@@ -298,10 +305,17 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
         raise CiError("agov.pyz 升级覆盖了 AGENTS.md 原文")
     if not (know / "00-索引.md").is_file():
         raise CiError("agov.pyz 升级丢失了 .agov/knowledge")
+    todo = target / ".agov" / "UPGRADE-TODO.md"
+    if not todo.is_file() or "## 1. AGENTS.md 对齐/迁移" not in todo.read_text(encoding="utf-8"):
+        raise CiError("升级未生成 UPGRADE-TODO.md")
+    if "未托管" not in todo.read_text(encoding="utf-8"):
+        raise CiError("UPGRADE-TODO.md 未列出未托管 AGENTS.md 待办")
+    if "【贴给 AI 的安装/升级指令】" not in again.stdout or "UPGRADE.md" not in again.stdout:
+        raise CiError("升级输出未指向 UPGRADE.md / UPGRADE-TODO.md")
     record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
     if not record.get("package_version"):
         raise CiError("INSTALLATION.json 缺少 package_version")
-    print("  通过（全新安装 + 升级保留 knowledge/AGENTS.md）")
+    print("  通过（全新安装 + 升级保留 knowledge/AGENTS.md + 未托管生成待办清单）")
 
 
 def _find_posix_bash():
@@ -473,9 +487,16 @@ def smoke_install(pkg: Path, parent: Path) -> None:
         raise CiError(".agov/UPSTREAM.md 含本机绝对路径")
     if "<agent-governance-installer>" in up_text or "../agent-governance-installer" not in up_text:
         raise CiError(".agov/UPSTREAM.md 未回填技能包相对路径")
+    if "INSTALL.md" not in up_text or "UPGRADE.md" not in up_text:
+        raise CiError(".agov/UPSTREAM.md 未给出三份手册的先读顺序")
+    for rel in (".agov/INSTALL.md", ".agov/UPGRADE.md", ".agov/AGENTS-MIGRATION.md"):
+        if not (target / rel).is_file():
+            raise CiError("安装未复制 AI 手册：%s" % rel)
     up_bytes = upstream.read_bytes()
     agents = target / "AGENTS.md"
     text = agents.read_text(encoding="utf-8")
+    if "<!-- agov:managed -->" not in text:
+        raise CiError("新装 AGENTS.md 缺少托管标记")
     if ("<agent-governance-installer>" in text
             or ".agov/scripts/check_knowledge.py" not in text):
         raise CiError("AGENTS.md 命令表未指向随安装入库的 .agov/scripts/ 校验脚本")

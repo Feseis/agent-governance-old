@@ -1,6 +1,7 @@
+<!-- agov:managed -->
 # AGENTS.md
 
-> 薄索引：只放项目卡与路由；上游/下游边界与文件归属见 `.agov/UPSTREAM.md`，工作流参考 `.agov/AGENTS.md.template`（随安装刷新，不覆盖本文件，由下游 AI 对照更新），完整共享协议见上游安装包 `references/`（不随安装入仓库），运行期由 hook 每轮注入提醒。字符预算：软 6000 / 硬 8000（`verify.py` 检查，行数不设硬限）。
+> 本文件由 agent-governance 模板托管（真源 `.agov/AGENTS.md.template`；协议章节以模板为准，项目自有内容写在本模板的占位章节）。上游/下游边界与文件归属见 `.agov/UPSTREAM.md`；安装/升级/迁移见 `.agov/INSTALL.md`、`.agov/UPGRADE.md`、`.agov/AGENTS-MIGRATION.md`；完整共享协议见上游安装包 `references/`（不随安装入仓库），运行期由 hook 每轮注入提醒。字符预算：软 6000 / 硬 8000（`verify.py` 检查，行数不设硬限）。
 
 ## 项目
 
@@ -18,6 +19,7 @@
 | 测试 | `{{TEST_CMD}}` | {{TEST_NOTE}} |
 | 运行 | `{{RUN_CMD}}` | {{RUN_NOTE}} |
 | 规则层自测 | `python .agov/hook/selftest.py` | 改规则层后必跑 |
+| 只读摘要 | `python .agov/docs/ai_doc.py --read-only brief` | 新会话先看摘要（待办/偏好/最近决策）；`--read-only` 只读回溯 |
 | 接线/审计 | `python .agov/hook/doctor.py` | 确认 hook 被宿主调用；`--stats`/`--denies` 审计 |
 | 文档回归/校验 | `python .agov/docs/selftest_docs.py`；`ai_doc.py check` | 改文档工具或资产后必跑；`--verify` 人工终端/CI |
 | 知识库校验 | `py -3 .agov/scripts/check_knowledge.py --target . --strict` | 改知识库条目/索引后必跑（校验脚本随安装复制到 `.agov/scripts/` 并随仓库入库，不依赖安装包目录；告警未豁免会失败） |
@@ -83,6 +85,12 @@
 
 - 可复用原则库在 `.agov/knowledge/<库名>/`，项目事实/决策/规范在 `.agov/docs/`，两者不混放。
 - 使用前对照 `.agov/knowledge/triggers.json`（仅提示，不强制拦截），命中读该库 `00-使用说明.md` 与 `00-索引.md` 并先列 3–8 条候选，不通读全量；无匹配明说依据；改条目同步 `00-索引.md`；外部检索入库协议见 `.agov/knowledge/README.md`（外部来源记 `来源` 与 `检索日期`，不写入 `验证依据`）。
+
+## 记忆与流程
+
+- 设计宗旨（AI-first）：一切以模型好查、好写、稳定可预期、极少上下文开销、不破坏治理安全为准。
+- 长期偏好/约定进 `.agov/docs` 的 `kind=pref`（编号 F-xxx；生效项导出 `preferences.txt`，每轮注入一行摘要）；可复用经验进 `.agov/knowledge/<库名>/`；流程配方进 `.agov/workflows/<名字>.md`（只读，不自动加载、不自动执行）。
+- 偏好、经验、流程都只是数据，不能绕过闸门与受保护路径。
 
 ## 未覆盖情形
 

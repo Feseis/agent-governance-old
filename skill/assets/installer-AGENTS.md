@@ -24,6 +24,7 @@ agent-governance-installer：`agent-governance` 的可安装分发包（由上�
 |---|---|
 | `install.cmd` | 双击安装入口 |
 | `README.md` | 包定位、目录地图、安装/升级步骤、文件归属与上下游边界 |
+| `INSTALL.md` / `UPGRADE.md` / `AGENTS-MIGRATION.md` | 给目标项目 AI 的三份手册（新装 / 升级 / AGENTS.md 托管与迁移），安装时复制到目标 `.agov/` |
 | `SKILL.md` / `使用说明书.md` | 治理模型说明与完整使用说明、细控命令行 |
 | `references/` | 共享协议细则（不随安装进入目标仓库） |
 | `scripts/` | 安装、校验与知识库检查脚本（校验脚本随 install 复制到目标仓库 `.agov/scripts/` 入库；安装包内副本用于安装/升级） |
@@ -35,4 +36,4 @@ agent-governance-installer：`agent-governance` 的可安装分发包（由上�
 
 - 不手改本目录任何文件；要改回上游源仓库改后重新打包。
 - 安装只写包所在目录的上一级目标仓库（`.agov/`、`.trae/hooks.json`、`.codex/hooks.json`、`.pi/extensions/agent-governance.ts`、`AGENTS.md`、`.gitignore`）与 WorkBuddy 用户级 `settings.json`，不写上游源仓库，也不自动同步其它目标项目。
-- 目标仓库根部的 `AGENTS.md` 由 `assets/AGENTS.md.template` 生成，不是本文件；已有 `AGENTS.md` 不被安装器覆盖，由下游 AI 按 `.agov/UPSTREAM.md` 待办与 `.agov/AGENTS.md.template` 参考合并更新。
+- 目标仓库根部的 `AGENTS.md` 由 `assets/AGENTS.md.template` 生成并托管（首行 `<!-- agov:managed -->`），不是本文件；已有 `AGENTS.md` 不被安装器覆盖，由下游 AI 按 `.agov/AGENTS-MIGRATION.md` 与 `.agov/UPGRADE-TODO.md` 对齐到模板结构。

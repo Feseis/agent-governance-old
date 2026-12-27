@@ -121,7 +121,8 @@ def stage(source: Path, staging: Path) -> int:
             out.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, out)
             count += 1
-    for name in ("SKILL.md", "CHANGELOG.md", "使用说明书.md", "README.md", "feedback-prompt.md"):
+    for name in ("SKILL.md", "CHANGELOG.md", "使用说明书.md", "README.md", "feedback-prompt.md",
+                 "INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md"):
         src = source / name
         if src.is_file():
             shutil.copy2(src, staging / name)

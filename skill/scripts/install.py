@@ -37,11 +37,15 @@ HERE = Path(__file__).resolve().parents[1]
 ASSETS = HERE / "assets"
 SKILL_PLACEHOLDER = "<agent-governance-installer>"
 AGENTS_REF = Path(".agov") / "AGENTS.md.template"
+AGENTS_MANAGED_MARK = "<!-- agov:managed -->"
+MANUALS = ("INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md")
 AGENTS_STALE_PHRASES = ("无需人工终端指令", "固定给「【需要你输入的指令】」代码块")
 AGENTS_WORKFLOW_MARKERS = (
-    ("有内容才写", "收尾回执改为有内容才写一行（全无则省略）"),
-    ("整块省略", "指令块按需给、没有就整块省略"),
-    ("结构判定", "补齐结构判定四格与边界矩阵"),
+    (AGENTS_MANAGED_MARK, "未托管：首行缺少 %s 标记" % AGENTS_MANAGED_MARK),
+    ("AI-first", "缺 AI-first 定位"),
+    ("F-xxx", "缺偏好 F-xxx 入口"),
+    ("workflows", "缺工作流 workflows 入口"),
+    ("--read-only brief", "缺只读 brief 检索入口"),
     ("验证档", "补齐验证档（D/T0–T3）与停止条件"),
 )
 
@@ -183,14 +187,70 @@ def change_note(previous: str, current: str) -> str:
 
 
 def align_prompt(fresh: bool, previous: str, current: str) -> str:
-    """安装/升级后固定输出的「贴给 AI 的对齐指令」文本。"""
+    """安装/升级后固定输出的「贴给 AI 的指令」文本：指向对应手册，不写泛化对齐要求。"""
     if fresh:
-        return ("读 `.agov/CHANGELOG.md` 顶部条目与 `.agov/UPSTREAM.md`「给下游 AI」："
-                "填好 AGENTS.md 的占位符并对齐工作流口径，跑 `py -3 .agov/hook/doctor.py` 后汇报。")
+        return ("读 `.agov/INSTALL.md` 与 `.agov/UPSTREAM.md`：按 INSTALL.md 第 2–4 步完成 "
+                "AGENTS.md 占位符/托管与验收（verify/selftest/doctor），汇报结果。")
     span = ("本次更新 %s → %s" % (previous, current)) if previous and previous != current else (
         "当前版本 %s" % current)
-    return ("读 `.agov/CHANGELOG.md` 顶部条目（%s）与 `.agov/UPSTREAM.md`「给下游 AI」，"
-            "按「升级」动作对齐本仓库 AGENTS.md 与配置，跑 `py -3 .agov/hook/doctor.py` 后汇报。" % span)
+    return ("读 `.agov/UPGRADE.md` 与 `.agov/UPGRADE-TODO.md`（%s）：逐项完成升级待办"
+            "（AGENTS.md 对齐/迁移、升级动作、配置核对）并跑验收命令，汇报结果。" % span)
+
+
+def copy_manuals(target: Path, dry: bool, publication=None) -> tuple:
+    """把三份 AI 手册（INSTALL/UPGRADE/AGENTS-MIGRATION）复制到目标 .agov/；内容一致跳过。
+
+    手册在产物根（与 assets/ 同级），不在 assets/ 内；zipapp 解包目录同样带这三份。
+    """
+    copied, skipped = [], []
+    for name in MANUALS:
+        src = HERE / name
+        if not src.is_file():
+            continue
+        data = fill_skill_placeholder(src.read_text(encoding="utf-8"), target).encode("utf-8")
+        dst = target / ".agov" / name
+        old = dst.read_bytes() if dst.is_file() else None
+        if old == data:
+            skipped.append(name)
+            continue
+        copied.append(name)
+        put_file(target, dst, data, dry, publication)
+    return copied, skipped
+
+
+def upgrade_todo_text(previous: str, current: str, align_todos: list) -> str:
+    """升级待办清单（写入 .agov/UPGRADE-TODO.md）：对齐待办 + 升级动作 + 验收命令。"""
+    lines = [
+        "# UPGRADE-TODO.md（本次升级待办，安装器生成；完成后可留作记录）",
+        "",
+        "- 本次更新：%s" % change_note(previous, current),
+        "- 必读：`.agov/UPGRADE.md`（升级步骤与验收）、`.agov/CHANGELOG.md` 顶部条目（晚于上次安装版本的「升级」行）。",
+        "",
+        "## 1. AGENTS.md 对齐/迁移",
+    ]
+    if align_todos:
+        for todo in align_todos:
+            lines.append("- [ ] %s" % todo)
+        lines.append("- [ ] 按 `.agov/AGENTS-MIGRATION.md` 对齐 `AGENTS.md`（保留项目自有内容，不整篇照抄模板）")
+    else:
+        lines.append("- [x] 已对齐，无需处理（若手工改过 AGENTS.md，以 `.agov/AGENTS.md.template` 为准复查）")
+    lines += [
+        "",
+        "## 2. 升级动作",
+        "- [ ] 读 `.agov/CHANGELOG.md` 中晚于上次安装版本的所有条目，逐条执行「升级」行"
+        "（跨多个版本从旧到新；文档数据变更后运行 `py -3 .agov/docs/ai_doc.py sync` 重建派生）",
+        "",
+        "## 3. 配置核对",
+        "- [ ] 宿主接线命令串有改动时重新信任（Codex `/hooks`、Trae 设置、WorkBuddy 重启或开新会话、pi project trust）",
+        "",
+        "## 4. 验收",
+        "- [ ] `py -3 .agov/scripts/verify.py --target .` 全部 PASS 且无「待对齐」提示",
+        "- [ ] `py -3 .agov/hook/selftest.py` 通过",
+        "- [ ] `py -3 .agov/docs/selftest_docs.py` 通过",
+        "- [ ] `py -3 .agov/docs/ai_doc.py --read-only check` 0 项不通过",
+        "- [ ] `py -3 .agov/hook/doctor.py` 有宿主调用记录",
+    ]
+    return "\n".join(lines) + "\n"
 
 
 def render_upstream(text: str, assets: Path, previous: str = "", current: str = "") -> str:
@@ -257,11 +317,12 @@ def agents_align_text(target: Path) -> str:
     if not todos:
         return ("已对齐，无需处理（新装按最新模板生成；若手工改过 AGENTS.md，"
                 "升级后以 `.agov/AGENTS.md.template` 为准复查）。")
-    lines = ["检测到本仓库 `AGENTS.md` 与最新工作流口径不一致，**下游 AI 必做**（不要交给用户手工合并）："]
+    lines = ["检测到本仓库 `AGENTS.md` 未按最新模板托管/对齐，**下游 AI 必做**（不要交给用户手工合并）："]
     lines.extend("- %s" % t for t in todos)
-    lines.append("- 做法：阅读 `.agov/AGENTS.md.template`（上游最新 AGENTS.md 参考），"
-                 "只更新本仓库 `AGENTS.md` 中对应的工作流口径，保留项目卡、命令、模块、非常规约定等自有内容，"
-                 "不整篇照抄模板占位符；完成后重跑 `scripts/verify.py --target .` 并在交付说明回报。")
+    lines.append("- 做法：阅读 `.agov/AGENTS-MIGRATION.md` 与 `.agov/AGENTS.md.template`（上游最新 AGENTS.md 参考），"
+                 "把本仓库 `AGENTS.md` 对齐到模板结构（首行加 `%s` 托管标记，保留项目卡、命令、模块、"
+                 "非常规约定等自有内容，不整篇照抄模板占位符）；完成后重跑 `scripts/verify.py --target .` 并在交付说明回报。"
+                 % AGENTS_MANAGED_MARK)
     return "\n".join(lines)
 
 
@@ -788,13 +849,17 @@ def main() -> int:
     for name in scripts_copied:
         say("    + .agov/scripts/%s" % name)
 
-    say("\n[2/5] 接入清单与工作流参考（.agov/UPSTREAM.md、.agov/AGENTS.md.template）")
+    say("\n[2/5] 接入清单、工作流参考与 AI 手册（.agov/UPSTREAM.md、AGENTS.md.template、三份手册）")
     upstream_result, upstream_changed = ensure_upstream(
         target, args.dry_run, plan, previous_version, current_version)
     say("  UPSTREAM.md：%s（本次更新：%s）" % (
         upstream_result, change_note(previous_version, current_version)))
     agents_ref_result, agents_ref_changed = ensure_agents_reference(target, args.dry_run, plan)
     say("  AGENTS.md.template：%s" % agents_ref_result)
+    manuals_copied, manuals_skipped = copy_manuals(target, args.dry_run, plan)
+    say("  手册 INSTALL.md/UPGRADE.md/AGENTS-MIGRATION.md：复制 %d 个%s" % (
+        len(manuals_copied),
+        "，%d 个已一致跳过" % len(manuals_skipped) if manuals_skipped else ""))
     align_todos = agents_align_todos(target)
     if align_todos:
         say("  AGENTS.md 对齐待办 %d 项（已写入 UPSTREAM.md，交下游 AI 处理）：%s"
@@ -825,6 +890,20 @@ def main() -> int:
         say("\n[5/5] AGENTS.md")
         agents_result = ensure_agents(target, args.dry_run, args.append_agents, plan)
         say("  %s" % agents_result)
+
+    todo_changed = False
+    if not only and not fresh:
+        align_now = agents_align_todos(target)
+        todo_text = upgrade_todo_text(previous_version, current_version, align_now)
+        todo_dst = target / ".agov" / "UPGRADE-TODO.md"
+        old_todo = (todo_dst.read_text(encoding="utf-8", errors="replace")
+                    if todo_dst.is_file() else None)
+        if old_todo != todo_text:
+            put_file(target, todo_dst, todo_text.encode("utf-8"), args.dry_run, plan)
+            todo_changed = True
+        say("  UPGRADE-TODO.md：%s（对齐待办 %d 项）" % (
+            "已生成" if old_todo is None else ("已刷新" if todo_changed else "已存在，未改动"),
+            len(align_now)))
 
     changed = []
     if only:
@@ -861,6 +940,12 @@ def main() -> int:
         changed.append(".agov" if (not only and copied) else ".agov/UPSTREAM.md")
     if agents_ref_changed and ".agov" not in changed and ".agov/AGENTS.md.template" not in changed:
         changed.append(".agov/AGENTS.md.template")
+    if manuals_copied and ".agov" not in changed:
+        for name in manuals_copied:
+            if ".agov/" + name not in changed:
+                changed.append(".agov/" + name)
+    if todo_changed and ".agov" not in changed and ".agov/UPGRADE-TODO.md" not in changed:
+        changed.append(".agov/UPGRADE-TODO.md")
 
     source = _snapshot_digest(ASSETS / "SNAPSHOT.txt")
     host_actions = {}
@@ -903,18 +988,18 @@ def main() -> int:
         say("\n下一步：")
         say("  1. 更新 hook 后跑 python .agov/hook/selftest.py 与 doctor.py 确认；"
             "目标仓库自带校验脚本：py -3 .agov/scripts/verify.py --target .")
-        say("  2. 让下游 AI 阅读 .agov/UPSTREAM.md 与 .agov/AGENTS.md.template 对齐 AGENTS.md 工作流"
-            "（安装器不覆盖项目自有 AGENTS.md）；按 .agov/CHANGELOG.md 当前条目完成同步"
-            "（--force 时 CHANGELOG.md 已同步）")
+        say("  2. 让下游 AI 读 .agov/UPGRADE.md 与 .agov/UPGRADE-TODO.md（或 .agov/INSTALL.md）完成待办；"
+            "AGENTS.md 迁移见 .agov/AGENTS-MIGRATION.md（安装器不覆盖项目自有 AGENTS.md）")
         say("  3. 按上方人工终端交接命令提交受保护路径改动（agent 不提交受保护路径）")
         return 0
 
     say("\n下一步：")
     say("  1. 在宿主里启用并信任 Hook：Trae「设置 > Hooks」；Codex 用 /hooks 浏览并信任（命令改动后需重新信任）；WorkBuddy 确认用户级 settings.json 的 hooks 已加载（CLI 用 /hooks 审核；配置改动后重启 WorkBuddy 或开新会话确认）；pi 需 project trust 才会加载 .pi/extensions/agent-governance.ts（未信任则不加载、无审计）")
     say("  2. 跑 python .agov/hook/selftest.py 与 doctor.py")
-    say("  3. 按上方人工终端交接命令提交改动（agent 不提交受保护路径）")
+    say("  3. 把「贴给 AI 的安装/升级指令」交给本仓库 AI：新装读 .agov/INSTALL.md，升级读 .agov/UPGRADE.md 与 .agov/UPGRADE-TODO.md，AGENTS.md 迁移读 .agov/AGENTS-MIGRATION.md")
+    say("  4. 按上方人工终端交接命令提交改动（agent 不提交受保护路径）")
 
-    say("\n【贴给 AI 的对齐指令】")
+    say("\n【贴给 AI 的安装/升级指令】")
     say("  " + align_prompt(fresh, previous_version, current_version))
 
     if args.dry_run or args.no_verify:

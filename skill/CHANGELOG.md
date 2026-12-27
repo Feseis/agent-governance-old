@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-27（默认安装/更新机制：三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管）
+
+- 改动：① 新增三份给下游 AI 的手册 `INSTALL.md`（零基础新装）、`UPGRADE.md`（旧版对齐）、`AGENTS-MIGRATION.md`（AGENTS.md 托管与自定义迁移），随产物分发并复制到目标 `.agov/`；`tools/package.py`/`tools/build_zipapp.py` 纳入产物。② `AGENTS.md.template` 同步 AI-first 口径：首行托管标记 `<!-- agov:managed -->`、只读 brief 入口、新增「记忆与流程」章节（偏好 F-xxx / knowledge / workflows），并加验证档指针。③ `skill/scripts/install.py`：安装/升级输出改为「【贴给 AI 的安装/升级指令】」指向 INSTALL.md 或 UPGRADE.md；升级/重装生成 `.agov/UPGRADE-TODO.md`（对齐待办 + 升级动作 + 验收命令）；对齐检测换新标记（托管标记、AI-first、F-xxx、workflows、--read-only brief、验证档）；`UPSTREAM.md` 增「先读哪份手册」与托管声明。④ `verify.py` 增三份手册就位检查与未托管告警；`ci.py` 安装冒烟断言三份手册、UPGRADE-TODO、未托管待办。⑤ 文档同步：README、使用说明书、SKILL.md、references/03、installer-README/AGENTS。
+- 升级：人工终端 `py -3 tools/release.py` 发版；既有项目重跑 `py -3 agov.pyz`（或产物 `install.py --target .`）后，由项目 AI 读 `.agov/UPGRADE.md` 与 `.agov/UPGRADE-TODO.md` 逐项完成；自定义 AGENTS.md 的项目按 `.agov/AGENTS-MIGRATION.md` 迁移。
+- 验证：`selftest.py` 111/111、`selftest_docs.py` 55/55、`ai_doc.py check` 0 项不通过、`check_consistency.py` PASS、`tools/ci.py` 全过（含 agov.pyz 全新安装/升级/未托管待办与临时安装冒烟）。
+
 ## 2026-12-27（T-073 预览页偏好与工作流：前端交付 + 回归固化）
 
 - 改动：① `.agov/docs/preview_template.html`：文档库/详情支持 `kind=pref` 徽标、筛选、分组与统计；新增 `#/workflows` 只读工作流浏览（列表/阅读/检索，不执行）；挂起账本面板标注「导出时快照，最新状态用 brief / ai_doc.py」。② `ai_doc.py`/`retrieval.py`：`view_bundle` 顶层新增 `workflows` 字段（`retrieval.workflows_data` 只读收集 `.agov/workflows/*.md`，跳过 `_`/`.` 前缀与符号链接），`docs.json` v1 与 R13 规范化不变。③ `tools/build_whatis.py`/`whatis_template.html`：标识页按 AI-first 重做，模拟器补偏好注入与触发提示，内嵌实读 `preferences.txt`。④ `selftest_docs.py`：新增用例 55（预览页偏好/工作流/挂起快照契约），`BUNDLE_KEYS` 加 `workflows`、`HASH_ROUTES` 加 `#/workflows`，文档回归 54→55。

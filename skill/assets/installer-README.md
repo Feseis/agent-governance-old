@@ -14,6 +14,7 @@
 |---|---|---|
 | `install.cmd` | 双击安装入口（自动把包所在目录的上一级当目标仓库） | 否 |
 | `README.md` / `AGENTS.md` | 本导航（人读 / AI 薄索引） | 否 |
+| `INSTALL.md` / `UPGRADE.md` / `AGENTS-MIGRATION.md` | 给目标项目 AI 的三份手册（新装 / 升级 / AGENTS.md 托管与迁移），安装时复制到 `.agov/` | 是 → `.agov/` |
 | `SKILL.md` | 治理模型说明与使用入口 | 否 |
 | `使用说明书.md` | 完整使用说明、细控命令与排障 | 否 |
 | `feedback-prompt.md` | 下游反馈提示词（按 M-001 做只读回溯，向上游回传 A–G 反馈） | 否 |
@@ -38,13 +39,23 @@ irm https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz
 curl -fL -o agov.pyz https://github.com/Feseis/agent-governance/releases/latest/download/agov.pyz && python3 agov.pyz
 ```
 
-升级就是重跑同一条命令（目标已有 `.agov` 时自动刷新 hook+docs，保留 knowledge/AGENTS.md/.gitignore）；安装器末尾会输出「【贴给 AI 的对齐指令】」，复制给目标项目的 AI 读 `.agov/CHANGELOG.md` 顶部条目完成对齐。
+升级就是重跑同一条命令（目标已有 `.agov` 时自动刷新 hook+docs，保留 knowledge/AGENTS.md/.gitignore）；安装器末尾输出「【贴给 AI 的安装/升级指令】」，复制给目标项目的 AI：新装读 `.agov/INSTALL.md`，升级读 `.agov/UPGRADE.md` 与 `.agov/UPGRADE-TODO.md`，逐项完成并跑验收命令。
+
+**默认分工**：用户只负责把静态产物（`agov.pyz` 或本目录）放到目标仓库；安装器做受控写入（`.agov/` 框架、宿主 hooks 配置、模板、三份手册、升级待办清单）；剩余步骤由目标项目的 AI 读手册完成并逐项验收。
+
+**给 AI 的三份手册**（安装时复制到目标 `.agov/`）：
+
+| 情况 | 读哪份 |
+|---|---|
+| 目标仓库还没有 `.agov/`（首次安装） | `.agov/INSTALL.md` |
+| 已有 `.agov/`（升级到新版本） | `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md` |
+| `AGENTS.md` 是自定义/未托管 | `.agov/AGENTS-MIGRATION.md` |
 
 **备用：本目录方式**
 
 1. 把整个 `agent-governance-installer/` 目录复制到目标仓库根目录（与 `AGENTS.md`、`.git/` 同级）。
 2. 双击包内 `install.cmd`：自动复制 `.agov/`、刷新 `.agov/UPSTREAM.md`（含「给下游 AI：AGENTS.md 工作流对齐」待办与「本次更新」）与只读工作流参考 `.agov/AGENTS.md.template`、统一更新全宿主接线（Trae/Codex 仓库内 hooks、WorkBuddy 用户级 `settings.json`、pi 项目级 `.pi/extensions/agent-governance.ts`）、按需生成/追加 `AGENTS.md` 与 `.gitignore`，并跑规则自检。
-3. 按输出提示重启宿主（或开新会话）使接线生效，并按安装器给出的 git 交接命令提交目标仓库改动。已有 `AGENTS.md` 的项目不改原文：**由下游 AI 阅读 `.agov/CHANGELOG.md` 顶部条目与 `.agov/UPSTREAM.md` 待办，对照 `.agov/AGENTS.md.template` 合并更新工作流口径**（保留项目自有内容）。
+3. 按输出提示重启宿主（或开新会话）使接线生效，并按安装器给出的 git 交接命令提交目标仓库改动。已有 `AGENTS.md` 的项目不改原文：**由下游 AI 读 `.agov/INSTALL.md`（新装）或 `.agov/UPGRADE.md` + `.agov/UPGRADE-TODO.md`（升级），按 `.agov/AGENTS-MIGRATION.md` 把 AGENTS.md 对齐到模板结构**（保留项目自有内容）。
 
 需要细控时可在包目录或目标仓库用命令行（先 `--dry-run` 看将改什么）：
 

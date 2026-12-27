@@ -340,6 +340,12 @@ def main() -> int:
                       ".agov/AGENTS.md.template 缺少工作流关键口径（回执/审查/场景）")
     check("AGENTS.md 工作流参考 .agov/AGENTS.md.template 就位", ref_ok, ref_detail)
 
+    manuals_missing = [n for n in ("INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md")
+                       if not (target / ".agov" / n).is_file()]
+    check("AI 手册 .agov/INSTALL.md、UPGRADE.md、AGENTS-MIGRATION.md 就位", not manuals_missing,
+          ("缺 " + ", ".join(manuals_missing) + "；请用新版产物 scripts/install.py 重装/升级补齐")
+          if manuals_missing else "新装/升级/AGENTS 迁移指引随安装就位")
+
     # 2 hook 配置（Trae / Codex 按存在的文件自动识别）
     found_hosts = []
     for name, rel in (("Trae", ".trae/hooks.json"), ("Codex", ".codex/hooks.json")):
@@ -604,7 +610,8 @@ def main() -> int:
         atext = agents.read_text(encoding="utf-8", errors="replace")
         stale_hits = [p for p in ("无需人工终端指令", "固定给「【需要你输入的指令】」代码块")
                       if p in atext]
-        missing_marks = [m for m in ("有内容才写", "整块省略", "结构判定", "验证档")
+        missing_marks = [m for m in ("<!-- agov:managed -->", "AI-first", "F-xxx",
+                                     "workflows", "--read-only brief", "验证档")
                          if m not in atext]
         if stale_hits or missing_marks:
             bits = []
@@ -613,8 +620,8 @@ def main() -> int:
             if missing_marks:
                 bits.append("缺少「%s」" % "」「".join(missing_marks))
             warnings.append(
-                "AGENTS.md 工作流口径待对齐（%s）：请下游 AI 阅读 .agov/AGENTS.md.template 更新 AGENTS.md"
-                "（保留项目自有内容），详见 .agov/UPSTREAM.md「给下游 AI」" % "；".join(bits))
+                "AGENTS.md 未托管或口径待对齐（%s）：请下游 AI 按 .agov/AGENTS-MIGRATION.md 对齐 AGENTS.md"
+                "（保留项目自有内容，加托管标记），详见 .agov/UPGRADE-TODO.md" % "；".join(bits))
     skill_dirty = _skill_repo_dirty(package) if package is not None else []
     if skill_dirty:
         warnings.append("技能包仓库工作树有未提交改动：%d 项（避免以未提交状态分发）" % len(skill_dirty))

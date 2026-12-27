@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 import temp_guard
@@ -287,6 +288,15 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
                     "--out", str(out)], ROOT, timeout=180)
     if proc.returncode != 0 or not out.is_file():
         raise CiError("agov.pyz 构建失败：%s" % (proc.stderr or proc.stdout))
+    # 发布工作流不带 --source 直接构建：必须自带 SNAPSHOT.txt，否则安装后来源指纹缺失
+    src_out = parent / "agov-from-source.pyz"
+    proc_src = run_cmd([PY, ROOT / "tools" / "build_zipapp.py", "--out", str(src_out)],
+                       ROOT, timeout=180)
+    if proc_src.returncode != 0 or not src_out.is_file():
+        raise CiError("agov.pyz（无 --source）构建失败：%s" % (proc_src.stderr or proc_src.stdout))
+    with zipfile.ZipFile(src_out) as archive:
+        if "assets/SNAPSHOT.txt" not in archive.namelist():
+            raise CiError("agov.pyz（无 --source）缺少 assets/SNAPSHOT.txt")
     target = parent / "zipapp-target"
     target.mkdir(parents=True, exist_ok=True)
     first = run_cmd([PY, out, "--no-verify"], target)
@@ -304,10 +314,16 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
                 ".agov/host/workbuddy.json", ".agov/host/pi.ts"):
         if not (target / rel).is_file():
             raise CiError("agov.pyz 未写入 %s" % rel)
-    if "<agent-governance-installer>" not in (target / ".agov" / "UPSTREAM.md").read_text(
-            encoding="utf-8"):
-        raise CiError("agov.pyz 安装不应把临时解包目录写进 UPSTREAM.md")
+    upstream_text = (target / ".agov" / "UPSTREAM.md").read_text(encoding="utf-8")
+    if "<agent-governance-installer>" in upstream_text:
+        raise CiError("agov.pyz 安装后 UPSTREAM.md 不应残留尖括号占位")
+    if "agov.pyz" not in upstream_text:
+        raise CiError("agov.pyz 安装后 UPSTREAM.md 应回填 agov.pyz 命令")
     record = json.loads((target / ".agov" / "INSTALLATION.json").read_text(encoding="utf-8"))
+    for comp_name in ("hook", "docs"):
+        comp_source = ((record.get("components") or {}).get(comp_name) or {}).get("source") or ""
+        if "SNAPSHOT.txt" not in comp_source:
+            raise CiError("agov.pyz 安装后 %s 来源缺少 SNAPSHOT 指纹：%r" % (comp_name, comp_source))
     if not record.get("package_version") or not (record.get("setup") or {}).get("needs_setup"):
         raise CiError("新装 INSTALLATION.json 缺少 package_version 或 setup.needs_setup=true")
     inst_verify = run_cmd([PY, target / ".agov" / "scripts" / "verify.py",
@@ -330,6 +346,13 @@ def smoke_zipapp(pkg: Path, parent: Path) -> None:
         raise CiError("finalize 后 setup.phase 应为 done：%r" % record.get("setup"))
     if "已对齐，无需处理" not in (target / ".agov" / "UPSTREAM.md").read_text(encoding="utf-8"):
         raise CiError("finalize 未刷新 UPSTREAM.md 对齐状态")
+    wired_hosts = {k: v for k, v in (record.get("hosts") or {}).items()
+                   if (v or {}).get("configuration")}
+    if not wired_hosts:
+        raise CiError("finalize 后 INSTALLATION.json 未记录已接线宿主")
+    for host_name, host_rec in wired_hosts.items():
+        if not str(host_rec.get("trust") or "").startswith("配置一致"):
+            raise CiError("finalize 后宿主 %s trust 应为配置一致：%r" % (host_name, host_rec))
     full = run_cmd([PY, target / ".agov" / "scripts" / "verify.py", "--target", target,
                     "--skip-selftest"], target)
     if full.returncode != 0:

@@ -115,55 +115,56 @@
     "readiness_status": "待办"
   },
   "stats": {
-    "total": 152,
-    "active": 150,
-    "effective": 75,
-    "pending": 2,
-    "todos": 2,
-    "completed": 63,
-    "prefs": 2,
+    "total": 166,
+    "active": 164,
+    "effective": 77,
+    "pending": 8,
+    "todos": 8,
+    "completed": 69,
+    "prefs": 3,
     "held": 10,
     "held_all": 10,
     "historical": 2,
     "archived": 2,
     "by_kind": {
-      "decision": 71,
+      "decision": 72,
       "manual": 2,
-      "pref": 2,
+      "pref": 3,
       "spec": 1,
-      "todo": 76
+      "todo": 88
     },
     "by_status": {
-      "生效": 75,
-      "待办": 2,
-      "已完成": 63,
+      "生效": 77,
+      "待办": 8,
+      "已完成": 69,
       "搁置": 10,
       "已废弃": 2
     },
     "by_kind_status": {
       "decision": {
         "已废弃": 1,
-        "生效": 70
+        "生效": 71
       },
       "manual": {
         "生效": 2
       },
       "pref": {
-        "生效": 2
+        "生效": 3
       },
       "spec": {
         "生效": 1
       },
       "todo": {
-        "已完成": 63,
+        "已完成": 69,
         "已废弃": 1,
-        "待办": 2,
+        "待办": 8,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1
+      "阻塞": 1,
+      "未标注": 6
     }
   },
   "docs": [
@@ -6641,6 +6642,126 @@
       ]
     },
     {
+      "id": "D-072",
+      "kind": "decision",
+      "title": "fall 2026-12-27 反馈与实践数据整改：下载授权解耦、ai_doc 手感、只读白名单、注入降噪与安装元数据",
+      "status": "生效",
+      "seq": 72,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "两份 fall 2026-12-27 反馈（10 项 + 7 项）与 fall 三天实践数据（7874 审计 / 21765 自反馈事件 / 290 文档 / 11 知识库）核实：下载授权与模式槽耦合且无 TTL、ai_doc 参数/编辑边界、plan 只读白名单误拒、check 派生与内容混排、知识库全量前缀歧义、安装元数据占位与缺 SNAPSHOT、决策只增不废、自反馈诊断噪声、宿主自动续跑被当 plan。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "① 下载授权独立 download.json（默认 30 分钟 TTL，--allow-download 不改模式槽，--revoke-download 撤销，注入显示剩余时间）；② ai_doc 增 get --json/--raw、--read-only 子命令后置兼容、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、supersede 一步替代、check 失败分组与 R20 决策膨胀告警、brief 决策累计口径、R18 过滤省略号/区间/纯扩展名；③ 规则层补丁（T-077/T-080/T-081/T-085/T-086/T-087）：只读白名单补 env/df/java/npm/git/unzip/Get-CimInstance/Get-PSDrive/只读循环与 python -c glob/zipfile、注入与拒绝文案统一、自动续跑保持上一轮模式、自反馈历史已轮转单列；④ 安装器 pyz 模式回填 agov.pyz、build_zipapp 生成 SNAPSHOT、finalize trust 标配置一致（待宿主重载生效）；⑤ 自检模式落为偏好 F-003：默认派子 agent 模拟真实使用。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "F-003",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-077",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-080",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-081",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-085",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-086",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-087",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:21:07",
+          "op": "create"
+        }
+      ]
+    },
+    {
       "id": "F-001",
       "kind": "pref",
       "title": "给用户的说明用最直白的话，先给结论、少术语",
@@ -6720,6 +6841,65 @@
         {
           "rev": 1,
           "ts": "2026-12-27T14:40:05",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "F-003",
+      "kind": "pref",
+      "title": "自检默认派子 agent 模拟真实使用，不只跑单测",
+      "status": "生效",
+      "seq": 3,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "来源",
+          "heading": "来源",
+          "body": "2026-12-27 用户指定：以后所有自检模式都采取派子 agent 模拟真实使用的模式"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
+        {
+          "id": "T-088",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:07:43",
           "op": "create"
         }
       ]
@@ -15021,6 +15201,690 @@
           "rev": 3,
           "ts": "2026-12-27T16:58:59",
           "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-077",
+      "kind": "todo",
+      "title": "下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。",
+      "status": "待办",
+      "seq": 77,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/mode.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。\n\n目标路径：.agov/hook/mode.py\n\n来源：挂起项 P-039（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-039 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-078",
+      "kind": "todo",
+      "title": "ai_doc 读写手感（fall 2026-12-27 反馈 #3/#4/#5）：get 增 --json/--raw（纯正文无关系尾注）别名，--section help 注明程序读取用 --format text/json、局部改字优先 edit --section X --replace；--read-only 在子命令后也接受（子 parser 注册同 dest 幂等）；edit 增 --replace-json/--replace-file 解决旧文本含 = 与多行（现 parse_replace_args 用 split(\"=\",1) 会错位）；new --section-file 单文件含多个 ## 自动拆章；R18 忽略行内代码与 0..512/1..512 类区间/并列扩展名；AGENTS.md 文档节补最短路径示例；selftest_docs 覆盖。",
+      "status": "已完成",
+      "seq": 78,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/ai_doc.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "ai_doc 读写手感（fall 2026-12-27 反馈 #3/#4/#5）：get 增 --json/--raw（纯正文无关系尾注）别名，--section help 注明程序读取用 --format text/json、局部改字优先 edit --section X --replace；--read-only 在子命令后也接受（子 parser 注册同 dest 幂等）；edit 增 --replace-json/--replace-file 解决旧文本含 = 与多行（现 parse_replace_args 用 split(\"=\",1) 会错位）；new --section-file 单文件含多个 ## 自动拆章；R18 忽略行内代码与 0..512/1..512 类区间/并列扩展名；AGENTS.md 文档节补最短路径示例；selftest_docs 覆盖。\n\n目标路径：.agov/docs/ai_doc.py\n\n来源：挂起项 P-040（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-040 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已完成：get --json/--raw、--read-only 后置、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、R18 过滤；selftest_docs 用例 56-58 覆盖（60/60）。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:19",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:20",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-079",
+      "kind": "todo",
+      "title": "check 输出把未 sync 的派生漂移与真实内容错误混成一片（fall 反馈 #6）：R10/R13 与 R11 等混排只报总不通过数。修复：末尾分组汇总 派生未同步 N 项（运行 ai_doc.py sync 后消除）与 内容/锚点问题 M 项；全为派生类时明示非内容错误；--json 增加分组字段；selftest_docs 覆盖。",
+      "status": "已完成",
+      "seq": 79,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/ai_doc.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "check 输出把未 sync 的派生漂移与真实内容错误混成一片（fall 反馈 #6）：R10/R13 与 R11 等混排只报总不通过数。修复：末尾分组汇总 派生未同步 N 项（运行 ai_doc.py sync 后消除）与 内容/锚点问题 M 项；全为派生类时明示非内容错误；--json 增加分组字段；selftest_docs 覆盖。\n\n目标路径：.agov/docs/ai_doc.py\n\n来源：挂起项 P-041（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-041 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已完成：check 失败分组（内容/锚点 vs 派生未同步）、derived_only 提示与 --json failure_groups；selftest_docs 用例 59 覆盖。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:20",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:21",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-080",
+      "kind": "todo",
+      "title": "注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。",
+      "status": "待办",
+      "seq": 80,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/trigger_digest.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。\n\n目标路径：.agov/hook/trigger_digest.py\n\n来源：挂起项 P-042（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-042 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-081",
+      "kind": "todo",
+      "title": "plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。",
+      "status": "待办",
+      "seq": 81,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/cmd_policy.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。\n\n目标路径：.agov/hook/cmd_policy.py\n\n来源：挂起项 P-043（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-043 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-082",
+      "kind": "todo",
+      "title": "安装元数据/信任状态（fall 反馈 #8）：① pyz 模式 fill_skill_placeholder 直接返回原文，UPSTREAM/手册残留 <agent-governance-installer> 占位，应回填 agov.pyz 说明；② release.yml 走 build_zipapp --out 无 --source，collect 不含 assets/SNAPSHOT.txt，导致 pyz 安装后来源显示 缺少 assets/SNAPSHOT.txt，应生成并打包 SNAPSHOT；③ finalize/verify 区分 trust 未核对 与 配置一致（待宿主重载），与 UPGRADE-TODO 口径对齐。补 selftest/ci。",
+      "status": "已完成",
+      "seq": 82,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": "tools/build_zipapp.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "安装元数据/信任状态（fall 反馈 #8）：① pyz 模式 fill_skill_placeholder 直接返回原文，UPSTREAM/手册残留 <agent-governance-installer> 占位，应回填 agov.pyz 说明；② release.yml 走 build_zipapp --out 无 --source，collect 不含 assets/SNAPSHOT.txt，导致 pyz 安装后来源显示 缺少 assets/SNAPSHOT.txt，应生成并打包 SNAPSHOT；③ finalize/verify 区分 trust 未核对 与 配置一致（待宿主重载），与 UPGRADE-TODO 口径对齐。补 selftest/ci。\n\n目标路径：tools/build_zipapp.py\n\n来源：挂起项 P-044（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-044 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已完成：pyz 模式占位回填 agov.pyz；build_zipapp 无 --source 生成并打包 SNAPSHOT.txt；finalize trust 标配置一致（待宿主重载生效）；ci.py 增断言并通过。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:22",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:22",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-083",
+      "kind": "todo",
+      "title": "双账本心智（fall 反馈 #10，低优先）：brief/会话摘要合并渲染挂起账本未闭环 P-xxx（proposed）及转正关联 T-xxx，减少查两处。",
+      "status": "已完成",
+      "seq": 83,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/mode.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "双账本心智（fall 反馈 #10，低优先）：brief/会话摘要合并渲染挂起账本未闭环 P-xxx（proposed）及转正关联 T-xxx，减少查两处。\n\n目标路径：.agov/hook/mode.py\n\n来源：挂起项 P-045（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-045 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已满足：brief 文本/JSON 已合并 open pending 与 target，注入上下文另有挂起账本摘要；转正后关联由 promote-pending 的 T-xxx 记录承接，无新增代码。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:23",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:24",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-084",
+      "kind": "todo",
+      "title": "决策只增不废（fall 数据：决策 203 篇/生效 196、仅 7 篇废弃、7 个 supersedes、正式 link 0 条全是正文自动提及 804；近 3 天新增 49 篇，决策被当交付日志）。修复：① ai_doc.py supersede OLD --by NEW 一步完成旧文已废弃 + 新文 supersedes + R7 后继校验；② check 增 R20 咨询告警（生效决策总数或近 7 天新增超阈值时提示归并/废弃，不阻断，阈值可配）；③ brief 决策计数改 累计/近7天新增 口径。selftest_docs 覆盖。",
+      "status": "已完成",
+      "seq": 84,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/ai_doc.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "决策只增不废（fall 数据：决策 203 篇/生效 196、仅 7 篇废弃、7 个 supersedes、正式 link 0 条全是正文自动提及 804；近 3 天新增 49 篇，决策被当交付日志）。修复：① ai_doc.py supersede OLD --by NEW 一步完成旧文已废弃 + 新文 supersedes + R7 后继校验；② check 增 R20 咨询告警（生效决策总数或近 7 天新增超阈值时提示归并/废弃，不阻断，阈值可配）；③ brief 决策计数改 累计/近7天新增 口径。selftest_docs 覆盖。\n\n目标路径：.agov/docs/ai_doc.py\n\n来源：挂起项 P-046（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-046 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已完成：supersede OLD --by NEW、check R20 决策膨胀告警、brief 决策累计口径；selftest_docs 用例 59/60 覆盖。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:24",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:25",
+          "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-085",
+      "kind": "todo",
+      "title": "自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。",
+      "status": "待办",
+      "seq": 85,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/doctor.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。\n\n目标路径：.agov/hook/doctor.py\n\n来源：挂起项 P-047（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-047 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-086",
+      "kind": "todo",
+      "title": "宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。",
+      "status": "待办",
+      "seq": 86,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/mode.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。\n\n目标路径：.agov/hook/mode.py\n\n来源：挂起项 P-048（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-048 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-087",
+      "kind": "todo",
+      "title": "plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。",
+      "status": "待办",
+      "seq": 87,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/py_analysis.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。\n\n目标路径：.agov/hook/py_analysis.py\n\n来源：挂起项 P-049（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-049 转正，需补充可验收标准）"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "D-072",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "T-088",
+      "kind": "todo",
+      "title": "自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。",
+      "status": "已完成",
+      "seq": 88,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/ai_doc.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。\n\n目标路径：.agov/docs/ai_doc.py\n\n来源：挂起项 P-050（proposed 转正）"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "待明确（由挂起项 P-050 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "已完成：新增偏好 F-003（自检默认派子 agent 模拟真实使用）；本轮收尾按该模式派子 agent 模拟使用自检。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "F-003",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "进展",
+              "seq": 3,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T22:20:40",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:21:25",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:21:26",
+          "op": "update"
         }
       ]
     }

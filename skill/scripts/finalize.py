@@ -63,12 +63,15 @@ def main() -> int:
         actual = installation.host_configuration(host, target)
         previous = hosts.get(host) or {}
         if actual:
-            same = actual == previous.get("configuration")
-            hosts[host] = {
-                "configuration": actual,
-                "result": "已检测到配置" if same else "已检测到配置（待核对信任）",
-                "trust": previous.get("trust", "未知") if same else "未知",
-            }
+            prev_conf = previous.get("configuration")
+            prev_trust = str(previous.get("trust") or "")
+            if prev_conf and prev_conf != actual and prev_trust.startswith("配置一致"):
+                trust = "未知（配置已变化，需重新核对）"
+                result = "配置已变化（待核对）"
+            else:
+                trust = "配置一致（待宿主重载生效）"
+                result = trust
+            hosts[host] = {"configuration": actual, "result": result, "trust": trust}
         else:
             hosts[host] = {"configuration": None, "result": "未检测到", "trust": "未知"}
     record["hosts"] = hosts

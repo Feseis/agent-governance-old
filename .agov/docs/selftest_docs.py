@@ -2878,6 +2878,154 @@ def _():
     reset_export()
 
 
+@case("56 get --json/--raw 别名、--section 帮助与 --read-only 子命令后置")
+def _():
+    reset_export()
+    seed()
+    code, out = run(A.cmd_get, id=["D-001"], format="md", section="决策",
+                    summary=False, json=True, raw=False)
+    eq(code, 0, out)
+    data = json.loads(out)
+    eq(data["sections"][0]["body"], "正文", "--json 等价 --format json")
+    code, out = run(A.cmd_get, id=["D-001"], format="md", section="决策",
+                    summary=False, json=False, raw=True)
+    eq(code, 0, out)
+    eq(out.strip(), "正文", "--raw 等价 --format text（无关系尾注）")
+    code, out = run(A.cmd_get, id=["D-001"], format="json", section=None,
+                    summary=False, json=True, raw=False)
+    eq(code, 2, "--json 与 --format 冲突应拒绝")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+        code = A.main(["get", "D-001", "--read-only", "--raw", "--section", "决策"])
+    eq(code, 0, out.getvalue())
+    eq(out.getvalue().strip(), "正文", "--read-only 放子命令后也生效")
+    help_text = A.build_parser().format_help()
+    if "--read-only" not in help_text:
+        raise AssertionError("缺少 --read-only 帮助")
+
+
+@case("57 edit --replace-json/--replace-file 处理含 = 与多行文本")
+def _():
+    reset_export()
+    seed()
+    base = dict(id="D-001", section="决策", text=None, from_file=None, after=None,
+                before=None, create=False, append=False, replace=None,
+                replace_json=None, replace_file=None, no_dump=True)
+    code, out = run(A.cmd_edit, **{**base, "text": "第一行 mode=asset 与 targetMap= 保留\n第二行"})
+    eq(code, 0, out)
+    pairs = [["mode=asset", "mode=map"], ["targetMap=", "targetMap=ok"],
+             ["第一行 mode=map 与 targetMap=ok 保留\n第二行", "多行\n已替换"]]
+    code, out = run(A.cmd_edit, **{**base, "replace_json": [json.dumps(pairs, ensure_ascii=False)]})
+    eq(code, 0, out)
+    with contextlib.closing(A.connect()) as conn:
+        body = A.one(conn, "SELECT body FROM section WHERE doc_id='D-001' AND heading='决策'")["body"]
+        eq(body, "多行\n已替换", "含 = 与多行替换")
+    rf = TMP / "replace.json"
+    rf.write_text(json.dumps([["已替换", "文件替换"]], ensure_ascii=False), encoding="utf-8")
+    code, out = run(A.cmd_edit, **{**base, "replace_file": str(rf)})
+    eq(code, 0, out)
+    with contextlib.closing(A.connect()) as conn:
+        body = A.one(conn, "SELECT body FROM section WHERE doc_id='D-001' AND heading='决策'")["body"]
+        eq(body, "多行\n文件替换", "--replace-file")
+    for bad, label in ((["not-json"], "非法 JSON"), (['[["only-one"]]'], "项格式非法"),
+                       (['[["", "x"]]'], "旧文本为空")):
+        code, out = run(A.cmd_edit, **{**base, "replace_json": bad})
+        eq(code, 2, label + " 应拒绝")
+    code, out = run(A.cmd_edit, **{**base, "replace_file": str(TMP / "missing.json")})
+    eq(code, 2, "缺失替换文件应拒绝")
+    reset_export()
+
+
+@case("58 new --section-file 含多个 ## 标题自动拆章")
+def _():
+    reset_export()
+    seed()
+    multi = TMP / "multi.md"
+    multi.write_text("前言段落\n\n## 背景\n背景正文\n\n## 决策\n决策正文\n", encoding="utf-8")
+    code, out = run(A.cmd_new, kind="decision", title="多章文件", status=None,
+                    section=None, section_file=["背景=%s" % multi], anchor=None,
+                    verify=None, readiness=None, no_dump=True)
+    eq(code, 0, out)
+    eq(out.strip(), "D-002")
+    with contextlib.closing(A.connect()) as conn:
+        rows = A.rows(conn, "SELECT heading,body FROM section WHERE doc_id='D-002' ORDER BY seq")
+        eq([(r["heading"], r["body"]) for r in rows],
+           [("背景", "前言段落\n\n背景正文"), ("决策", "决策正文")], "多 ## 自动拆章")
+    only = TMP / "only.md"
+    only.write_text("## 背景\n只给背景\n## 决策\n只给决策\n", encoding="utf-8")
+    code, out = run(A.cmd_new, kind="decision", title="无前言多章", status=None,
+                    section=None, section_file=["占位=%s" % only], anchor=None,
+                    verify=None, readiness=None, no_dump=True)
+    eq(code, 0, out)
+    with contextlib.closing(A.connect()) as conn:
+        rows = A.rows(conn, "SELECT heading,body FROM section WHERE doc_id='D-003' ORDER BY seq")
+        eq([(r["heading"], r["body"]) for r in rows],
+           [("背景", "只给背景"), ("决策", "只给决策")], "无前言按标题命名")
+    dup = TMP / "dup.md"
+    dup.write_text("## 背景\n一\n## 背景\n二\n", encoding="utf-8")
+    code, out = run(A.cmd_new, kind="decision", title="重复标题", status=None,
+                    section=None, section_file=["背景=%s" % dup], anchor=None,
+                    verify=None, readiness=None, no_dump=True)
+    eq(code, 2, "重复标题应拒绝")
+    reset_export()
+
+
+@case("59 check 失败分组、R20 决策膨胀告警与 brief 累计口径")
+def _():
+    reset_export()
+    today = time.strftime("%Y-%m-%d")
+    seed(created=today, updated=today)
+    with contextlib.closing(A.connect()) as conn:
+        conn.execute("UPDATE doc SET title='改' WHERE id='D-001'")
+        conn.commit()
+    code, out = run(A.cmd_check, verify=False, read_only=True, doc=None, review=False, json=True)
+    eq(code, 2, out)
+    data = json.loads(out)
+    eq(data["failure_groups"], {"derived": 1, "content": 0}, "派生失败分组")
+    eq(data["derived_only"], True, "仅派生失败标记")
+    code, out = run(A.cmd_check, verify=False, read_only=True, doc=None, review=False, json=False)
+    if "失败均为派生未同步" not in out or "派生未同步 1 项" not in out:
+        raise AssertionError("缺少派生分组提示：%s" % out)
+    with patch.object(A, "DECISION_WARN_TOTAL", 0):
+        code, out = run(A.cmd_check, verify=False, read_only=True, doc=None, review=False, json=True)
+    data = json.loads(out)
+    if not any(w["rule"] == "R20" for w in data["warnings"]):
+        raise AssertionError("应产生 R20 决策膨胀告警：%s" % out)
+    with contextlib.closing(A.connect(True)) as conn:
+        brief = A.brief_data(conn)
+    eq(brief["active_decisions"], 1, "brief 生效决策累计")
+    text = A.render_brief(brief)
+    if "生效累计 1" not in text:
+        raise AssertionError("brief 缺少累计口径：%s" % text)
+    reset_export()
+
+
+@case("60 supersede 一步替代：旧文已废弃、新文指向旧文、R7 通过")
+def _():
+    reset_export()
+    seed()
+    code, out = run(A.cmd_new, kind="decision", title="新决策", status=None,
+                    section=["背景=新背景", "决策=新决策"], section_file=None,
+                    anchor=None, verify=None, readiness=None, no_dump=False)
+    eq(code, 0, out)
+    code, out = run(A.cmd_supersede, id="D-001", by="D-002", force=False, no_dump=False)
+    eq(code, 0, out)
+    with contextlib.closing(A.connect()) as conn:
+        old = A.one(conn, "SELECT status FROM doc WHERE id='D-001'")["status"]
+        new = A.one(conn, "SELECT supersedes FROM doc WHERE id='D-002'")["supersedes"]
+        eq(old, "已废弃", "旧文已废弃")
+        eq(new, "D-001", "新文指向旧文")
+    code, out = run(A.cmd_check, verify=False, read_only=True, doc=None, review=False, json=True)
+    eq(code, 0, out)
+    for kwargs, label in (
+            (dict(id="D-001", by="D-001"), "同编号"),
+            (dict(id="D-999", by="D-002"), "旧文不存在"),
+            (dict(id="D-001", by="D-999"), "新文不存在")):
+        code, out = run(A.cmd_supersede, force=False, no_dump=True, **kwargs)
+        eq(code, 2, label + " 应拒绝")
+    reset_export()
+
+
 def main() -> int:
     failed = 0
     cleaned = True

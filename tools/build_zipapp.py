@@ -133,6 +133,8 @@ def stage(source: Path, staging: Path) -> int:
 
 def build(out: Path, source: Path = None) -> Path:
     with _temp_dir("agov-zipapp-") as tmp_path:
+        package = None
+        pairs = None
         if source is None:
             source = tmp_path / "product"
             package = runpy.run_path(str(ROOT / "tools" / "package.py"))
@@ -143,6 +145,12 @@ def build(out: Path, source: Path = None) -> Path:
                 shutil.copy2(src, dst)
         staging = tmp_path / "app"
         count = stage(source, staging)
+        if package is not None:
+            # 无 --source 直接构建时按实际打进 pyz 的文件生成 SNAPSHOT（清单与包一致）
+            staged = [f for f in sorted(staging.rglob("*"))
+                      if f.is_file() and f.name != "SNAPSHOT.txt"
+                      and "__pycache__" not in f.parts and f.suffix != ".pyc"]
+            package["write_snapshot"](staging, [(f, f.relative_to(staging)) for f in staged])
         out.parent.mkdir(parents=True, exist_ok=True)
         zipapp.create_archive(staging, target=out, interpreter="/usr/bin/env python3",
                               compressed=True)

@@ -300,6 +300,8 @@ def inventory(transaction, assets, selected, source_package, hosts):
             trust = previous.get("trust", "未知")
             if host in hosts and previous.get("result") == "已写入":
                 result = "已写入"
+            if trust == "未知":
+                trust = "配置一致（待宿主重载生效）"
         else:
             trust = "未知"
         observed[host] = {"configuration": current, "result": result, "trust": trust}

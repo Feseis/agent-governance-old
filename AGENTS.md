@@ -1,7 +1,7 @@
 <!-- agov:managed -->
 # AGENTS.md
 
-> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 111/111；文档回归 55/55）。
+> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 111/111；文档回归 60/60）。
 
 ## 项目
 
@@ -17,10 +17,10 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 |---|---|
 | 编译 | `py -3 -m compileall -q .agov/docs tools skill/scripts` |
 | 规则层自测 | `py -3 .agov/hook/selftest.py`（111/111） |
-| 文档回归 | `py -3 .agov/docs/selftest_docs.py`（55/55） |
+| 文档回归 | `py -3 .agov/docs/selftest_docs.py`（60/60） |
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打耗时） |
 | 人工发布 | `py -3 tools/release.py`（补丁→校验→打包→全宿主→关单→提交推送→tag） |
-| 文档校验 | `py -3 .agov/docs/ai_doc.py check`；只读回溯 `--read-only brief`/`search`/`get` |
+| 文档校验 | `py -3 .agov/docs/ai_doc.py --read-only check`；只读回溯 `--read-only brief`/`search`/`get` |
 | 知识库校验 | `py -3 skill/scripts/check_knowledge.py --target . --strict` |
 | 单文件安装器 | `py -3 tools/build_zipapp.py` → `dist/agov.pyz`（Release `releases/latest/download/agov.pyz`） |
 | 下游安装（只写 `.agov/`） | 目标仓库根执行 `agov.pyz` → 对 AI 说「看一眼 `.agov`」；AI 按 `.agov/README.md` 接线并跑 `py -3 .agov/scripts/finalize.py` |
@@ -40,7 +40,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 
 ## 工具与入口
 
-- 文档读写：`ai_doc.py new/get/edit/set/list/search/check/dump/export/sync/deliver`；类型含决策/规范/手册/偏好/待办/草稿/归档。偏好 `F-xxx`（`new --kind pref`）生效时导出 `preferences.txt`，由注入层作为单行数据带入上下文。
+- 文档读写：`ai_doc.py new/get/edit/set/list/search/check/dump/export/sync/deliver/supersede`；局部改字 `edit --section X --replace`（含 `=`/多行用 `--replace-json`/`--replace-file`）；程序读取 `get --json`/`--raw`；替代 `supersede 旧 --by 新`；`new --section-file` 含多个 `##` 自动拆章。类型含决策/规范/手册/偏好/待办/草稿/归档。偏好 `F-xxx`（`new --kind pref`）生效时导出 `preferences.txt`，由注入层作为单行数据带入上下文。
 - 验证与输出：`list/search/check` 支持紧凑 `--json`，`list`/`search` 支持 `--limit`；`search --scope all` 覆盖 docs、knowledge、guidance（references/prompts/使用说明书）。
 - 记忆/经验/流程：偏好进 `.agov/docs`（`pref`）；经验进 `.agov/knowledge/agov-practice/`；流程放 `.agov/workflows/`。`triggers.json` 仅提示，不强制拦截。
 - 只读入口：`ai_doc.py --read-only ...`、`doctor.py`、`sqlite_ro.py --db ... --sql ...`；plan 下 `python -c` 走严格 AST 白名单，`tools/*.py --help` 可读。

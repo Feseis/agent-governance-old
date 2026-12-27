@@ -85,9 +85,18 @@ def relative_skill_dir(target: Path) -> str:
 
 
 def fill_skill_placeholder(text: str, target: Path) -> str:
-    """把模板里的 <agent-governance-installer> 回填为相对本仓库的技能包路径（幂等，不写绝对路径）。"""
+    """把模板里的 <agent-governance-installer> 回填为相对本仓库的技能包路径（幂等，不写绝对路径）。
+    agov.pyz 单文件安装器模式没有技能包目录，统一回填为 agov.pyz 命令（不留尖括号占位）。"""
     if os.environ.get("AGOV_PYZ") == "1":
-        return text
+        text = text.replace(
+            "（打包产物，安装时按目标仓库自动回填相对路径；移动安装包后重装刷新或手工替换）",
+            "（单文件安装器，重跑即升级）")
+        text = text.replace(
+            "以下为来源包方式，`<agent-governance-installer>` 为安装包目录，安装时已自动回填相对路径，移动后重装刷新或手工替换；",
+            "")
+        text = text.replace('"<agent-governance-installer>/scripts/install.py"', "agov.pyz")
+        text = text.replace("<agent-governance-installer>/scripts/install.py", "agov.pyz")
+        return text.replace(SKILL_PLACEHOLDER, "agov.pyz（单文件安装器）")
     rel = relative_skill_dir(target)
     if not rel:
         return text

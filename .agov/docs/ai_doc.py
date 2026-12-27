@@ -6,7 +6,10 @@ DB 是工作真源，dump 是 git 可见层，backup 是灾备快照。
 
 常用：
   python .agov/docs/ai_doc.py new  --kind decision --title "标题"
-  python .agov/docs/ai_doc.py get  D-001 [D-002 ...] [--format md|json|text] [--section 背景]
+  python .agov/docs/ai_doc.py get  D-001 [D-002 ...] [--format md|json|text|--json|--raw] [--section 背景]
+  python .agov/docs/ai_doc.py edit D-001 --section 决策 --replace "旧=新"
+  python .agov/docs/ai_doc.py edit D-001 --section 决策 --replace-json '[["旧=含等号","新"]]'
+  python .agov/docs/ai_doc.py supersede D-001 --by D-002   # 旧条目废弃并指向新条目
   python .agov/docs/ai_doc.py search 关键词 [--kind decision] [--status 生效]
   python .agov/docs/ai_doc.py check              # 结构校验，默认不执行 verify
   python .agov/docs/ai_doc.py check --doc D-001  # 单条收尾校验（编号/引用/状态/导出同步）
@@ -60,6 +63,8 @@ READINESS = list(SM.READINESS_ORDER)
 LOCK_TIMEOUT = 15.0                 # 秒；写锁等待上限，超时给中文提示
 TODO_WARN_ITEMS = 8                 # 待办过载告警：列表子项数阈值
 TODO_WARN_CHARS = 1500              # 待办过载告警：正文总字数阈值
+DECISION_WARN_TOTAL = 150           # 决策膨胀告警：生效决策总数阈值
+DECISION_WARN_RECENT = 50           # 决策膨胀告警：近 7 天新增阈值
 PATH_TOKEN_RE = re.compile(
     r"(?<![A-Za-z0-9_.\-/\\])([A-Za-z0-9_.\-]+(?:[\\/][A-Za-z0-9_.\-\u4e00-\u9fff]+)+[\\/]?)")
 FENCED_BLOCK_RE = re.compile(r"```.*?```|~~~.*?~~~", re.S)
@@ -672,6 +677,8 @@ def brief_data(conn, days: int = 7, limit: int = 8) -> dict:
         "held": held,
         "held_all": stats["held_all"],
         "completed": stats["completed"],
+        "active_decisions": sum(1 for d in docs
+                                if d["kind"] == "decision" and d["status"] == "生效"),
         "preferences": preferences_from_docs(docs),
         "pending": pending_items,
         "pending_error": pending_error,
@@ -742,7 +749,11 @@ def render_brief(data: dict) -> str:
     parts = []
     for k in ("decision", "spec", "manual", "pref", "todo", "draft", "archive"):
         if counts.get(k):
-            parts.append("%s %d（最新 %s）" % (kind_names[k], counts[k], latest.get(k, "")))
+            if k == "decision":
+                parts.append("决策 %d（最新 %s；生效累计 %d）" % (
+                    counts[k], latest.get(k, ""), data.get("active_decisions", 0)))
+            else:
+                parts.append("%s %d（最新 %s）" % (kind_names[k], counts[k], latest.get(k, "")))
     lines.append("近 %d 天：%s" % (recent["days"], "、".join(parts) if parts else "无更新"))
     if recent.get("docs"):
         lines.append("最近更新：" + "；".join(
@@ -1390,8 +1401,38 @@ def parse_section_args(items) -> list:
     return out
 
 
+SECTION_H2_RE = re.compile(r"(?m)^##\s+(.+?)\s*$")
+
+
+def split_section_body(name: str, body: str) -> list:
+    """--section-file 正文含二级标题（## ）时按标题拆章；否则整段归 name。
+    首个 ## 之前的非空前言归到 name（若 name 未与标题重名）。"""
+    matches = list(SECTION_H2_RE.finditer(body))
+    if not matches:
+        return [(name, body)]
+    out = []
+    preamble = body[:matches[0].start()].strip()
+    for i, m in enumerate(matches):
+        heading = m.group(1).strip()
+        if not heading:
+            raise ValueError("章节标题不能为空（来自 %s）" % name)
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(body)
+        content = body[m.end():end].strip()
+        if not content:
+            raise ValueError("章节正文不能为空：%s（来自 %s）" % (heading, name))
+        out.append((heading, content))
+    if preamble:
+        for i, (heading, content) in enumerate(out):
+            if heading == name:
+                out[i] = (heading, preamble + "\n\n" + content)
+                break
+        else:
+            out.insert(0, (name, preamble))
+    return out
+
+
 def parse_section_file_args(items) -> list:
-    """解析 --section-file 名称=路径（可重复）：读取 UTF-8 正文，非法输入抛 ValueError。"""
+    """解析 --section-file 名称=路径（可重复）：读取 UTF-8 正文；文件含多个 ## 标题时自动拆章。"""
     out, seen = [], set()
     for raw in items or []:
         text = str(raw or "")
@@ -1401,9 +1442,6 @@ def parse_section_file_args(items) -> list:
         name, path = name.strip(), path.strip()
         if not name or not path:
             raise ValueError("--section-file 名称与路径不能为空：%s" % text[:60])
-        if name in seen:
-            raise ValueError("--section-file 章节重复：%s" % name)
-        seen.add(name)
         p = Path(path)
         if not p.is_file():
             raise ValueError("章节正文文件不存在：%s" % path)
@@ -1413,7 +1451,11 @@ def parse_section_file_args(items) -> list:
             raise ValueError("读取章节正文文件失败：%s（%s）" % (path, exc))
         if not body:
             raise ValueError("章节正文不能为空：%s" % name)
-        out.append((name, body))
+        for sec_name, sec_body in split_section_body(name, body):
+            if sec_name in seen:
+                raise ValueError("章节重复：%s" % sec_name)
+            seen.add(sec_name)
+            out.append((sec_name, sec_body))
     return out
 
 
@@ -1671,7 +1713,18 @@ def cmd_get(args) -> int:
                 print("编号不存在: %s" % doc_id, file=sys.stderr)
         return 2
     summary = getattr(args, "summary", False)
-    if args.format == "json":
+    fmt = getattr(args, "format", "md")
+    if getattr(args, "json", False):
+        if fmt != "md" or getattr(args, "raw", False):
+            print("--json 不能与 --format/--raw 同用", file=sys.stderr)
+            return 2
+        fmt = "json"
+    elif getattr(args, "raw", False):
+        if fmt != "md":
+            print("--raw 不能与 --format 同用", file=sys.stderr)
+            return 2
+        fmt = "text"
+    if fmt == "json":
         payloads = []
         for doc, sections, links, relations in results:
             payloads.append(doc_summary_data(doc, sections, relations) if summary
@@ -1692,7 +1745,7 @@ def cmd_get(args) -> int:
                 print("章节：" + "、".join(data["sections"]))
             print("摘要：" + (data["summary"] or "（无正文）"))
             print_relationships(relations)
-    elif args.format == "text":
+    elif fmt == "text":
         for i, (_doc, sections, _links, _relations) in enumerate(results):
             if i:
                 print()
@@ -1795,18 +1848,51 @@ def parse_replace_args(items) -> list:
     return out
 
 
+def parse_replace_json(items) -> list:
+    """解析 --replace-json/--replace-file 的 JSON 数组 [[旧,新], ...]（旧文本可含 = 与换行）。"""
+    out = []
+    for raw in items or []:
+        try:
+            data = json.loads(str(raw or ""))
+        except ValueError as exc:
+            raise ValueError("--replace-json/--replace-file 不是合法 JSON：%s" % exc)
+        if not isinstance(data, list):
+            raise ValueError("--replace-json 需为数组：[[旧,新], ...]")
+        for i, pair in enumerate(data, 1):
+            if not (isinstance(pair, list) and len(pair) == 2
+                    and all(isinstance(x, str) for x in pair)):
+                raise ValueError("--replace-json 第 %d 项需为 [旧,新] 两个字符串" % i)
+            old, new = pair
+            if not old:
+                raise ValueError("--replace-json 第 %d 项旧文本不能为空" % i)
+            out.append((old, new))
+    return out
+
+
 def cmd_edit(args) -> int:
     """编辑章节：默认只更新已有章节；新建必须 --create（或 --after/--before 隐含）；
     --rename-section/--delete-section 批量重命名或删除章节（不能与正文编辑参数同用）。"""
     renames_raw = getattr(args, "rename_section", None) or []
     deletes_raw = getattr(args, "delete_section", None) or []
     replaces_raw = getattr(args, "replace", None) or []
+    replace_json_raw = list(getattr(args, "replace_json", None) or [])
+    replace_file = getattr(args, "replace_file", None)
+    if replace_file:
+        try:
+            if replace_file == "-":
+                replace_json_raw.append(sys.stdin.read())
+            else:
+                replace_json_raw.append(Path(replace_file).read_text(encoding="utf-8"))
+        except OSError as exc:
+            print("读取 --replace-file 失败：%s（%s）" % (replace_file, exc), file=sys.stderr)
+            return 2
+    has_replaces = bool(replaces_raw or replace_json_raw)
     section = getattr(args, "section", None)
     if renames_raw or deletes_raw:
         if section or getattr(args, "text", None) or getattr(args, "from_file", None) \
                 or getattr(args, "create", False) or getattr(args, "append", False) \
                 or getattr(args, "after", None) or getattr(args, "before", None) \
-                or replaces_raw:
+                or has_replaces:
             print("--rename-section/--delete-section 不能与 --section/--text/--from-file/"
                   "--create/--append/--after/--before/--replace 同用", file=sys.stderr)
             return 2
@@ -1883,7 +1969,7 @@ def cmd_edit(args) -> int:
                 else:
                     print("已删除 %s / %s" % (doc["id"], old))
             return 0
-    if replaces_raw:
+    if has_replaces:
         if not section:
             print("--replace 需要 --section 指定章节", file=sys.stderr)
             return 2
@@ -1894,7 +1980,7 @@ def cmd_edit(args) -> int:
                   file=sys.stderr)
             return 2
         try:
-            replaces = parse_replace_args(replaces_raw)
+            replaces = parse_replace_args(replaces_raw) + parse_replace_json(replace_json_raw)
         except ValueError as exc:
             print(str(exc), file=sys.stderr)
             return 2
@@ -2166,6 +2252,44 @@ def cmd_set(args) -> int:
             skipped_sync_hint()
     print(json.dumps({"ok": True, "id": doc["id"], "changes": changes,
                       "mentions_synced": sync_wanted}, ensure_ascii=False))
+    return 0
+
+
+def cmd_supersede(args) -> int:
+    """一步替代：旧条目→已废弃，新条目 supersedes 指向旧条目（含 R7 后继约束）。"""
+    old_id, new_id = normalize_id(args.id), normalize_id(args.by)
+    if not old_id or not new_id or old_id == new_id:
+        print("supersede 需要旧条目编号与不同的 --by 新条目编号", file=sys.stderr)
+        return 2
+    with closing(connect()) as conn:
+        old, _os, _ol = load_doc(conn, old_id)
+        new, _ns, _nl = load_doc(conn, new_id)
+        if not old:
+            print("编号不存在: %s" % old_id, file=sys.stderr)
+            return 2
+        if not new:
+            print("编号不存在: %s" % new_id, file=sys.stderr)
+            return 2
+        if not SM.is_allowed(old["kind"], "已废弃"):
+            print("类型不支持标记已废弃：%s（%s）" % (old_id, old["kind"]), file=sys.stderr)
+            return 2
+        prev = normalize_id(new.get("supersedes") or "")
+        if prev and prev != old_id and not getattr(args, "force", False):
+            print("新条目 %s 已指向其他前驱 %s（用 --force 覆盖）" % (new_id, prev),
+                  file=sys.stderr)
+            return 2
+        conn.execute("UPDATE doc SET status='已废弃', updated=? WHERE id=?", (today(), old_id))
+        conn.execute("UPDATE doc SET supersedes=?, updated=? WHERE id=?",
+                     (old_id, today(), new_id))
+        add_rev(conn, old_id, "status", {"status": "已废弃", "superseded_by": new_id})
+        add_rev(conn, new_id, "update", {"supersedes": old_id})
+        sync_mentions(conn)
+        conn.commit()
+        if not args.no_dump:
+            sync_derivatives(conn, include_dump=True)
+        else:
+            skipped_sync_hint()
+    print("%s 已废弃 → %s" % (old_id, new_id))
     return 0
 
 
@@ -2877,6 +3001,11 @@ def cmd_check(args) -> int:
                 segments = token.rstrip("/").split("/")
                 if ".." in segments or token.startswith("releases/"):
                     continue
+                # 缩写省略号（server/.../X.java）、区间（0..512/1..512）与纯扩展名并列（.html/.js/.css）
+                if "..." in token or ".." in token:
+                    continue
+                if any(seg.startswith(".") and seg.count(".") == 1 for seg in segments):
+                    continue
                 # 斜杠并列的简写（如 mode.py/gate.py）不是路径
                 if any(re.search(r"[^./]\.[A-Za-z0-9]{1,8}$", seg) for seg in segments[:-1]):
                     continue
@@ -2896,6 +3025,15 @@ def cmd_check(args) -> int:
             if items >= TODO_WARN_ITEMS or total_chars >= TODO_WARN_CHARS:
                 warn("R19", d["id"], "待办过载：子项 %d / 正文 %d 字（阈值 %d / %d），建议拆分"
                      % (items, total_chars, TODO_WARN_ITEMS, TODO_WARN_CHARS))
+
+    # 咨询告警 R20：生效决策过多或近期新增过快（不阻断）
+    if only_doc is None:
+        active_dec = [d for d in docs if d["kind"] == "decision" and d["status"] == "生效"]
+        dec_cutoff = (date.today() - timedelta(days=7)).isoformat()
+        recent_dec = [d for d in active_dec if (d.get("created") or "") >= dec_cutoff]
+        if len(active_dec) > DECISION_WARN_TOTAL or len(recent_dec) > DECISION_WARN_RECENT:
+            warn("R20", "决策", "生效决策 %d 篇（近 7 天新增 %d 篇），建议归并/废弃/归档；"
+                 "可用 ai_doc.py supersede 旧 --by 新" % (len(active_dec), len(recent_dec)))
 
     stale_derived = []
     for entry in derived_differences(conn):
@@ -2947,12 +3085,18 @@ def cmd_check(args) -> int:
         conn.commit()
 
     as_json = bool(getattr(args, "json", False))
+    derived_rules = {"R10", "R13"}
+    derived_failures = [f for f in failures if f["rule"] in derived_rules]
+    content_failures = [f for f in failures if f["rule"] not in derived_rules]
     if as_json:
         payload = {
             "ok": not failures,
             "doc": only_doc,
             "docs": len(docs),
             "failures": failures,
+            "failure_groups": {"derived": len(derived_failures),
+                               "content": len(content_failures)},
+            "derived_only": bool(derived_failures and not content_failures),
             "warnings": warnings,
             "warnings_count": len(warnings),
             "stale_derived": [{"label": label, "count": count, "command": command}
@@ -2987,7 +3131,12 @@ def cmd_check(args) -> int:
         else:
             print("未执行 %d 条 verify（由人工终端/CI 加 --verify 执行）" % len(pending))
     if warnings:
-        print("提示：%d 条告警（不阻断，R18 正文路径/R19 待办过载）" % len(warnings))
+        print("提示：%d 条告警（不阻断，R18 正文路径/R19 待办过载/R20 决策膨胀）" % len(warnings))
+    if failures:
+        print("失败分组：内容/锚点 %d 项；派生未同步 %d 项（运行 py -3 .agov/docs/ai_doc.py sync 后消除）"
+              % (len(content_failures), len(derived_failures)))
+        if derived_failures and not content_failures:
+            print("提示：失败均为派生未同步（非内容错误），运行 py -3 .agov/docs/ai_doc.py sync 即可")
     if only_doc:
         print("\n%s 单条收尾校验：%d 项不通过" % (only_doc, len(failures)))
     else:
@@ -3427,7 +3576,7 @@ def build_parser() -> argparse.ArgumentParser:
     n.add_argument("--section", action="append", default=None,
                    help="章节正文 名称=正文（可重复；未给的必填段写占位）")
     n.add_argument("--section-file", action="append", default=None,
-                   help="章节正文 名称=路径（可重复；从 UTF-8 文件读正文）")
+                   help="章节正文 名称=路径（可重复；文件含多个 ## 标题时按标题自动拆章）")
     n.add_argument("--anchor", default=None, help="关联的代码路径，多个用分号分隔")
     n.add_argument("--verify", default=None, help="校验这条结论是否仍成立的命令")
     n.add_argument("--readiness", default=None,
@@ -3442,8 +3591,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     g = add("get", help="读取条目（可多个编号，按输入顺序去重输出）")
     g.add_argument("id", nargs="+")
-    g.add_argument("--format", default="md", choices=["md", "json", "text"])
-    g.add_argument("--section", default=None)
+    g.add_argument("--format", default="md", choices=["md", "json", "text"],
+                   help="输出格式：md（默认，含关系尾注）/ json / text（纯正文）")
+    g.add_argument("--json", action="store_true", help="等价 --format json")
+    g.add_argument("--raw", action="store_true", help="等价 --format text（纯正文，不含关系尾注）")
+    g.add_argument("--section", default=None,
+                   help="只输出指定章节（程序读取用 --format text/json；局部改字优先 edit --section X --replace）")
     g.add_argument("--summary", action="store_true", help="只输出条目摘要（可与 --format json 组合；多编号时逐条输出）")
     g.set_defaults(func=cmd_get)
 
@@ -3463,7 +3616,11 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--delete-section", action="append", default=None, metavar="名称",
                    help="删除章节（可重复；必填章节不可删）")
     e.add_argument("--replace", action="append", default=None, metavar="旧文本=新文本",
-                   help="在指定章节正文内做唯一匹配替换（可重复；需配合 --section）")
+                   help="在指定章节正文内做唯一匹配替换（可重复；旧文本不能含 =，含 = 或多行用 --replace-json/--replace-file）")
+    e.add_argument("--replace-json", action="append", default=None, metavar="JSON",
+                   help="JSON 数组 [[旧,新], ...] 形式的替换对（可重复；旧文本可含 = 与换行）")
+    e.add_argument("--replace-file", default=None, metavar="路径",
+                   help="从 UTF-8 JSON 文件读取替换对 [[旧,新], ...]（- 读 stdin）")
     e.add_argument("--no-dump", action="store_true")
     e.set_defaults(func=cmd_edit)
 
@@ -3484,6 +3641,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="追加带日期的审批记录到「审批记录」章节")
     s.add_argument("--no-dump", action="store_true")
     s.set_defaults(func=cmd_set)
+
+    sp = add("supersede", help="标记旧条目已废弃并指向新条目（一步替代）")
+    sp.add_argument("id", help="旧条目编号")
+    sp.add_argument("--by", required=True, help="替代它的新条目编号")
+    sp.add_argument("--force", action="store_true", help="新条目已有 supersedes 时覆盖")
+    sp.add_argument("--no-dump", action="store_true")
+    sp.set_defaults(func=cmd_supersede)
 
     l = add("link", help="建立引用关系")
     l.add_argument("src")
@@ -3589,7 +3753,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
+    raw = list(sys.argv[1:] if argv is None else argv)
+    # --read-only 允许放在子命令之后（如 `get D-001 --read-only`）：统一提到最前
+    if "--read-only" in raw:
+        raw = ["--read-only"] + [x for x in raw if x != "--read-only"]
+    args = build_parser().parse_args(raw)
     if getattr(args, "read_only", False):
         if args.cmd not in RO_CMDS:
             print("--read-only 只支持：%s" % "/".join(sorted(RO_CMDS)), file=sys.stderr)

@@ -109,8 +109,10 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-069','decision','模型记忆层：偏好 F-xxx、实践库 knowledge、工作流 workflows 与文档真源分工','生效',69,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/preview_template.html','py -3 .agov/docs/selftest_docs.py',NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-070','decision','派生一致性与模型输出契约修正（AI-first 体检 P0）','生效',70,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py','py -3 .agov/docs/selftest_docs.py',NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-071','decision','默认安装与更新机制：静态产物 + 三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管','生效',71,'2026-12-27','2026-12-27',NULL,NULL,'skill/scripts/install.py;AGENTS.md.template;skill/assets','py -3 tools/check_consistency.py',NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('D-072','decision','fall 2026-12-27 反馈与实践数据整改：下载授权解耦、ai_doc 手感、只读白名单、注入降噪与安装元数据','生效',72,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-001','pref','给用户的说明用最直白的话，先给结论、少术语','生效',1,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-002','pref','人工终端交接只给一条发布入口命令，不重复罗列脚本内部步骤','生效',2,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('F-003','pref','自检默认派子 agent 模拟真实使用，不只跑单测','生效',3,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('M-001','manual','第三方使用反馈闭环','生效',1,'2026-12-17','2026-12-26',NULL,NULL,'AGENTS.md;docs/使用说明书.md',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('M-002','manual','新会话交接：release 收尾与下一批待办（2026-12-26）','生效',2,'2026-12-26','2026-12-26',NULL,NULL,'AGENTS.md',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('S-001','spec','仓库布局与单向打包边界','生效',1,'2026-12-16','2026-12-16',NULL,NULL,'tools/package.py',NULL,NULL);
@@ -190,6 +192,18 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-074','todo','落地默认安装与更新机制：三份 AI 手册、AGENTS 托管与升级待办清单','已完成',74,'2026-12-27','2026-12-27',NULL,NULL,'skill/scripts/install.py;AGENTS.md.template',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-075','todo','workflows 目录未纳入分发：tools/package.py DIRS 与 install.py 都不带 .agov/workflows（README/示例），下游升级后没有该目录，但 AGENTS.md 模板与记忆章节指向 .agov/workflows/；修复：package DIRS 加 .agov/workflows（README+_template 或示例），install 空目录/README 随装创建且升级不覆盖项目自有配方','已完成',75,'2026-12-27','2026-12-27',NULL,NULL,'tools/package.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-076','todo','下游迁移 AGENTS 后 UPSTREAM.md 待办不刷新：UPSTREAM 由安装器生成，AI 迁移完只勾 UPGRADE-TODO 未重跑安装器，UPSTREAM「给下游 AI」仍列旧待办（fall 实测 16:40 生成 vs 16:44 迁移）。修复：AGENTS-MIGRATION.md/UPGRADE.md 加''迁移后重跑安装器（幂等）刷新 UPSTREAM 与待办''，或在 UPGRADE-TODO 验收加该步，或 verify 提示 UPSTREAM 待办过期','已完成',76,'2026-12-27','2026-12-27',NULL,NULL,'skill/assets/AGENTS-MIGRATION.md',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-077','todo','下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。','待办',77,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/mode.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-078','todo','ai_doc 读写手感（fall 2026-12-27 反馈 #3/#4/#5）：get 增 --json/--raw（纯正文无关系尾注）别名，--section help 注明程序读取用 --format text/json、局部改字优先 edit --section X --replace；--read-only 在子命令后也接受（子 parser 注册同 dest 幂等）；edit 增 --replace-json/--replace-file 解决旧文本含 = 与多行（现 parse_replace_args 用 split("=",1) 会错位）；new --section-file 单文件含多个 ## 自动拆章；R18 忽略行内代码与 0..512/1..512 类区间/并列扩展名；AGENTS.md 文档节补最短路径示例；selftest_docs 覆盖。','已完成',78,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-079','todo','check 输出把未 sync 的派生漂移与真实内容错误混成一片（fall 反馈 #6）：R10/R13 与 R11 等混排只报总不通过数。修复：末尾分组汇总 派生未同步 N 项（运行 ai_doc.py sync 后消除）与 内容/锚点问题 M 项；全为派生类时明示非内容错误；--json 增加分组字段；selftest_docs 覆盖。','已完成',79,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-080','todo','注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。','待办',80,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/trigger_digest.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-081','todo','plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。','待办',81,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/cmd_policy.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-082','todo','安装元数据/信任状态（fall 反馈 #8）：① pyz 模式 fill_skill_placeholder 直接返回原文，UPSTREAM/手册残留 <agent-governance-installer> 占位，应回填 agov.pyz 说明；② release.yml 走 build_zipapp --out 无 --source，collect 不含 assets/SNAPSHOT.txt，导致 pyz 安装后来源显示 缺少 assets/SNAPSHOT.txt，应生成并打包 SNAPSHOT；③ finalize/verify 区分 trust 未核对 与 配置一致（待宿主重载），与 UPGRADE-TODO 口径对齐。补 selftest/ci。','已完成',82,'2026-12-27','2026-12-27',NULL,NULL,'tools/build_zipapp.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-083','todo','双账本心智（fall 反馈 #10，低优先）：brief/会话摘要合并渲染挂起账本未闭环 P-xxx（proposed）及转正关联 T-xxx，减少查两处。','已完成',83,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/mode.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-084','todo','决策只增不废（fall 数据：决策 203 篇/生效 196、仅 7 篇废弃、7 个 supersedes、正式 link 0 条全是正文自动提及 804；近 3 天新增 49 篇，决策被当交付日志）。修复：① ai_doc.py supersede OLD --by NEW 一步完成旧文已废弃 + 新文 supersedes + R7 后继校验；② check 增 R20 咨询告警（生效决策总数或近 7 天新增超阈值时提示归并/废弃，不阻断，阈值可配）；③ brief 决策计数改 累计/近7天新增 口径。selftest_docs 覆盖。','已完成',84,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-085','todo','自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。','待办',85,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/doctor.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-086','todo','宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。','待办',86,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/mode.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-087','todo','plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。','待办',87,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/py_analysis.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-088','todo','自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。','已完成',88,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/ai_doc.py',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -510,8 +524,11 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-070',1,'背景','背
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-070',2,'决策','决策','1) 预览快照只覆盖稳定输入（docs/knowledge/context/examples/meta），R13 比较前把内嵌 pending 归一化，挂起状态变化不再使派生过期；2) list/check/search 支持紧凑 --json、--limit（list 默认 50、search 默认 8）；3) 搜索部分匹配按词元命中加权，新增 --scope guidance 覆盖 skill/references、prompts、使用说明书，并纳入 all；knowledge 排除根 README、空库明确提示；4) 知识库正文检索排除说明文件。规则层工具 --help 放行与 mode 注入精简走补丁交人工终端。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-071',1,'背景','背景','下游升级后只得到一句泛化的贴给 AI 对齐指令，CHANGELOG 升级行只写跑 sync，AGENTS.md.template 未随 AI-first 重构更新，安装器对齐检测只看旧标记误判已对齐，导致下游 AI 无法明确更新。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-071',2,'决策','决策','1) 默认安装/更新形式：用户把静态产物（agov.pyz 或 agent-governance-installer/）放到目标仓库后，由目标仓库的 AI 读 .agov/INSTALL.md（新装）或 .agov/UPGRADE.md（升级）完成剩余步骤并逐项验收；安装器只做受控写入（.agov 框架、hooks 配置、模板、手册、待办清单），不再输出泛化对齐指令。2) 三份 AI 手册随产物分发并在安装时复制到 .agov/：INSTALL.md（零基础新装）、UPGRADE.md（旧版对齐）、AGENTS-MIGRATION.md（AGENTS.md 托管与自定义迁移）。3) AGENTS.md 由 agov 模板托管：模板为准、安装器生成/刷新、verify 校验，模板带托管标记；已有 AGENTS.md 不覆盖，由下游 AI 读 AGENTS-MIGRATION.md 把项目自有内容并入模板章节或迁入 .agov/docs、.agov/knowledge，完成后通过 verify。4) 升级时安装器生成 .agov/UPGRADE-TODO.md（对齐待办 + 升级动作 + 验证命令）；对齐检测改用新口径标记（AI-first/偏好 F-xxx/workflows/--read-only brief/验证档），缺标记即判未对齐。5) CHANGELOG 顶部条目仍为权威变更说明，UPGRADE-TODO 直接列可执行清单。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-072',1,'背景','背景','两份 fall 2026-12-27 反馈（10 项 + 7 项）与 fall 三天实践数据（7874 审计 / 21765 自反馈事件 / 290 文档 / 11 知识库）核实：下载授权与模式槽耦合且无 TTL、ai_doc 参数/编辑边界、plan 只读白名单误拒、check 派生与内容混排、知识库全量前缀歧义、安装元数据占位与缺 SNAPSHOT、决策只增不废、自反馈诊断噪声、宿主自动续跑被当 plan。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-072',2,'决策','决策','① 下载授权独立 download.json（默认 30 分钟 TTL，--allow-download 不改模式槽，--revoke-download 撤销，注入显示剩余时间）；② ai_doc 增 get --json/--raw、--read-only 子命令后置兼容、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、supersede 一步替代、check 失败分组与 R20 决策膨胀告警、brief 决策累计口径、R18 过滤省略号/区间/纯扩展名；③ 规则层补丁（T-077/T-080/T-081/T-085/T-086/T-087）：只读白名单补 env/df/java/npm/git/unzip/Get-CimInstance/Get-PSDrive/只读循环与 python -c glob/zipfile、注入与拒绝文案统一、自动续跑保持上一轮模式、自反馈历史已轮转单列；④ 安装器 pyz 模式回填 agov.pyz、build_zipapp 生成 SNAPSHOT、finalize trust 标配置一致（待宿主重载生效）；⑤ 自检模式落为偏好 F-003：默认派子 agent 模拟真实使用。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-001',1,'来源','来源','2026-12-27 用户纠正：用最直白的话跟我说明');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-002',1,'来源','来源','2026-12-27 发布交接复盘（D-050）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('F-003',1,'来源','来源','2026-12-27 用户指定：以后所有自检模式都采取派子 agent 模拟真实使用的模式');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('M-001',1,'步骤','步骤','适用：agent-governance 在真实项目（当前 fall）使用若干轮后，由第三方 agent 基于该项目的真实使用记录向上游反馈数据，上游核对后决定是否迭代；与 D-002（以 fall 作为迭代验证场）配合使用。
 
 1. 触发时机
@@ -913,6 +930,84 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',1,'目标','目
 来源：挂起项 P-038（proposed 转正）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',2,'验收','验收','待明确（由挂起项 P-038 转正，需补充可验收标准）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-076',3,'进展','进展','2026-12-27 修复：UPGRADE.md/AGENTS-MIGRATION.md 加「完成后重跑安装器（幂等）刷新 UPSTREAM 与待办」；install.py UPGRADE-TODO 验收加该步；verify.py 增 UPSTREAM 待办过期告警（AGENTS 已对齐仍列旧待办时提示重跑安装器）；ci 断言迁移后重跑安装器 UPSTREAM 已对齐。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-077',1,'目标','目标','下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。
+
+目标路径：.agov/hook/mode.py
+
+来源：挂起项 P-039（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-077',2,'验收','验收','待明确（由挂起项 P-039 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-078',1,'目标','目标','ai_doc 读写手感（fall 2026-12-27 反馈 #3/#4/#5）：get 增 --json/--raw（纯正文无关系尾注）别名，--section help 注明程序读取用 --format text/json、局部改字优先 edit --section X --replace；--read-only 在子命令后也接受（子 parser 注册同 dest 幂等）；edit 增 --replace-json/--replace-file 解决旧文本含 = 与多行（现 parse_replace_args 用 split("=",1) 会错位）；new --section-file 单文件含多个 ## 自动拆章；R18 忽略行内代码与 0..512/1..512 类区间/并列扩展名；AGENTS.md 文档节补最短路径示例；selftest_docs 覆盖。
+
+目标路径：.agov/docs/ai_doc.py
+
+来源：挂起项 P-040（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-078',2,'验收','验收','待明确（由挂起项 P-040 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-078',3,'进展','进展','已完成：get --json/--raw、--read-only 后置、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、R18 过滤；selftest_docs 用例 56-58 覆盖（60/60）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-079',1,'目标','目标','check 输出把未 sync 的派生漂移与真实内容错误混成一片（fall 反馈 #6）：R10/R13 与 R11 等混排只报总不通过数。修复：末尾分组汇总 派生未同步 N 项（运行 ai_doc.py sync 后消除）与 内容/锚点问题 M 项；全为派生类时明示非内容错误；--json 增加分组字段；selftest_docs 覆盖。
+
+目标路径：.agov/docs/ai_doc.py
+
+来源：挂起项 P-041（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-079',2,'验收','验收','待明确（由挂起项 P-041 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-079',3,'进展','进展','已完成：check 失败分组（内容/锚点 vs 派生未同步）、derived_only 提示与 --json failure_groups；selftest_docs 用例 59 覆盖。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-080',1,'目标','目标','注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。
+
+目标路径：.agov/hook/trigger_digest.py
+
+来源：挂起项 P-042（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-080',2,'验收','验收','待明确（由挂起项 P-042 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-081',1,'目标','目标','plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。
+
+目标路径：.agov/hook/cmd_policy.py
+
+来源：挂起项 P-043（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-081',2,'验收','验收','待明确（由挂起项 P-043 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-082',1,'目标','目标','安装元数据/信任状态（fall 反馈 #8）：① pyz 模式 fill_skill_placeholder 直接返回原文，UPSTREAM/手册残留 <agent-governance-installer> 占位，应回填 agov.pyz 说明；② release.yml 走 build_zipapp --out 无 --source，collect 不含 assets/SNAPSHOT.txt，导致 pyz 安装后来源显示 缺少 assets/SNAPSHOT.txt，应生成并打包 SNAPSHOT；③ finalize/verify 区分 trust 未核对 与 配置一致（待宿主重载），与 UPGRADE-TODO 口径对齐。补 selftest/ci。
+
+目标路径：tools/build_zipapp.py
+
+来源：挂起项 P-044（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-082',2,'验收','验收','待明确（由挂起项 P-044 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-082',3,'进展','进展','已完成：pyz 模式占位回填 agov.pyz；build_zipapp 无 --source 生成并打包 SNAPSHOT.txt；finalize trust 标配置一致（待宿主重载生效）；ci.py 增断言并通过。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-083',1,'目标','目标','双账本心智（fall 反馈 #10，低优先）：brief/会话摘要合并渲染挂起账本未闭环 P-xxx（proposed）及转正关联 T-xxx，减少查两处。
+
+目标路径：.agov/hook/mode.py
+
+来源：挂起项 P-045（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-083',2,'验收','验收','待明确（由挂起项 P-045 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-083',3,'进展','进展','已满足：brief 文本/JSON 已合并 open pending 与 target，注入上下文另有挂起账本摘要；转正后关联由 promote-pending 的 T-xxx 记录承接，无新增代码。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-084',1,'目标','目标','决策只增不废（fall 数据：决策 203 篇/生效 196、仅 7 篇废弃、7 个 supersedes、正式 link 0 条全是正文自动提及 804；近 3 天新增 49 篇，决策被当交付日志）。修复：① ai_doc.py supersede OLD --by NEW 一步完成旧文已废弃 + 新文 supersedes + R7 后继校验；② check 增 R20 咨询告警（生效决策总数或近 7 天新增超阈值时提示归并/废弃，不阻断，阈值可配）；③ brief 决策计数改 累计/近7天新增 口径。selftest_docs 覆盖。
+
+目标路径：.agov/docs/ai_doc.py
+
+来源：挂起项 P-046（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-084',2,'验收','验收','待明确（由挂起项 P-046 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-084',3,'进展','进展','已完成：supersede OLD --by NEW、check R20 决策膨胀告警、brief 决策累计口径；selftest_docs 用例 59/60 覆盖。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-085',1,'目标','目标','自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。
+
+目标路径：.agov/hook/doctor.py
+
+来源：挂起项 P-047（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-085',2,'验收','验收','待明确（由挂起项 P-047 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-086',1,'目标','目标','宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。
+
+目标路径：.agov/hook/mode.py
+
+来源：挂起项 P-048（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-086',2,'验收','验收','待明确（由挂起项 P-048 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-087',1,'目标','目标','plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。
+
+目标路径：.agov/hook/py_analysis.py
+
+来源：挂起项 P-049（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-087',2,'验收','验收','待明确（由挂起项 P-049 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',1,'目标','目标','自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。
+
+目标路径：.agov/docs/ai_doc.py
+
+来源：挂起项 P-050（proposed 转正）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',2,'验收','验收','待明确（由挂起项 P-050 转正，需补充可验收标准）');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-088',3,'进展','进展','已完成：新增偏好 F-003（自检默认派子 agent 模拟真实使用）；本轮收尾按该模式派子 agent 模拟使用自检。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -1003,6 +1098,13 @@ INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-065','T-053','cites','menti
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-065','T-055','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-066','D-014','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-067','T-067','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','F-003','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-077','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-080','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-081','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-085','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-086','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-072','T-087','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('F-002','D-050','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('M-001','D-002','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('M-001','D-064','cites','mention');
@@ -1114,6 +1216,7 @@ INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-070','D-050','cites','menti
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-070','T-072','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-071','D-068','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-074','D-071','cites','mention');
+INSERT INTO link(from_id,to_id,rel,origin) VALUES('T-088','F-003','cites','mention');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',1,'2026-12-16T11:12:35','create','{"title": "AGENTS.md 模板按操作手册重构", "kind": "decision"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',2,'2026-12-16T11:12:53','update','{"section": "背景", "body": "旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-001',3,'2026-12-16T11:12:54','update','{"section": "决策", "body": "模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。"}');
@@ -1376,8 +1479,10 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-069',1,'2026-12-27T14:41:23'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-070',1,'2026-12-27T14:41:24','create','{"title": "派生一致性与模型输出契约修正（AI-first 体检 P0）", "kind": "decision", "status": "生效", "sections": ["背景", "决策"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-071',1,'2026-12-27T16:11:03','create','{"title": "默认安装与更新机制：静态产物 + 三份 AI 手册 + 安装器受控写入 + AGENTS.md 托管", "kind": "decision", "status": "生效", "sections": ["背景", "决策"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-071',2,'2026-12-27T16:21:42','status','{"verify": "py -3 tools/check_consistency.py"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('D-072',1,'2026-12-27T22:21:07','create','{"title": "fall 2026-12-27 反馈与实践数据整改：下载授权解耦、ai_doc 手感、只读白名单、注入降噪与安装元数据", "kind": "decision", "status": "生效", "sections": ["背景", "决策"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-001',1,'2026-12-27T14:40:04','create','{"title": "给用户的说明用最直白的话，先给结论、少术语", "kind": "pref", "status": "生效", "sections": ["来源"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-002',1,'2026-12-27T14:40:05','create','{"title": "人工终端交接只给一条发布入口命令，不重复罗列脚本内部步骤", "kind": "pref", "status": "生效", "sections": ["来源"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('F-003',1,'2026-12-27T22:07:43','create','{"title": "自检默认派子 agent 模拟真实使用，不只跑单测", "kind": "pref", "status": "生效", "sections": ["来源"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('M-001',1,'2026-12-17T21:56:50','create','{"title": "第三方使用反馈闭环", "kind": "manual"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('M-001',2,'2026-12-17T21:57:03','update','{"section": "步骤", "body": "适用：agent-governance 在真实项目（当前 fall）使用若干轮后，由第三方 agent 基于该项目的真实使用记录向上游反馈数据，上游核对后决定是否迭代；与 D-002（以 fall 作为迭代验证场）配合使用。\n\n1. 触发时机\n- 模板、校验、文档资产或规则层发生变更并安装到真实项目后；\n- 真实工作跑了若干轮，或自上次反馈经过一段时间、一批改动完成；\n- 用户要求复盘使用效果，或上游准备下一轮迭代之前。\n- 不按感受汇报：必须有真实使用记录（audit.jsonl 时间线、.agov/docs 的 updated/rev、命令输出）。\n\n2. 发起与范围\n- 由用户把上游提示词转发给项目侧 agent，或新开会话做无历史依赖的回溯演练；\n- 明确时间窗（如某时刻之后）或轮次（最近 N 轮）；跨会话看不到完整对话时，用 audit 时间线、docs 的 updated/rev 与用户补充信息还原，不编造，缺数据明说。\n\n3. 调查维度（按节回传）\nA 使用概况：实际做过什么类型工作、用过/未用过哪些新版能力及原因。\nB 回溯与跨会话记忆：是否用了 brief 与 export/00-索引.md、命令次数、输出是否够、与 DB 是否一致、缺什么；是否有约定或上下文丢失实例及如何找回。\nC 文档工具手感：edit --create/--after/--before/空白拒绝是否顺手、check 与 --verify 分离的影响、dump/export/索引同步与漂移。\nD 规则层：audit allow/deny 按规则计数、逐条 deny 合理性、有无误拒/漏拒/绕行、提示是否可懂、doctor 只读与进程分列。\nE 知识库：条目增改与索引同步、check_knowledge --strict 输出、纯章节库 note、验证依据/日期维护成本、过时内容。\nF 成本与副作用：新增步骤与理解成本、旧误拒是否消失、新问题、是否降低效率或需要人工介入。\nG 建议与总评：最想改的 1–3 件、不建议改的、下一轮期待、正收益/持平/负担。\n\n4. 回传约束\n- 只读调查：不改项目文件、不写状态、不跑写盘命令；被闸门拒绝就记录该拒绝本身，不绕过；\n- 只报真实观察，不推测不编造；未使用/未遇到明确写「未使用/未遇到」；\n- 每条结论附证据：文件路径+行号、audit 时间/规则号/命令摘要、命令输出摘要；\n- 中文，按 A–G 分节，控制在约 1200 字内，问题项直接给命令或反例。\n\n5. 上游接续动作\n- 核对：把回传证据与代码、audit、文档逐条比对，区分真实缺陷、历史噪音与误报；\n- 裁决：按目标契合与安全边界决定改/缓/不改，不接受逐条补白名单式补救，同类根因一次改透；\n- 形成迭代清单并实现；必要时与项目侧再做一轮交叉评审（只读）；\n- 复测：selftest / selftest_docs / ai_doc check / check_knowledge / tools/ci.py，重新打包并给出同步要点；\n- 更新 CHANGELOG 与相关文档；把新结论写回 .agov/docs 或知识库。\n\n6. 禁止事项\n- 不把使用体验当唯一证据，不以模型自觉替代审计数据；\n- 不绕过闸门取数据，不修改上游源仓库；\n- 不把一次性项目细节写进通用模板，跨项目可复用的才回写模板/references。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('M-001',3,'2026-12-17T21:57:10','update','{"section": "触发关键词", "body": "- 主关键词：使用反馈、第三方反馈、反馈复盘\n- 辅助：模型自迭代、M-001\n- 检索：ai_doc.py --read-only search 使用反馈；ai_doc.py --read-only get M-001 --format md\n- 场景：真实使用后收集反馈、复盘与迭代"}');
@@ -1815,4 +1920,28 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-075',3,'2026-12-27T16:58:57'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',1,'2026-12-27T16:58:50','create','{"title": "下游迁移 AGENTS 后 UPSTREAM.md 待办不刷新：UPSTREAM 由安装器生成，AI 迁移完只勾 UPGRADE-TODO 未重跑安装器，UPSTREAM「给下游 AI」仍列旧待办（fall 实测 16:40 生成 vs 16:44 迁移）。修复：AGENTS-MIGRATION.md/UPGRADE.md 加''迁移后重跑安装器（幂等）刷新 UPSTREAM 与待办''，或在 UPGRADE-TODO 验收加该步，或 verify 提示 UPSTREAM 待办过期", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',2,'2026-12-27T16:58:58','update','{"section": "进展", "body": "2026-12-27 修复：UPGRADE.md/AGENTS-MIGRATION.md 加「完成后重跑安装器（幂等）刷新 UPSTREAM 与待办」；install.py UPGRADE-TODO 验收加该步；verify.py 增 UPSTREAM 待办过期告警（AGENTS 已对齐仍列旧待办时提示重跑安装器）；ci 断言迁移后重跑安装器 UPSTREAM 已对齐。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-076',3,'2026-12-27T16:58:59','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-077',1,'2026-12-27T22:20:40','create','{"title": "下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-078',1,'2026-12-27T22:20:40','create','{"title": "ai_doc 读写手感（fall 2026-12-27 反馈 #3/#4/#5）：get 增 --json/--raw（纯正文无关系尾注）别名，--section help 注明程序读取用 --format text/json、局部改字优先 edit --section X --replace；--read-only 在子命令后也接受（子 parser 注册同 dest 幂等）；edit 增 --replace-json/--replace-file 解决旧文本含 = 与多行（现 parse_replace_args 用 split(\"=\",1) 会错位）；new --section-file 单文件含多个 ## 自动拆章；R18 忽略行内代码与 0..512/1..512 类区间/并列扩展名；AGENTS.md 文档节补最短路径示例；selftest_docs 覆盖。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-078',2,'2026-12-27T22:21:19','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-078',3,'2026-12-27T22:21:20','update','{"section": "进展", "body": "已完成：get --json/--raw、--read-only 后置、edit --replace-json/--replace-file、new --section-file 多 ## 自动拆章、R18 过滤；selftest_docs 用例 56-58 覆盖（60/60）。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-079',1,'2026-12-27T22:20:40','create','{"title": "check 输出把未 sync 的派生漂移与真实内容错误混成一片（fall 反馈 #6）：R10/R13 与 R11 等混排只报总不通过数。修复：末尾分组汇总 派生未同步 N 项（运行 ai_doc.py sync 后消除）与 内容/锚点问题 M 项；全为派生类时明示非内容错误；--json 增加分组字段；selftest_docs 覆盖。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-079',2,'2026-12-27T22:21:20','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-079',3,'2026-12-27T22:21:21','update','{"section": "进展", "body": "已完成：check 失败分组（内容/锚点 vs 派生未同步）、derived_only 提示与 --json failure_groups；selftest_docs 用例 59 覆盖。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-080',1,'2026-12-27T22:20:40','create','{"title": "注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-081',1,'2026-12-27T22:20:40','create','{"title": "plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-082',1,'2026-12-27T22:20:40','create','{"title": "安装元数据/信任状态（fall 反馈 #8）：① pyz 模式 fill_skill_placeholder 直接返回原文，UPSTREAM/手册残留 <agent-governance-installer> 占位，应回填 agov.pyz 说明；② release.yml 走 build_zipapp --out 无 --source，collect 不含 assets/SNAPSHOT.txt，导致 pyz 安装后来源显示 缺少 assets/SNAPSHOT.txt，应生成并打包 SNAPSHOT；③ finalize/verify 区分 trust 未核对 与 配置一致（待宿主重载），与 UPGRADE-TODO 口径对齐。补 selftest/ci。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-082',2,'2026-12-27T22:21:22','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-082',3,'2026-12-27T22:21:22','update','{"section": "进展", "body": "已完成：pyz 模式占位回填 agov.pyz；build_zipapp 无 --source 生成并打包 SNAPSHOT.txt；finalize trust 标配置一致（待宿主重载生效）；ci.py 增断言并通过。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-083',1,'2026-12-27T22:20:40','create','{"title": "双账本心智（fall 反馈 #10，低优先）：brief/会话摘要合并渲染挂起账本未闭环 P-xxx（proposed）及转正关联 T-xxx，减少查两处。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-083',2,'2026-12-27T22:21:23','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-083',3,'2026-12-27T22:21:24','update','{"section": "进展", "body": "已满足：brief 文本/JSON 已合并 open pending 与 target，注入上下文另有挂起账本摘要；转正后关联由 promote-pending 的 T-xxx 记录承接，无新增代码。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-084',1,'2026-12-27T22:20:40','create','{"title": "决策只增不废（fall 数据：决策 203 篇/生效 196、仅 7 篇废弃、7 个 supersedes、正式 link 0 条全是正文自动提及 804；近 3 天新增 49 篇，决策被当交付日志）。修复：① ai_doc.py supersede OLD --by NEW 一步完成旧文已废弃 + 新文 supersedes + R7 后继校验；② check 增 R20 咨询告警（生效决策总数或近 7 天新增超阈值时提示归并/废弃，不阻断，阈值可配）；③ brief 决策计数改 累计/近7天新增 口径。selftest_docs 覆盖。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-084',2,'2026-12-27T22:21:24','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-084',3,'2026-12-27T22:21:25','update','{"section": "进展", "body": "已完成：supersede OLD --by NEW、check R20 决策膨胀告警、brief 决策累计口径；selftest_docs 用例 59/60 覆盖。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-085',1,'2026-12-27T22:20:40','create','{"title": "自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-086',1,'2026-12-27T22:20:40','create','{"title": "宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-087',1,'2026-12-27T22:20:40','create','{"title": "plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',1,'2026-12-27T22:20:40','create','{"title": "自检模式偏好（用户 2026-12-27 指定，长期生效）：以后所有自检默认派子 agent 模拟真实使用（按真实用户/模型场景走完整流程并找问题），不只跑单测/脚本；落地为偏好 F-xxx（new --kind pref）并在 AGENTS/验证档文档注明，本轮批次完成后按此模式自检 P-039~P-049。", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',2,'2026-12-27T22:21:25','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-088',3,'2026-12-27T22:21:26','update','{"section": "进展", "body": "已完成：新增偏好 F-003（自检默认派子 agent 模拟真实使用）；本轮收尾按该模式派子 agent 模拟使用自检。"}');
 COMMIT;

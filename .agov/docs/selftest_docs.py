@@ -1549,7 +1549,8 @@ def _():
             eq(proc.returncode, 0, "check_all 默认缺失仅跳过：%s" % (proc.stdout + proc.stderr))
             if "通过 4 / 失败 0 / 跳过 3" not in proc.stdout:
                 raise AssertionError("check_all 默认汇总异常：%s" % proc.stdout)
-            eq(json.loads(record.read_text(encoding="utf-8")), ["--target", str(target)],
+            eq(json.loads(record.read_text(encoding="utf-8")),
+               ["--target", str(target.resolve())],
                "默认不向 check_knowledge 透传 --strict")
             proc = run_all("--strict")
             eq(proc.returncode, 1, "check_all --strict 缺失项应失败：%s" % proc.stdout)
@@ -1559,7 +1560,7 @@ def _():
             if not manual_line.startswith("SKIP"):
                 raise AssertionError("check_all --strict 不应把 tier=manual 当失败：%s" % proc.stdout)
             eq(json.loads(record.read_text(encoding="utf-8")),
-               ["--target", str(target), "--strict"], "check_all 向 check_knowledge 透传 --strict")
+               ["--target", str(target.resolve()), "--strict"], "check_all 向 check_knowledge 透传 --strict")
 
 
 @case("32 统一路径路由覆盖迁移正例、排除负例和旧动作")

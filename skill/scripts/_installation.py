@@ -127,7 +127,7 @@ class Publication:
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError("安装记录路径非法：" + str(relative))
         path = self.root / relative
-        if not path.resolve().is_relative_to(self.root) or path.is_symlink():
+        if not path.resolve().is_relative_to(Path(self.root).resolve()) or path.is_symlink():
             raise ValueError("安装路径指向受管目标以外：" + str(relative))
         return path
 

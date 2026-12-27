@@ -15,7 +15,7 @@ agent-governance：给仓库提供「授权闸门 + 文档资产 + 短索引」�
 | 用途 | 命令 | 说明 |
 |---|---|---|
 | 编译 | `py -3 -m compileall -q .agov/docs tools skill/scripts` | 仓库根目录（`.agov/hook` 受保护，由宿主执行） |
-| 规则层自测 | `py -3 .agov/hook/selftest.py` | 期望 107/107 通过 |
+| 规则层自测 | `py -3 .agov/hook/selftest.py` | 期望 109/109 通过 |
 | 文档回归 | `py -3 .agov/docs/selftest_docs.py` | 期望 52/52 通过 |
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打耗时） | 自检 + AGENTS 形态 + 打包哈希 + 临时安装 |
 | 打包 | `py -3 tools/package.py --to ..\agent-governance-installer --commit` | `ci.py` 全过后重建产物并提交/推送产物仓库 |
@@ -45,7 +45,7 @@ agent-governance：给仓库提供「授权闸门 + 文档资产 + 短索引」�
 - 只用 Python 标准库 + SQLite；`.agov/hook`、`.agov/state` 对 agent 只读；源仓库自举/升级与 `install.py --only hook|knowledge`、全量安装均由人工终端把补丁放 `tools/*.patch` 后跑 `tools/release.py`；build 只改 `--only docs` 与文档数据。
 - 补丁名含 `T-xxx` 视为发布通过即验收并自动关闭待办；`--close T-xxx` 显式关闭（需人工二次验收的任务不把 T-xxx 写进补丁名）。
 - 发布产物单向生成：`tools/ci.py` 全过后自动 `tools/package.py --to ..\agent-governance-installer --commit` 重建并提交/推送，不反向同步；目标项目独立，复制产物到根目录双击 `install.cmd` 安装/升级。
-- 改规则后同步 `selftest.py` 与文档用例数（当前 107；文档回归 52；补丁新增用例由 `release.py` 自动 `tools/sync_counts.py`）；更新统一全宿主（含 `.pi/extensions` 的 pi），新宿主直接进全宿主清单。
+- 改规则后同步 `selftest.py` 与文档用例数（当前 109；文档回归 52；补丁新增用例由 `release.py` 自动 `tools/sync_counts.py`）；更新统一全宿主（含 `.pi/extensions` 的 pi），新宿主直接进全宿主清单。
 - 改规则层/模板/文档后在 `skill/CHANGELOG.md` 顶部补条目（改动/升级/验证）；改能力/命令/注入/收尾协议同步 `prompts/06-反馈.md`；改规则文案/契约重建标识页。
 
 ## 场景入口
@@ -68,7 +68,7 @@ agent-governance：给仓库提供「授权闸门 + 文档资产 + 短索引」�
 
 ## 验证
 
-- 改规则跑 `selftest.py`（107/107）；文档回归 `selftest_docs.py`（52/52）；文档库 `ai_doc.py check`（提交前 `dump`+`export`）；知识库 `check_knowledge.py --target . --strict`；失败不得声称完成。
+- 改规则跑 `selftest.py`（109/109）；文档回归 `selftest_docs.py`（52/52）；文档库 `ai_doc.py check`（提交前 `dump`+`export`）；知识库 `check_knowledge.py --target . --strict`；失败不得声称完成。
 - 验证档/停止条件见 `references/01`「验证分级与停止条件」：动代码前定档（按风险分层），同档通过即停；失败分产品缺陷/测试脚本/环境；工具设计宗旨以正确率不降、减少模型往返为目标；交付说明写覆盖范围与未覆盖项，交付可见性按声明面核对（API 200≠界面可见）；交付后默认视为验收通过；plan 被拒的自定义检查记 `blocked-check`。
 - 收尾/挂起账本/回执见 `references/03`「任务收尾与知识沉淀」：遗留项（含框架缺陷、blocked-check）发现即记——plan 用 `pending.py add --kind proposed`，build 用 `ai_doc.py new --kind todo` 或 `promote-pending` 转正（`resolve --ref` 必填）；T 条目自解释、不复述 P 原文。
 - 收尾回执四行（docs、knowledge、todo、审查/场景）：有内容才写、全无则整块省略；只列有内容项，plan 标待写入，todo 涉及受保护路径/人工终端时列一条人工命令；指令块仅按需，有需人工终端命令才给「【需要你输入的指令】」代码块，没有就整块省略。

@@ -39,6 +39,9 @@ RO_MODULE_ATTRS = {
     "subprocess": {"run", "check_output"},
     "sqlite3": {"connect"},
     "os": {"path", "getcwd", "listdir", "sep", "name"},
+    # sys 仅只读：stdin/argv 供管道 JSON/文本解析；exit/modules/path/stdout/属性赋值仍拒
+    "sys": {"stdin", "argv", "version", "platform", "version_info", "maxsize",
+            "getdefaultencoding"},
 }
 
 # 二级模块的只读属性（如 os.path.getsize）：必须显式列名，不按前缀猜
@@ -49,6 +52,7 @@ RO_DOTTED_ATTRS = {
         "isdir", "isfile", "islink", "ismount", "join", "lexists", "normcase",
         "normpath", "realpath", "relpath", "samefile", "split", "splitext",
     },
+    ("sys", "stdin"): {"read", "readline", "readlines", "close"},
 }
 
 RO_SAFE_ATTRS = {

@@ -6,7 +6,7 @@
 ## 如何确认当前版本
 
 1. 看 `<repo>/.agov/CHANGELOG.md`（或 skill 产物的 `CHANGELOG.md`）最上面一条的日期；
-2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 107/107）；
+2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 109/109）；
 3. 产物源可用 `assets/SNAPSHOT.txt` 的逐文件哈希前 12 位核对；目标仓库用 `scripts/verify.py --target <repo>` 与 selftest 确认安装完整。
 
 ## 条目格式

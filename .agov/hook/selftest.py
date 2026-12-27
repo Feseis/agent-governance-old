@@ -4166,6 +4166,69 @@ def _():
                 cfg_path.write_text(old_cfg, encoding="utf-8")
 
 
+@case("108 plan 只读 python -c 放行 sys.stdin/argv 白名单，危险 sys 用法仍拒")
+def _():
+    read_ok = (
+        "printf '{\"a\": 1}' | py -3 -c \"import sys, json; print(json.load(sys.stdin)['a'])\"",
+        "cat data.json | py -3 -c \"import sys; print(len(sys.stdin.read()))\"",
+        "py -3 -X utf8 -c \"import sys; print(sys.argv)\"",
+        "py -3 -c \"import sys; print(sys.version, sys.platform)\"",
+    )
+    for cmd in read_ok:
+        code, rule, _, hint = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.ALLOW, "%s -> %s %s" % (cmd, rule, hint))
+    deny = (
+        'py -3 -c "import sys; sys.exit(0)"',
+        'py -3 -c "import sys; print(sys.modules[\'os\'])"',
+        'py -3 -c "import sys; sys.path.append(\'x\')"',
+        'py -3 -c "import sys; sys.stdout.write(\'x\')"',
+        'py -3 -c "import sys; sys.stdin = open(\'x.txt\', \'w\')"',
+        'py -3 -c "import sys; print(sys.stdin.buffer.read())"',
+        'py -3 -c "from sys import *"',
+        'py -3 -c "import sys; open(\'x.txt\', \'w\').write(sys.stdin.read())"',
+    )
+    for cmd in deny:
+        code, rule, _, hint = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.DENY, cmd)
+        eq(rule, "R-PLAN-SHELL", cmd)
+        if "设计拒绝" not in hint:
+            raise AssertionError("提示应说明设计拒绝：%s" % hint)
+
+
+@case("109 动态写目标与临时目录递归删除仍拒，提示给出标准写法")
+def _():
+    ok_cmd = 'ROOT="C:/Temp/demo"; echo hi > "$ROOT/out.log"'
+    code, rule, _, hint = gate.decide(
+        {"tool": "RunCommand", "tool_input": {"command": ok_cmd}}, mode="build")
+    eq(code, C.ALLOW, "同命令字面量变量传播应保留：%s %s" % (rule, hint))
+    for cmd in ('echo x > "$TEMP/agov-out.log"', 'echo x > "/tmp/$t.log"'):
+        code, rule, _, hint = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="build")
+        eq(code, C.DENY, cmd)
+        eq(rule, "R-UNRESOLVED-TARGET", cmd)
+        if "固定字面量" not in hint or "循环变量" not in hint:
+            raise AssertionError("动态写目标应提示固定字面量标准写法：%s" % hint)
+    for cmd in ("rm -rf /tmp/agov-verify-dir-1234",
+                'rm -rf "C:/Temp/agov-pyz-demo"',
+                'Remove-Item -Recurse -Force "C:/Temp/agkit-ci-demo"'):
+        code, rule, _, hint = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="build")
+        eq(code, C.DENY, cmd)
+        eq(rule, "R-FS-RECURSIVE", cmd)
+        if "temp_guard.py --clean" not in hint:
+            raise AssertionError("递归删除提示应指向受控清理脚本：%s" % hint)
+    clean_cmd = "py -3 tools/temp_guard.py --clean"
+    code, rule, _, _ = gate.decide(
+        {"tool": "RunCommand", "tool_input": {"command": clean_cmd}}, mode="build")
+    eq(code, C.ALLOW, "受控清理脚本 build 放行：%s" % rule)
+    code, rule, _, _ = gate.decide(
+        {"tool": "RunCommand", "tool_input": {"command": clean_cmd}}, mode="plan")
+    eq(code, C.DENY, "plan 下清理脚本按 exec 拒绝")
+    eq(rule, "R-PLAN-SHELL", "清理脚本 plan 规则")
+
+
 def main() -> int:
     failed = 0
     def _cleanup(path):

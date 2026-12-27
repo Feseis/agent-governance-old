@@ -176,7 +176,7 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-066','todo','修复 verify/ci/build_zipapp 临时目录清理失败残留','已完成',66,'2026-12-27','2026-12-27',NULL,NULL,'tools/ci.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-067','todo','临时目录零残留守卫与 selftest 清理补丁（人工终端应用）','已完成',67,'2026-12-27','2026-12-27',NULL,NULL,NULL,NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-068','todo','view 预览页展示待办就绪度多状态（徽标/筛选/统计/排序）','已完成',68,'2026-12-27','2026-12-27',NULL,NULL,'.agov/docs/preview_template.html',NULL,NULL);
-INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-069','todo','人工终端应用 agov-feedback-gate 补丁并验收（sys 只读白名单/提示文案/递归删除提示）','待办',69,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/py_analysis.py',NULL,'可做');
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-069','todo','人工终端应用 agov-feedback-gate 补丁并验收（sys 只读白名单/提示文案/递归删除提示）','已完成',69,'2026-12-27','2026-12-27',NULL,NULL,'.agov/hook/py_analysis.py',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -860,6 +860,7 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-068',2,'验收','验
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-068',3,'审批记录','审批记录','- 2026-12-27：ai_doc 统计/索引/search + 模板就绪度徽标/筛选/排序/概览；selftest 52/52；.agov/view 已重建（T-027 待排期、T-030 阻塞）');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-069',1,'目标','目标','资源：人工终端执行 py -3 tools/release.py 应用并清理 tools/T-069-agov-feedback-gate.patch（py_analysis 增 sys.stdin/sys.argv 窄白名单；gate/fs_guard 拒绝提示标准写法；selftest 增用例 108/109；hook README 同步），release 自动调用 tools/sync_counts.py 把文档计数 107→109 并重建标识页。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-069',2,'验收','验收','人工终端 py -3 tools/release.py 零报错；py -3 .agov/hook/selftest.py 109/109 通过；py -3 tools/check_consistency.py、py -3 tools/build_whatis.py --check 与 py -3 tools/ci.py 全过；补丁文件已清理且 git 工作区干净；release 通过后自动关闭本待办（补丁名含 T-069）。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-069',3,'进展','进展','2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-069-agov-feedback-gate.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=a941c64292cf。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -1717,4 +1718,6 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',1,'2026-12-27T13:34:25'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',2,'2026-12-27T13:38:36','status','{"anchor": ".agov/hook/py_analysis.py"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',3,'2026-12-27T14:01:35','update','{"section": "目标", "replaced": [["tools/agov-feedback-gate.patch", "tools/T-069-agov-feedback-gate.patch"]], "body": "资源：人工终端执行 py -3 tools/release.py 应用并清理 tools/T-069-agov-feedback-gate.patch（py_analysis 增 sys.stdin/sys.argv 窄白名单；gate/fs_guard 拒绝提示标准写法；selftest 增用例 108/109；hook README 同步），release 自动调用 tools/sync_counts.py 把文档计数 107→109 并重建标识页。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',4,'2026-12-27T14:01:36','update','{"section": "验收", "replaced": [["验收通过后按需关闭本待办。", "release 通过后自动关闭本待办（补丁名含 T-069）。"]], "body": "人工终端 py -3 tools/release.py 零报错；py -3 .agov/hook/selftest.py 109/109 通过；py -3 tools/check_consistency.py、py -3 tools/build_whatis.py --check 与 py -3 tools/ci.py 全过；补丁文件已清理且 git 工作区干净；release 通过后自动关闭本待办（补丁名含 T-069）。"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',5,'2026-12-27T14:04:56','status','{"status": "已完成", "readiness": null, "readiness_cleared": "状态离开待办自动清空"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-069',6,'2026-12-27T14:04:57','update','{"section": "进展", "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-069-agov-feedback-gate.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=a941c64292cf。"}');
 COMMIT;

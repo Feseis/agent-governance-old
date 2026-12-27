@@ -110,7 +110,10 @@ def check(event: dict, mode: str = "plan") -> tuple:
             if mode == "build" and targets and all(
                     P.build_target_allowed(str(t), base=base, guards=guards) for t in targets):
                 continue                   # build 下 rm -rf build/** / build 子目录
-            return (C.DENY, "R-FS-RECURSIVE", "禁止递归删除", "逐个点名文件，或由用户手动执行")
+            return (C.DENY, "R-FS-RECURSIVE", "禁止递归删除",
+                    "逐个点名文件，或由用户手动执行；登记前缀的临时测试目录用受控清理脚本清理"
+                    "（源仓库 py -3 tools/temp_guard.py --clean，只清系统 Temp 直接子项/拒绝链接），"
+                    "不要用 shell 递归删除")
         for t in raw_targets:
             if _has_wildcard(t, verb):
                 return (C.DENY, "R-FS-WILDCARD", "删除目标含通配符: %s" % t, "列出具体文件名")
@@ -124,7 +127,7 @@ def check(event: dict, mode: str = "plan") -> tuple:
             reason = "删除目标无法静态解析（含变量或命令替换）"
             if bad:
                 reason += "：%s" % bad[:80]
-            return (C.DENY, "R-FS-NOTARGET", reason, "显式点名具体文件")
+            return (C.DENY, "R-FS-NOTARGET", reason, "显式点名具体文件，且删除目标不要引用变量或命令替换")
         res = _check_paths(targets, guards, base=base, mode=mode)
         if res[0] != C.ALLOW:
             return res

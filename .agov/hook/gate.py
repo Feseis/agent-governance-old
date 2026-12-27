@@ -516,7 +516,8 @@ def _plan_shell_deny(analysis: dict, cmd: str) -> tuple:
                    "（URI 只读 + query_only）；直接 sqlite3 与 python -c 里的 sqlite3 不静态放行，属设计拒绝")
     if cap in ("exec", "eval"):
         hint = ("任意脚本、未知 -c/-m、node -e 或命令替换无法静态判定只读（python -c 仅放行 "
-                "json/re/pathlib 等只读白名单），属设计拒绝；只读查看用 Read/Grep/白名单命令，"
+                "json/re/pathlib/collections 与 sys.stdin/sys.argv 等严格只读 AST 白名单），"
+                "属设计拒绝；只读查看用 Read/Grep/白名单命令或 stdin 管道，"
                 "需执行请让用户以 do 授权进入 build")
         if "sqlite3" in cmd:
             hint = sqlite_hint
@@ -622,7 +623,9 @@ def decide(event: dict, mode: str = None, config: dict = None) -> tuple:
                         detail = "：%s" % cmd[:120]
                     return _with_stop((C.DENY, "R-UNRESOLVED-TARGET",
                                        "写目标含无法静态解析的变量、通配或命令替换%s" % detail,
-                                       "改用固定字面量路径，或让用户手动执行"))
+                                       "改用固定字面量路径（写/删目标不要用循环变量、未赋值环境变量、通配或命令替换）；"
+                                       "循环改拆成多条命令，或 build 下写脚本落到固定路径；"
+                                       "同命令 VAR=字面量 只对纯字面量目标生效"))
         if mode == "plan" and analysis.get("ok"):
             segs = analysis.get("segments") or []
             if any((s.get("verb") or "") in P.CONTROL_FLOW_WORDS for s in segs):

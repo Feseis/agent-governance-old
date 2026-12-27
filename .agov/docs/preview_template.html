@@ -589,7 +589,10 @@ a.metric-cell:hover strong { color: var(--accent); }
       const doc = item.doc;
       if (opts.kind && doc.kind !== opts.kind) return false;
       if (opts.status && doc.status !== opts.status) return false;
-      if (opts.readiness && (doc.readiness || "未标注") !== opts.readiness) return false;
+      if (opts.readiness) {
+        if (!(doc.kind === "todo" && doc.status === "待办")) return false;
+        if ((doc.readiness || "未标注") !== opts.readiness) return false;
+      }
       if (!opts.status && !opts.includeArchive && !opts.archive && historical.has(doc.status)) return false;
       return true;
     });
@@ -923,7 +926,7 @@ a.metric-cell:hover strong { color: var(--accent); }
     const next = item.nextStepText || extractNextStep(doc);
     const sections = item.sections || [];
     return '<div class="doc-card-row"><a class="row-main" href="' + esc(href) + '" data-doc-link="1"><div class="row-top"><span class="mono row-id">' + esc(doc.id) + "</span>" +
-      kindBadge(doc.kind) + statusBadge(doc.status) + ((doc.readiness || doc.kind === "todo") ? readinessBadge(doc.readiness) : "") +
+      kindBadge(doc.kind) + statusBadge(doc.status) + ((doc.kind === "todo" && doc.status === "待办") ? readinessBadge(doc.readiness) : "") +
       '<span class="row-spacer"></span><span class="row-date">' + esc(doc.updated || "") + (days != null && (doc.status === "待办" || doc.status === "搁置") ? " · 停滞 " + days + " 天" : "") +
       (related.length ? " · 关联挂起 " + esc(related.map(p => p.id).join("、")) : "") + "</span></div>" +
       "<h3>" + markText(doc.title, terms) + "</h3></a>" +
@@ -1057,7 +1060,7 @@ a.metric-cell:hover strong { color: var(--accent); }
         results.map(r => '<tr data-href="' + esc(docHref(r.doc.id)) + '"><td class="mono"><a href="' + docHref(r.doc.id) + '" data-doc-link="1">' + esc(r.doc.id) + "</a></td>" +
           '<td><a class="table-title" href="' + docHref(r.doc.id) + '" data-doc-link="1">' + markText(r.doc.title, terms) + "</a>" +
           (r.snippet && terms.length ? '<small class="table-snippet">' + markText(r.snippet, terms) + "</small>" : "") + "</td><td>" + kindBadge(r.doc.kind) + "</td><td>" + statusBadge(r.doc.status) + "</td><td>" +
-          (r.doc.kind === "todo" || r.doc.readiness ? readinessBadge(r.doc.readiness) : '<span class="muted">—</span>') + '</td><td class="mono muted">' + esc((r.doc.updated || "").slice(5)) + "</td></tr>").join("") + "</tbody></table></div>";
+          ((r.doc.kind === "todo" && r.doc.status === "待办") ? readinessBadge(r.doc.readiness) : '<span class="muted">—</span>') + '</td><td class="mono muted">' + esc((r.doc.updated || "").slice(5)) + "</td></tr>").join("") + "</tbody></table></div>";
     }
     const rowFor = r => docRowHtml({
       doc: r.doc, sections: r.sections,
@@ -1067,7 +1070,7 @@ a.metric-cell:hover strong { color: var(--accent); }
       const groups = new Map();
       for (const r of results) {
         const label = catalogState.group === "kind" ? (kinds[r.doc.kind] || r.doc.kind)
-          : catalogState.group === "readiness" ? (r.doc.readiness || "未标注") : r.doc.status;
+          : catalogState.group === "readiness" ? ((r.doc.kind === "todo" && r.doc.status === "待办") ? (r.doc.readiness || "未标注") : r.doc.status) : r.doc.status;
         if (!groups.has(label)) groups.set(label, []);
         groups.get(label).push(r);
       }
@@ -1142,7 +1145,7 @@ a.metric-cell:hover strong { color: var(--accent); }
       }
     }
     const metaRows = [
-      ["类型", kinds[doc.kind] || doc.kind], ["状态", doc.status], ["就绪度", doc.readiness || (doc.kind === "todo" ? "未标注" : "—")],
+      ["类型", kinds[doc.kind] || doc.kind], ["状态", doc.status], ["就绪度", (doc.kind === "todo" && doc.status === "待办") ? (doc.readiness || "未标注") : "—"],
       ["创建", doc.created || "—"], ["更新", doc.updated || "—"], ["锚点", doc.anchor || "—"], ["校验", doc.verify || "—"]
     ].map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("");
     const chain = Array.isArray(doc.supersedes_chain) ? doc.supersedes_chain : (doc.supersedes_chain ? [doc.supersedes_chain] : []);
@@ -1159,7 +1162,7 @@ a.metric-cell:hover strong { color: var(--accent); }
 
     return '<div id="sec-top" class="doc-top-anchor"></div><div class="doc-breadcrumb"><a href="' + esc(listBackHref()) + '" data-back-list="1">' + ico("back", 15) + ' 返回文档列表</a><span class="mono">' + esc(doc.kind.toUpperCase()) + " / " + esc(doc.id) + "</span></div>" +
       '<header class="doc-hero"><div class="doc-id-line"><span class="doc-id-chip mono">' + esc(doc.id) + "</span>" + kindBadge(doc.kind) + statusBadge(doc.status) +
-        ((doc.kind === "todo" || doc.readiness) ? readinessBadge(doc.readiness) : "") + (days != null && (doc.status === "待办" || doc.status === "搁置") ? '<span class="stagnant-tag">' + ico("clock", 13) + " 停滞 " + days + " 天</span>" : "") + "</div>" +
+        ((doc.kind === "todo" && doc.status === "待办") ? readinessBadge(doc.readiness) : "") + (days != null && (doc.status === "待办" || doc.status === "搁置") ? '<span class="stagnant-tag">' + ico("clock", 13) + " 停滞 " + days + " 天</span>" : "") + "</div>" +
         "<h1>" + esc(doc.title) + "</h1>" + superseded +
         '<div class="doc-actions"><button class="btn" data-copy="' + esc(doc.id) + '">' + ico("copy", 14) + ' 复制编号</button>' +
         '<button class="btn" data-copy-page="1">' + ico("link", 14) + ' 复制链接</button>' +

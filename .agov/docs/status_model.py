@@ -38,10 +38,11 @@ DEFAULT_STATUS = {
     "archive": "生效",
 }
 
-# 待办就绪度（readiness）：不改变生命周期 status，仅细化「待办」桶内的可执行状态。
-# 空值表示未标注；仅 todo 类型允许设置。
+# 待办就绪度（readiness）：不改变生命周期 status，仅细化「待办」状态的任务。
+# 空值表示未标注；仅 todo 类型且 status 为「待办」时允许保留，离开待办自动清空。
 READINESS_ORDER = ("进行中", "可做", "待排期", "保留", "待定", "阻塞")
 READINESS_KINDS = frozenset({"todo"})
+READINESS_STATUS = "待办"
 
 # 已废弃必须指向后继条目的类型；待办/草稿/归档允许直接放弃或合并。
 REQUIRES_SUCCESSOR = {
@@ -73,6 +74,11 @@ def is_allowed_readiness(value: str) -> bool:
     return value in READINESS_ORDER
 
 
+def readiness_applies(kind: str, status: str) -> bool:
+    """就绪度只属于「待办」状态的任务：统计、列表筛选、预览与校验共用此谓词。"""
+    return kind in READINESS_KINDS and status == READINESS_STATUS
+
+
 def readiness_label(value) -> str:
     return value if value else "未标注"
 
@@ -96,4 +102,5 @@ def model_metadata() -> dict:
         "defaults": dict(DEFAULT_STATUS),
         "readiness": list(READINESS_ORDER),
         "readiness_kinds": sorted(READINESS_KINDS),
+        "readiness_status": READINESS_STATUS,
     }

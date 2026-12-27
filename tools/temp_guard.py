@@ -4,6 +4,7 @@
 用法：
   python tools/temp_guard.py          # 列出登记前缀的当前残留，有残留退出 1
   python tools/temp_guard.py --quiet  # 仅输出计数
+  python tools/temp_guard.py --clean  # 清理系统 Temp 下登记前缀的直接子项（拒绝链接/根目录）
 """
 from __future__ import annotations
 
@@ -78,6 +79,68 @@ def remove_tree(path, attempts: int = 5, delay: float = 0.2) -> bool:
     return not target.exists()
 
 
+def _is_junction(path) -> bool:
+    """Windows junction（目录联接）判定；无该 API 的平台返回 False。"""
+    fn = getattr(os.path, "isjunction", None)
+    if not fn:
+        return False
+    try:
+        return bool(fn(path))
+    except OSError:
+        return True
+
+
+def _is_link(path) -> bool:
+    return os.path.islink(path) or _is_junction(path)
+
+
+def _contains_link(path, depth: int = 0) -> bool:
+    """目录树内是否存在符号链接/junction（含自身）；存在则拒绝递归清理。"""
+    if depth > 64:
+        return True
+    try:
+        if _is_link(path):
+            return True
+        if not os.path.isdir(path):
+            return False
+        with os.scandir(path) as items:
+            for item in items:
+                if _is_link(item.path):
+                    return True
+                if item.is_dir(follow_symlinks=False) and _contains_link(item.path, depth + 1):
+                    return True
+    except OSError:
+        return True
+    return False
+
+
+def clean(prefixes=PREFIXES) -> tuple:
+    """只清理系统 Temp 根下名字命中登记前缀的直接子项；拒绝 Temp 根、链接与越界目标。"""
+    root = temp_root()
+    try:
+        root_abs = os.path.normcase(os.path.abspath(str(root)))
+    except OSError:
+        return [], [("Temp", "无法解析系统临时目录")]
+    removed, kept = [], []
+    for name in sorted(snapshot(prefixes)):
+        if not name or os.sep in name or "/" in name or name in (".", ".."):
+            kept.append((name, "非法条目名"))
+            continue
+        path = root / name
+        parent = os.path.normcase(os.path.abspath(str(path.parent)))
+        if parent != root_abs:
+            kept.append((name, "不在系统临时目录根下"))
+            continue
+        if _contains_link(path):
+            kept.append((name, "含符号链接或 junction"))
+            continue
+        if remove_tree(path):
+            removed.append(name)
+        else:
+            kept.append((name, "清理失败"))
+    return removed, kept
+
+
 @contextlib.contextmanager
 def temp_dir(prefix: str):
     """创建临时目录并在退出时清理；清理失败抛 RuntimeError，不静默。"""
@@ -92,7 +155,22 @@ def temp_dir(prefix: str):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--quiet", action="store_true", help="只输出数量")
+    parser.add_argument("--clean", action="store_true",
+                        help="清理系统 Temp 下登记前缀的直接子项（拒绝 temp 根/符号链接/junction）")
     args = parser.parse_args()
+    if args.clean:
+        removed, kept = clean()
+        if args.quiet:
+            print(len(removed))
+        else:
+            print("[temp-guard] 已清理登记前缀临时目录 %d 项" % len(removed))
+            for name in removed[:30]:
+                print("  " + name)
+            if kept:
+                print("[temp-guard] 跳过 %d 项（未删除）：" % len(kept))
+                for name, reason in kept[:30]:
+                    print("  %s：%s" % (name, reason))
+        return 1 if kept else 0
     names = sorted(snapshot())
     if not names:
         if not args.quiet:

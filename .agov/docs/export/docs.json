@@ -101,28 +101,29 @@
     ],
     "readiness_kinds": [
       "todo"
-    ]
+    ],
+    "readiness_status": "待办"
   },
   "stats": {
-    "total": 137,
-    "active": 135,
-    "effective": 68,
-    "pending": 2,
-    "todos": 2,
+    "total": 139,
+    "active": 137,
+    "effective": 69,
+    "pending": 3,
+    "todos": 3,
     "completed": 55,
     "held": 10,
     "held_all": 10,
     "historical": 2,
     "archived": 2,
     "by_kind": {
-      "decision": 66,
+      "decision": 67,
       "manual": 2,
       "spec": 1,
-      "todo": 68
+      "todo": 69
     },
     "by_status": {
-      "生效": 68,
-      "待办": 2,
+      "生效": 69,
+      "待办": 3,
       "已完成": 55,
       "搁置": 10,
       "已废弃": 2
@@ -130,7 +131,7 @@
     "by_kind_status": {
       "decision": {
         "已废弃": 1,
-        "生效": 65
+        "生效": 66
       },
       "manual": {
         "生效": 2
@@ -141,11 +142,12 @@
       "todo": {
         "已完成": 55,
         "已废弃": 1,
-        "待办": 2,
+        "待办": 3,
         "搁置": 10
       }
     },
     "readiness_counts": {
+      "可做": 1,
       "待排期": 1,
       "阻塞": 1
     }
@@ -6332,6 +6334,65 @@
         {
           "rev": 1,
           "ts": "2026-12-27T02:46:20",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-067",
+      "kind": "decision",
+      "title": "待办就绪度仅对「待办」状态有效，统计/列表/预览同一集合",
+      "status": "生效",
+      "seq": 67,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/docs/status_model.py",
+      "verify": "py -3 -c \"import sys; sys.path.insert(0,'.agov/docs'); import status_model as S; assert S.readiness_applies('todo','待办') and not S.readiness_applies('todo','已完成')\"",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "复盘发现 T-067 已完成仍保留 readiness=阻塞：stats/brief 只算待办显示阻塞 1，而 list --readiness 与预览筛选全库过滤显示 2，同一标签不同入口数字不一致；根因是 readiness 写入/校验/筛选未绑定状态语义。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "readiness 仅为「待办」状态任务的可执行细化：新增单一谓词 status_model.readiness_applies(kind,status)（仅 todo 且 status=待办）；new/set 对非待办设值或 --status 非待办与 --readiness 同用明确拒绝并给中文提示；状态离开待办自动清空并记 rev（readiness_cleared），旧库/旧 dump 残留由 migrate 清理并记 rev；R17 增校状态；list --readiness 与预览筛选/徽标/元信息只覆盖待办状态任务，与 stats/brief 同一集合。存量脏数据用 ai_doc.py set 正规命令修复（T-067 已走 set --status 已完成 清空并留 rev）。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "T-067",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "背景",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T13:34:25",
           "op": "create"
         }
       ]
@@ -13826,7 +13887,7 @@
       "deleted_at": null,
       "anchor": "",
       "verify": "",
-      "readiness": "阻塞",
+      "readiness": "",
       "sections": [
         {
           "seq": 1,
@@ -13857,6 +13918,22 @@
       "incoming": [],
       "mentions": [],
       "mentioned_by": [
+        {
+          "id": "D-067",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "背景",
+              "seq": 1,
+              "line": 1
+            },
+            {
+              "section": "决策",
+              "seq": 2,
+              "line": 1
+            }
+          ]
+        },
         {
           "id": "T-064",
           "origin": "mention",
@@ -13907,6 +13984,16 @@
           "rev": 7,
           "ts": "2026-12-27T12:35:55",
           "op": "update"
+        },
+        {
+          "rev": 8,
+          "ts": "2026-12-27T13:27:46",
+          "op": "status"
+        },
+        {
+          "rev": 9,
+          "ts": "2026-12-27T13:27:46",
+          "op": "status"
         }
       ]
     },
@@ -14018,6 +14105,53 @@
         {
           "rev": 5,
           "ts": "2026-12-27T12:32:01",
+          "op": "status"
+        }
+      ]
+    },
+    {
+      "id": "T-069",
+      "kind": "todo",
+      "title": "人工终端应用 agov-feedback-gate 补丁并验收（sys 只读白名单/提示文案/递归删除提示）",
+      "status": "待办",
+      "seq": 69,
+      "created": "2026-12-27",
+      "updated": "2026-12-27",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/py_analysis.py",
+      "verify": "",
+      "readiness": "可做",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "资源：人工终端执行 py -3 tools/release.py 应用并清理 tools/agov-feedback-gate.patch（py_analysis 增 sys.stdin/sys.argv 窄白名单；gate/fs_guard 拒绝提示标准写法；selftest 增用例 108/109；hook README 同步），release 自动调用 tools/sync_counts.py 把文档计数 107→109 并重建标识页。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "人工终端 py -3 tools/release.py 零报错；py -3 .agov/hook/selftest.py 109/109 通过；py -3 tools/check_consistency.py、py -3 tools/build_whatis.py --check 与 py -3 tools/ci.py 全过；补丁文件已清理且 git 工作区干净；验收通过后按需关闭本待办。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-27T13:34:25",
+          "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T13:38:36",
           "op": "status"
         }
       ]

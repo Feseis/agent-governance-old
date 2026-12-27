@@ -17,7 +17,7 @@
   --close IDS      发布校验/打包/宿主更新通过后自动关闭的待办（逗号分隔 T-xxx；补丁文件名含 T-xxx 时自动收集）
   --dry-run        只检查与打印计划，不写文件；会打印将自动关闭的待办
 
-规则层补丁：启动时自动扫描 tools/*.patch 逐个 `git apply`，已应用的自动识别并清理，应用失败即停并报文件与 git 输出。
+规则层补丁：启动时自动扫描 tools/*.patch 逐个 `git apply`，已应用的自动识别并清理，应用失败即停并报文件与 git 输出；应用补丁后自动运行 `tools/sync_counts.py` 同步各文档的 selftest 用例计数（按实际 `@case` 数，含受保护 README 与 CHANGELOG 头部）。
 补丁文件名含 T-xxx（如 T-026-xxx.patch）视为“发布通过即验收”：校验/打包/宿主更新全部通过后自动关闭对应待办
 （状态→已完成、进展追加一行、刷新 dump/export/view 并跑 ai_doc check + check_consistency，已完成的跳过；
 需人工二次验收的任务不要把 T-xxx 写进补丁文件名）。`--close T-026` 用于无补丁或补丁已应用后的显式关闭。
@@ -685,6 +685,8 @@ def main() -> int:
                 "跳过" if args.no_push else "源仓库 + 产物仓库（有远端时）",
                 "跳过" if args.no_tag else "v<日期>（触发 GitHub Actions 构建 agov.pyz 附件）"))
             dry_patches = apply_patches(dry_run=True)
+            if dry_patches:
+                print("[release] 将同步文档用例计数（tools/sync_counts.py）")
             dry_close = collect_close_ids(dry_patches, args.close)
             if dry_close:
                 print("[release] 将自动关闭待办：%s" % "、".join(dry_close))
@@ -694,6 +696,8 @@ def main() -> int:
             print_final_block(hosts, product, dry_run=True, no_push=args.no_push, tag=dry_tag)
             return 0
         patch_maps = apply_patches(False)
+        if patch_maps:
+            _step("同步文档用例计数", [PY, ROOT / "tools" / "sync_counts.py"], timeout=300)
         cleanup_legacy_layout()
         refresh_docs_derived()
         remap_patch_anchors(patch_maps)

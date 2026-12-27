@@ -223,6 +223,7 @@ def migrate(conn) -> None:
         if row and "已完成" not in (row[0] or ""):
             _rebuild_doc_table(conn)
         _migrate_statuses(conn)
+        _migrate_readiness(conn)
         conn.commit()
     except Exception:
         conn.rollback()
@@ -247,6 +248,19 @@ def _migrate_statuses(conn) -> None:
     conn.execute("UPDATE doc SET deleted_at=updated WHERE status='已删除' "
                  "AND (deleted_at IS NULL OR deleted_at='')")
     conn.execute("UPDATE doc SET deleted_at=NULL WHERE status!='已删除' AND deleted_at IS NOT NULL")
+
+
+def _migrate_readiness(conn) -> None:
+    """清理非待办状态遗留的就绪度并记 rev（老库/旧 dump 升级，幂等）。"""
+    stale = rows(conn, "SELECT id,kind,status,readiness FROM doc "
+                       "WHERE readiness IS NOT NULL AND TRIM(readiness)!=''")
+    for item in stale:
+        if SM.readiness_applies(item["kind"], item["status"]):
+            continue
+        conn.execute("UPDATE doc SET readiness=NULL WHERE id=?", (item["id"],))
+        add_rev(conn, item["id"], "status",
+                {"readiness": None, "migrated_from": item["readiness"],
+                 "reason": "非待办状态不保留就绪度"})
 
 
 def rows(conn, sql, args=()) -> list:
@@ -786,7 +800,7 @@ def compute_stats(docs) -> dict:
         by_kind[doc["kind"]] += 1
         by_status[doc["status"]] += 1
         matrix[doc["kind"]][doc["status"]] += 1
-        if doc["kind"] == "todo" and doc["status"] == "待办":
+        if SM.readiness_applies(doc["kind"], doc["status"]):
             try:
                 value = doc["readiness"]
             except (KeyError, IndexError):
@@ -1331,7 +1345,7 @@ def check_status(kind: str, status: str) -> str:
     return ""
 
 
-def check_readiness(kind: str, value) -> str:
+def check_readiness(kind: str, value, status: str = None) -> str:
     """校验待办就绪度；空值表示未标注。返回错误文案，空串表示合法。"""
     value = (value or "").strip()
     if not value:
@@ -1340,6 +1354,9 @@ def check_readiness(kind: str, value) -> str:
         return "就绪度仅适用于待办（todo）：%s" % kind
     if not SM.is_allowed_readiness(value):
         return "非法就绪度：%s（可选：%s）" % (value, "/".join(READINESS))
+    if status is not None and not SM.readiness_applies(kind, status):
+        return ("状态与就绪度冲突：就绪度仅适用于「%s」状态的任务（状态：%s）；"
+                "请去掉 --readiness，或清空用 --readiness \"\"" % (SM.READINESS_STATUS, status))
     return ""
 
 
@@ -1353,10 +1370,13 @@ def create_doc(conn, kind: str, title: str, status: str = None,
     doc_id = "%s-%03d" % (prefix, seq)
     d = today()
     status = status or SM.default_status(kind)
+    readiness = (readiness or "").strip() or None
+    if not SM.readiness_applies(kind, status):
+        readiness = None
     conn.execute(
         "INSERT INTO doc(id,kind,title,status,seq,created,updated,readiness) "
         "VALUES(?,?,?,?,?,?,?,?)",
-        (doc_id, kind, title, status, seq, d, d, (readiness or "").strip() or None))
+        (doc_id, kind, title, status, seq, d, d, readiness))
     provided = dict(sections or [])
     ordered = [(name, provided.get(name, PLACEHOLDER)) for name in REQUIRED[kind]]
     ordered += [(name, body) for name, body in (sections or [])
@@ -1394,7 +1414,7 @@ def cmd_new(args) -> int:
         print(err, file=sys.stderr)
         return 2
     readiness = (getattr(args, "readiness", None) or "").strip() or None
-    err = check_readiness(args.kind, readiness)
+    err = check_readiness(args.kind, readiness, status)
     if err:
         print(err, file=sys.stderr)
         return 2
@@ -2006,16 +2026,22 @@ def cmd_set(args) -> int:
             sets.append("verify=?")
             vals.append(args.verify)
             changes["verify"] = args.verify
+        new_status = args.status if args.status else doc["status"]
         readiness = getattr(args, "readiness", None)
         if readiness is not None:
             value = readiness.strip()
-            err = check_readiness(doc["kind"], value)
+            err = check_readiness(doc["kind"], value, new_status)
             if err:
                 print(err, file=sys.stderr)
                 return 2
             sets.append("readiness=?")
             vals.append(value or None)
             changes["readiness"] = value
+        elif args.status and doc.get("readiness") and not SM.readiness_applies(doc["kind"], new_status):
+            sets.append("readiness=?")
+            vals.append(None)
+            changes["readiness"] = None
+            changes["readiness_cleared"] = "状态离开待办自动清空"
         note = getattr(args, "note", None)
         if note is not None:
             note_text = note.strip()
@@ -2230,8 +2256,8 @@ def cmd_list(args) -> int:
             readiness = getattr(args, "readiness", None)
             if readiness:
                 if ready_col == "readiness":
-                    sql += " AND readiness=?"
-                    params.append(readiness)
+                    sql += " AND kind='todo' AND status=? AND readiness=?"
+                    params.extend([SM.READINESS_STATUS, readiness])
                 else:
                     sql += " AND 0"
             if args.stale:
@@ -2562,6 +2588,10 @@ def cmd_check(args) -> int:
             elif not SM.is_allowed_readiness(readiness):
                 fail("R17", d["id"], "非法就绪度：%s（可选：%s）"
                      % (readiness, "/".join(READINESS)))
+            elif not SM.readiness_applies(d["kind"], d["status"]):
+                fail("R17", d["id"],
+                     "就绪度仅适用于待办状态（当前：%s）；运行 ai_doc.py set %s --status %s "
+                     "或 --readiness \"\" 清空" % (d["status"], d["id"], d["status"]))
 
     obsolete = {d["id"] for d in docs if d["status"] in SM.HISTORICAL_STATUS}
     live = {d["id"] for d in docs if d["status"] == "生效"}

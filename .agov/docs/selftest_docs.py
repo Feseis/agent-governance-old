@@ -84,6 +84,71 @@ def clear_export_md():
             old.unlink()
 
 
+PAYLOAD_OPEN = '<script id="payload" type="application/json">'
+PAYLOAD_CLOSE = "</script>"
+BUNDLE_KEYS = {"snapshot", "meta", "pending", "documentation", "knowledge",
+               "context", "examples"}
+HASH_ROUTES = ("#/docs", "#/knowledge", "#/diagnostics")
+
+
+def payload_text(html: str) -> str:
+    """取预览页内嵌数据块正文；缺失或未闭合视为契约破坏。"""
+    start = html.find(PAYLOAD_OPEN)
+    if start < 0:
+        raise AssertionError("预览页缺少内嵌数据块：%s" % PAYLOAD_OPEN)
+    start += len(PAYLOAD_OPEN)
+    end = html.find(PAYLOAD_CLOSE, start)
+    if end < 0:
+        raise AssertionError("预览页内嵌数据块未闭合")
+    return html[start:end]
+
+
+def embedded_bundle(html: str) -> dict:
+    """解析预览页内嵌 JSON（数据契约：可解析、顶层字段符合 bundle 约定）。"""
+    try:
+        bundle = json.loads(payload_text(html))
+    except ValueError as exc:
+        raise AssertionError("预览页内嵌 JSON 无法解析：%s" % exc)
+    if not isinstance(bundle, dict):
+        raise AssertionError("预览页内嵌数据应为对象")
+    missing = BUNDLE_KEYS - set(bundle)
+    if missing:
+        raise AssertionError("预览页内嵌数据缺少字段：%s" % sorted(missing))
+    return bundle
+
+
+def _unlink_retry(path, attempts=5, delay=0.2):
+    for _ in range(attempts):
+        try:
+            if not path.exists() and not path.is_symlink():
+                return True
+            path.unlink()
+        except OSError:
+            gc.collect()
+            time.sleep(delay)
+        if not path.exists():
+            return True
+    return not path.exists()
+
+
+def _reset_state():
+    """清空共享测试目录：任一用例中途抛错也不把 DB/dump/export/.agov/view 带给下一用例。"""
+    if not TMP.exists():
+        return True
+    ok = True
+    for entry in sorted(TMP.iterdir(), key=lambda p: p.name):
+        try:
+            if entry.is_dir() and not entry.is_symlink():
+                if not _remove_tree(entry):
+                    ok = False
+            elif not _unlink_retry(entry):
+                ok = False
+        except OSError:
+            if not _remove_tree(entry):
+                ok = False
+    return ok
+
+
 def section_headings(doc_id="D-001"):
     conn = A.connect()
     try:
@@ -867,13 +932,11 @@ def _():
     reset_export()
 
 
-@case("25 启用预览后写命令自动刷新、旧新入口共用生成器并含交互增强")
+@case("25 启用预览后写命令自动刷新、旧新入口共用生成器并满足数据契约")
 def _():
     reset_export()
     view_dir = TMP / ".agov" / "view"
-    if view_dir.exists():
-        shutil.rmtree(view_dir)
-    seed()
+    seed(title="示例 <b>&</b>")
     code, out = run(A.cmd_export, out=None)
     eq(code, 0, out)
     code, out = run(A.cmd_export, out=str(view_dir), view=True)
@@ -884,10 +947,32 @@ def _():
     if (export_dir / A.VIEW_JSON).read_bytes() != (view_dir / "docs" / "docs.json").read_bytes():
         raise AssertionError("旧入口与新主入口的 docs.json 应一致")
     html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
-    for marker in ("knowledgeSectionHit", "searchDocs", "highlightArticle", "highlightInto",
-                   "catalogState", "已被替代"):
-        if marker not in html:
-            raise AssertionError("预览页缺少交互能力：%s" % marker)
+    if A.DATA_PLACEHOLDER in html:
+        raise AssertionError("预览页应已替换数据占位符")
+    if html.count("<script") != 2 or html.count("</script>") != 2:
+        raise AssertionError("预览页应只有数据块与应用脚本两个内联脚本")
+    for external in ("http://", "https://", "<link"):
+        if external in html:
+            raise AssertionError("预览页不应引用外部资源：%s" % external)
+    if 'id="view-root"' not in html:
+        raise AssertionError("预览页缺少稳定挂载点 #view-root")
+    raw_payload = payload_text(html)
+    for ch in "<>&":
+        if ch in raw_payload:
+            raise AssertionError("内嵌 JSON 应转义 %s 避免提前闭合标签" % ch)
+    bundle = embedded_bundle(html)
+    docs_json = json.loads((view_dir / "docs" / "docs.json").read_text(encoding="utf-8"))
+    eq(bundle["documentation"], docs_json, "内嵌数据与 docs.json 同源")
+    eq(bundle["documentation"]["schema_version"], 1, "docs.json schema_version")
+    meta = bundle["meta"]
+    for key in ("project", "data_as_of", "docs", "active", "historical", "search"):
+        if key not in meta:
+            raise AssertionError("bundle.meta 缺少字段：%s" % key)
+    if not str(meta.get("data_as_of") or "").strip():
+        raise AssertionError("bundle.meta 应给出 data_as_of")
+    if not isinstance(bundle["pending"], dict) or "items" not in bundle["pending"]:
+        raise AssertionError("bundle.pending 应包含 items")
+    eq(bundle["documentation"]["docs"][0]["title"], "示例 <b>&</b>", "内嵌数据保留原文")
 
     code, out = run(A.cmd_edit, id="D-001", section="背景", text="自动刷新标记",
                     from_file=None, after=None, before=None, create=False,
@@ -1788,23 +1873,64 @@ def _():
     reset_export()
 
 
-@case("39 预览模板覆盖待办全量、加权检索、锚点导航与离线约束")
+@case("39 预览模板与生成器数据契约：单文件离线、稳定挂载点、hash 路由与 docs.json v1")
 def _():
     template = A.PREVIEW_TEMPLATE.read_text(encoding="utf-8")
-    for marker in ("data.pending", "meta.data_as_of", "SEARCH_ID_EXACT", "cjkBigrams",
-                   "searchDocs", "searchKnowledge", "searchPage", "todo-grid", "next-step",
-                   "stagnant", "anchor-btn", "setTimeout(update, 160)", "scrollTo",
-                   "sessionStorage", "history.replaceState", "knowledgeSectionHit",
-                   "pending-list", "00-索引.md", "highlightArticle", "ArrowDown", "Escape",
-                   "readinessBadge", "readinessSelect", "readiness_counts", "data-readiness"):
-        if marker not in template:
-            raise AssertionError("预览模板缺少能力标记：%s" % marker)
-    if "http://" in template or "https://" in template or "<link" in template:
-        raise AssertionError("预览模板不应引用外部资源")
     if A.DATA_PLACEHOLDER not in template:
         raise AssertionError("预览模板缺少数据占位符")
     if template.count("<script") != 2 or template.count("</script>") != 2:
         raise AssertionError("预览模板脚本块数量异常")
+    for external in ("http://", "https://", "<link"):
+        if external in template:
+            raise AssertionError("预览模板不应引用外部资源：%s" % external)
+    if 'id="view-root"' not in template:
+        raise AssertionError("预览模板缺少稳定挂载点 #view-root")
+    for route in HASH_ROUTES:
+        if route not in template:
+            raise AssertionError("预览模板缺深链 hash 路由：%s" % route)
+
+    reset_export()
+    seed()
+    code, out = run(A.cmd_new, kind="todo", title="待办项", status="待办", section=None,
+                    anchor=None, verify=None, readiness="可做", no_dump=True)
+    eq(code, 0, out)
+    view_dir = TMP / ".agov" / "view"
+    code, out = run(A.cmd_export, out=str(view_dir), view=True)
+    eq(code, 0, out)
+    for sub, route in (("docs", "#/docs"), ("knowledge", "#/knowledge")):
+        redirect = (view_dir / sub / "index.html").read_text(encoding="utf-8")
+        if route not in redirect:
+            raise AssertionError("目录跳转入口应指向 %s：%s" % (route, redirect))
+    html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
+    bundle = embedded_bundle(html)
+    docs_json = json.loads((view_dir / "docs" / "docs.json").read_text(encoding="utf-8"))
+    eq(bundle["documentation"], docs_json, "内嵌数据与 docs.json 同源")
+    eq(docs_json["schema_version"], 1, "schema_version")
+    meta = bundle["meta"]
+    eq(meta["search"], A.SEARCH_SPEC, "检索规格与 CLI 同一真源")
+    for key in ("project", "data_as_of", "docs", "active", "historical"):
+        if key not in meta:
+            raise AssertionError("meta 缺字段：%s" % key)
+    stats = docs_json["stats"]
+    for key in ("total", "active", "effective", "pending", "todos", "completed", "held",
+                "held_all", "historical", "archived", "by_kind", "by_status",
+                "by_kind_status", "readiness_counts"):
+        if key not in stats:
+            raise AssertionError("stats 缺字段：%s" % key)
+    eq(docs_json["status_model"]["readiness"], list(A.READINESS), "status_model.readiness")
+    item = next(d for d in docs_json["docs"] if d["kind"] == "todo")
+    for key in ("id", "kind", "title", "status", "updated", "readiness", "sections",
+                "outgoing", "incoming", "revs"):
+        if key not in item:
+            raise AssertionError("docs[] 缺字段：%s" % key)
+    pending = bundle["pending"]
+    if not isinstance(pending.get("items"), list):
+        raise AssertionError("pending.items 应为列表")
+    if not isinstance(bundle["context"], dict) or not isinstance(bundle["knowledge"], dict):
+        raise AssertionError("context/knowledge 应为对象")
+    if not isinstance(bundle["examples"], list):
+        raise AssertionError("examples 应为列表")
+    reset_export()
 
 
 @case("40 new 一次写入章节与状态：--section/--status 校验、缺段占位、单次 create rev")
@@ -2199,16 +2325,33 @@ def _():
     reset_export()
 
 
-@case("47 待办就绪度 readiness：new/set/list/brief/docs.json 与 R17")
+@case("47 待办就绪度 readiness：状态约束、统计/筛选/页面口径一致与 R17")
 def _():
     reset_export()
     seed()
+
     def set_doc(ident, **kw):
         base = dict(id=ident, status=None, supersedes=None, title=None, anchor=None,
                     verify=None, readiness=None, note=None, sync_mentions=False,
                     no_sync_mentions=False, no_dump=True)
         base.update(kw)
         return run(A.cmd_set, **base)
+
+    def fill(ident):
+        for sec in ("目标", "验收"):
+            code, out = run(A.cmd_edit, id=ident, section=sec, text="正文", from_file=None,
+                            after=None, before=None, create=False, append=False, no_dump=True)
+            eq(code, 0, out)
+
+    def dump_now():
+        with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+            A.dump_db(conn)
+
+    def list_ids(readiness):
+        code, out = run(A.cmd_list, kind=None, status=None, stale=None, readiness=readiness)
+        eq(code, 0, out)
+        return [ln.split("\t")[0] for ln in out.splitlines() if ln.strip()]
+
     # 非 todo 不允许就绪度
     code, out = set_doc("D-001", readiness="可做")
     eq(code, 2, out)
@@ -2216,6 +2359,7 @@ def _():
                     anchor=None, verify=None, readiness="可做", no_dump=True)
     eq(code, 0, out)
     t1 = out.strip()
+    fill(t1)
     code, out = run(A.cmd_new, kind="todo", title="任务二", status=None, section=None,
                     anchor=None, verify=None, readiness="随便", no_dump=True)
     eq(code, 2, out)
@@ -2223,6 +2367,19 @@ def _():
                     anchor=None, verify=None, readiness=None, no_dump=True)
     eq(code, 0, out)
     t2 = out.strip()
+    fill(t2)
+    code, out = run(A.cmd_new, kind="todo", title="阻塞任务", status=None, section=None,
+                    anchor=None, verify=None, readiness="阻塞", no_dump=True)
+    eq(code, 0, out)
+    t3 = out.strip()
+    fill(t3)
+    # 新建时 --status 非待办与 --readiness 同时给出：明确拒绝，不静默二选一
+    code, out = run(A.cmd_new, kind="todo", title="冲突任务", status="已完成", section=None,
+                    anchor=None, verify=None, readiness="阻塞", no_dump=True)
+    eq(code, 2, out)
+    if "冲突" not in out or "待办" not in out:
+        raise AssertionError("新建冲突应给中文拒绝提示：%s" % out)
+
     code, out = set_doc(t1, readiness="进行中")
     eq(code, 0, out)
     if '"mentions_synced": true' not in out:
@@ -2231,46 +2388,105 @@ def _():
         eq(A.one(conn, "SELECT readiness FROM doc WHERE id=?", (t1,))["readiness"],
            "进行中", "readiness 写入")
         A.dump_db(conn)
+    eq(list_ids("进行中"), [t1], "list --readiness 命中待办")
+    eq(list_ids("可做"), [], "list --readiness 不应命中其他就绪度")
     code, out = run(A.cmd_list, kind="todo", status=None, stale=None, readiness="进行中")
     eq(code, 0, out)
     if t1 not in out or "[进行中]" not in out:
         raise AssertionError("list --readiness 应命中并展示：%s" % out)
-    code, out = run(A.cmd_list, kind="todo", status=None, stale=None, readiness="可做")
+
+    # 同参冲突：--status 已完成 与 --readiness 阻塞 同时给出应拒绝且不改库
+    code, out = set_doc(t1, status="已完成", readiness="阻塞")
+    eq(code, 2, out)
+    if "冲突" not in out:
+        raise AssertionError("状态与就绪度冲突应明确拒绝：%s" % out)
+    with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+        row = conn.execute("SELECT status,readiness FROM doc WHERE id=?", (t1,)).fetchone()
+        eq((row[0], row[1]), ("待办", "进行中"), "冲突拒绝不应改库")
+
+    # 状态离开待办：自动清空就绪度并记 rev
+    code, out = set_doc(t1, status="已完成")
     eq(code, 0, out)
-    if t1 in out or t2 in out:
-        raise AssertionError("list --readiness 不应命中其他就绪度：%s" % out)
+    with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+        row = conn.execute("SELECT status,readiness FROM doc WHERE id=?", (t1,)).fetchone()
+        eq((row[0], row[1]), ("已完成", None), "离开待办应清空 readiness")
+        payload = json.loads(conn.execute(
+            "SELECT payload FROM rev WHERE doc_id=? ORDER BY rev DESC LIMIT 1", (t1,)).fetchone()[0])
+        if payload.get("readiness") is not None or not payload.get("readiness_cleared"):
+            raise AssertionError("清空就绪度应记入 rev：%s" % payload)
+    # 非待办状态不允许再设置就绪度
+    code, out = set_doc(t1, readiness="阻塞")
+    eq(code, 2, out)
+    if "冲突" not in out:
+        raise AssertionError("非待办设就绪度应拒绝：%s" % out)
+    dump_now()
+
     code, out = run(A.cmd_brief, days=7, limit=8, json=True, read_only=True, all=False)
     eq(code, 0, out)
     data = json.loads(out)
-    eq(data["readiness_counts"].get("进行中"), 1, "brief 就绪度计数")
+    eq(data["readiness_counts"].get("阻塞"), 1, "brief 阻塞计数只含待办")
+    eq(data["readiness_counts"].get("进行中"), None, "已完成不保留就绪度")
     eq(data["readiness_counts"].get("未标注"), 1, "brief 未标注计数")
-    eq([t["id"] for t in data["todos"]], [t1, t2], "brief 按就绪度排序（有值在前）")
+    eq([t["id"] for t in data["todos"]], [t3, t2], "brief 按就绪度排序（阻塞在前）")
     code, out = run(A.cmd_brief, days=7, limit=8, json=False, read_only=True, all=False)
-    if "就绪度：进行中 1、未标注 1" not in out:
+    if "就绪度：阻塞 1、未标注 1" not in out:
         raise AssertionError("brief 应展示就绪度计数：%s" % out)
-    # docs.json 同步 readiness
+    # 统计、list --readiness、docs.json 三处口径一致（已完成脏数据不进入阻塞集合）
+    eq(list_ids("阻塞"), [t3], "list --readiness 阻塞只含待办")
+    eq(list_ids("进行中"), [], "已完成任务不再出现在进行中")
     eq(run(A.cmd_export, view=False, out=None)[0], 0)
     exported = json.loads((TMP / "export" / A.VIEW_JSON).read_text(encoding="utf-8"))
+    eq(exported["stats"]["readiness_counts"], data["readiness_counts"], "docs.json 与 brief 统计一致")
+    eq(exported["stats"]["readiness_counts"].get("阻塞"), 1, "docs.json 阻塞计数")
     item = next(d for d in exported["docs"] if d["id"] == t1)
-    eq(item["readiness"], "进行中", "docs.json readiness")
-    if "进行中" not in exported["status_model"].get("readiness", []):
+    eq(item["readiness"], "", "docs.json 中已完成待办不保留 readiness")
+    item3 = next(d for d in exported["docs"] if d["id"] == t3)
+    eq(item3["readiness"], "阻塞", "docs.json readiness")
+    if "阻塞" not in exported["status_model"].get("readiness", []):
         raise AssertionError("status_model 缺 readiness 元数据")
-    eq(exported["stats"]["readiness_counts"].get("进行中"), 1, "docs.json 就绪度统计")
-    eq(exported["stats"]["readiness_counts"].get("未标注"), 1, "docs.json 未标注统计")
+    eq(exported["status_model"].get("readiness_status"), "待办", "status_model.readiness_status")
+
     view_dir = TMP / "view-readiness"
     eq(run(A.cmd_export, out=str(view_dir), view=True)[0], 0)
     html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
-    for marker in ("readinessBadge", "readinessSelect", "data-readiness", "readiness_counts",
-                   "就绪度：", "按就绪度筛选"):
-        if marker not in html:
-            raise AssertionError("预览页缺就绪度展示能力：%s" % marker)
+    bundle = embedded_bundle(html)
     view_data = json.loads((view_dir / "docs" / "docs.json").read_text(encoding="utf-8"))
-    eq(view_data["stats"]["readiness_counts"].get("进行中"), 1, "预览 docs.json 就绪度统计")
-    # R17 非法值
-    with contextlib.closing(A.connect()) as conn:
-        conn.execute("UPDATE doc SET readiness='乱写' WHERE id=?", (t1,))
+    eq(bundle["documentation"], view_data, "预览内嵌数据与 docs.json 同源")
+    eq(view_data["stats"]["readiness_counts"], data["readiness_counts"], "预览统计与 brief 一致")
+    eq(next(d for d in view_data["docs"] if d["id"] == t3)["readiness"], "阻塞",
+       "预览数据保留待办就绪度")
+    eq(next(d for d in view_data["docs"] if d["id"] == t1)["readiness"], "",
+       "预览数据不展示已完成就绪度")
+    reset_export()
+
+    # 存量脏数据：非待办携带 readiness 被 R17 拦截，可用正规命令清空并留 rev
+    with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+        conn.execute("UPDATE doc SET readiness='阻塞' WHERE id=?", (t1,))
         conn.commit()
-        A.dump_db(conn)
+    dump_now()
+    code, out = run(A.cmd_check, read_only=True)
+    eq(code, 2, out)
+    if "R17" not in out or "待办状态" not in out:
+        raise AssertionError("R17 应拦截非待办状态的就绪度：%s" % out)
+    eq(list_ids("阻塞"), [t3], "脏数据不改变 list --readiness 口径")
+    code, out = set_doc(t1, status="已完成", readiness="")
+    eq(code, 0, out)
+    with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+        eq(conn.execute("SELECT readiness FROM doc WHERE id=?", (t1,)).fetchone()[0],
+           None, "正规命令清空脏就绪度")
+        count = conn.execute(
+            "SELECT COUNT(*) FROM rev WHERE doc_id=? AND payload LIKE '%readiness%'", (t1,)).fetchone()[0]
+        if count < 2:
+            raise AssertionError("迁移/清空应留下 rev 记录：%s" % count)
+    dump_now()
+    code, out = run(A.cmd_check, read_only=True)
+    eq(code, 0, out)
+
+    # R17 非法值
+    with contextlib.closing(sqlite3.connect(A.DB)) as conn:
+        conn.execute("UPDATE doc SET readiness='乱写' WHERE id=?", (t3,))
+        conn.commit()
+    dump_now()
     code, out = run(A.cmd_check, read_only=True)
     eq(code, 2, out)
     if "R17" not in out or "非法就绪度" not in out:
@@ -2537,22 +2753,30 @@ def _():
 def main() -> int:
     failed = 0
     cleaned = True
+    total = len(CASES)
     try:
         for name, fn in CASES:
+            if not _reset_state():
+                failed += 1
+                print("FAIL  %s\n      用例前重置共享测试状态失败：%s" % (name, TMP))
+                continue
             try:
                 fn()
                 print("PASS  %s" % name)
             except Exception as exc:
                 failed += 1
                 print("FAIL  %s\n      %s" % (name, exc))
+            finally:
+                if not _reset_state():
+                    failed += 1
+                    print("FAIL  %s\n      用例后重置共享测试状态失败：%s" % (name, TMP))
     finally:
         gc.collect()
         cleaned = _remove_tree(TMP)
-    total = len(CASES)
     if not cleaned:
         print("FAIL  临时目录清理失败：%s" % TMP)
         failed += 1
-    print("\n%d/%d 通过" % (total - failed, total))
+    print("\n%d/%d 通过" % (max(total - failed, 0), total))
     return 1 if failed else 0
 
 

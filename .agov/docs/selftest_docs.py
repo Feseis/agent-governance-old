@@ -87,8 +87,8 @@ def clear_export_md():
 PAYLOAD_OPEN = '<script id="payload" type="application/json">'
 PAYLOAD_CLOSE = "</script>"
 BUNDLE_KEYS = {"snapshot", "meta", "pending", "documentation", "knowledge",
-               "context", "examples"}
-HASH_ROUTES = ("#/docs", "#/knowledge", "#/diagnostics")
+               "workflows", "context", "examples"}
+HASH_ROUTES = ("#/docs", "#/knowledge", "#/workflows", "#/diagnostics")
 
 
 def payload_text(html: str) -> str:
@@ -2834,6 +2834,46 @@ def _():
     eq(json.loads(out)["failures"], [], "挂起账本变化不应使派生 R13 失败")
     code, out = run(A.cmd_check, verify=False, read_only=True, doc="D-001")
     eq(code, 0, out)
+    reset_export()
+
+
+@case("55 预览页偏好/工作流/挂起快照：内嵌数据与页面文案契约")
+def _():
+    reset_export()
+    seed()
+    view_dir = TMP / ".agov" / "view"
+    code, out = run(A.cmd_export, out=str(view_dir), view=True)
+    eq(code, 0, out)
+    html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
+    eq(embedded_bundle(html)["workflows"]["files"], [], "无工作流目录时列表为空")
+    code, out = run(A.cmd_new, kind="pref", title="先给结论再说明", status=None,
+                    section=None, anchor=None, verify=None, no_dump=True)
+    eq(code, 0, out)
+    wf_dir = TMP / ".agov" / "workflows"
+    wf_dir.mkdir(parents=True, exist_ok=True)
+    (wf_dir / "示例流程.md").write_text("# 示例流程\n\n## 步骤\n只读配方\n", encoding="utf-8")
+    (wf_dir / "_草稿.md").write_text("# 隐藏\n", encoding="utf-8")
+    state = TMP / ".git" / "agent-governance"
+    state.mkdir(parents=True, exist_ok=True)
+    (state / "pending.jsonl").write_text(json.dumps(
+        {"ev": "add", "id": "P-901", "kind": "proposed", "text": "挂起项示例"},
+        ensure_ascii=False) + "\n", encoding="utf-8")
+    code, out = run(A.cmd_export, out=str(view_dir), view=True)
+    eq(code, 0, out)
+    html = (view_dir / A.VIEW_HTML).read_text(encoding="utf-8")
+    bundle = embedded_bundle(html)
+    workflows = bundle["workflows"]
+    eq(workflows["schema_version"], 1, "workflows schema_version")
+    eq([f["path"] for f in workflows["files"]], [".agov/workflows/示例流程.md"],
+       "只读收集真实 md，跳过下划线前缀文件")
+    if "只读配方" not in workflows["files"][0]["text"]:
+        raise AssertionError("workflows 条目应带原文供只读阅读")
+    if not any(d["kind"] == "pref" for d in bundle["documentation"]["docs"]):
+        raise AssertionError("内嵌数据应包含偏好条目")
+    eq([p["id"] for p in bundle["pending"]["items"]], ["P-901"], "挂起项进入快照面板")
+    for marker in ('data-kind="pref"', "#/workflows", "导出时快照", "kind=pref"):
+        if marker not in html:
+            raise AssertionError("预览页缺少偏好/工作流/快照约定：%s" % marker)
     reset_export()
 
 

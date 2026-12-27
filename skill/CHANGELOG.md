@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-27（T-073 预览页偏好与工作流：前端交付 + 回归固化）
+
+- 改动：① `.agov/docs/preview_template.html`：文档库/详情支持 `kind=pref` 徽标、筛选、分组与统计；新增 `#/workflows` 只读工作流浏览（列表/阅读/检索，不执行）；挂起账本面板标注「导出时快照，最新状态用 brief / ai_doc.py」。② `ai_doc.py`/`retrieval.py`：`view_bundle` 顶层新增 `workflows` 字段（`retrieval.workflows_data` 只读收集 `.agov/workflows/*.md`，跳过 `_`/`.` 前缀与符号链接），`docs.json` v1 与 R13 规范化不变。③ `tools/build_whatis.py`/`whatis_template.html`：标识页按 AI-first 重做，模拟器补偏好注入与触发提示，内嵌实读 `preferences.txt`。④ `selftest_docs.py`：新增用例 55（预览页偏好/工作流/挂起快照契约），`BUNDLE_KEYS` 加 `workflows`、`HASH_ROUTES` 加 `#/workflows`，文档回归 54→55。
+- 升级：既有项目更新 docs 后运行 `py -3 .agov/docs/ai_doc.py sync` 重建预览派生；无新依赖、无规则层改动。
+- 验证：`selftest_docs.py` 55/55、`ai_doc.py check` 0 项不通过、`check_consistency.py` PASS。
+
 ## 2026-12-27（AI-first 体检整改：输出契约/派生稳定/偏好与工作流/上下文精简/AGENTS 瘦身）
 
 - 改动：① 宗旨落盘（D-068）：README/SKILL/`references/01`/AGENTS 声明 AI-first。② 输出与检索（D-070）：`ai_doc.py list/check/search` 增紧凑 `--json`，`list` 默认 `--limit 50`、`search` 默认 `--limit 8`；部分匹配按词元加权；新增 `--scope guidance`（references/prompts/使用说明书）并纳入 `all`；knowledge 排除根 README、空库明确提示、建议词限短词。③ 派生稳定（D-070）：预览 snapshot 只覆盖稳定输入（不含 pending），R13 对 `index.html` 做 pending 归一化比较，挂起账本变化不再使干净仓库 `check`/`check --doc` 失败。④ 模型持久化层（D-069）：docs 新 `kind=pref`（`F-xxx`，低仪式生效/已废弃/已删除），导出 `preferences.txt`（单行 ≤200 字/≤3 条）；建自用实践库 `.agov/knowledge/agov-practice/`（3 条工程约定）+ `triggers.json`；新增 `.agov/workflows/`（README + 示例，不加自动加载/执行）；`brief` 带 `preferences`。⑤ AGENTS.md 由 5844 压到约 3.4k 字符，改为项目卡+工具/入口地图；`check_consistency` 移除对 AGENTS 的多数协议关键词硬绑、改为校验能力/入口关键词，并把协议守卫留给 references/模板；`sync_counts` 同步文档回归计数 52→54。⑥ 规则层补丁 `tools/T-070-T-071-T-072-ai-first.patch`（受保护，交人工终端）：`py_analysis` 无改动；`mode.py` 偏好摘要单行注入（`export/preferences.txt`）、去掉“〔首步〕复述”应答剧本、注入文案改为“可用口径/工具/入口”并压缩；`script_effects.py` 放行 `tools/*.py --help/-h`（实际执行仍 exec）；`gate.py` python -c 拒绝提示补允许清单；`selftest.py` 更新 case 65、新增 110/111（109→111）；`.agov/hook/README.md` 同步。

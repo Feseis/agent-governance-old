@@ -34,6 +34,7 @@ import mode
 import net_guard
 import pending
 import proc_guard
+import py_analysis as PA
 import script_effects as E
 import sqlite_ro
 import trigger_digest as TD
@@ -144,17 +145,20 @@ def _():
 
 # ------------------------------------------------------------------ 10-12 红线与状态
 
-@case("10 授权后可下载")
+@case("10 授权后可下载（独立 download.json + TTL）")
 def _():
     C.clear_modes()
-    C.save_mode({"mode": "build", "ts": 9e18,
-                 "session_id": "s1", "authorized_download": True})
+    C.save_download("s1", ttl_min=30)
     ev = {"tool": "bash", "command": "pip install requests", "session_id": "s1"}
     eq(net_guard.check(ev), None, "授权后放行")
-    C.save_mode({"mode": "build", "ts": 9e18,
-                 "session_id": "s1", "authorized_download": False})
+    C.clear_download()
     r = net_guard.check(ev)
-    eq(r[1], "R-NET-NOAUTH", "未授权拒绝")
+    eq(r[1], "R-NET-NOAUTH", "撤销后拒绝")
+    # 过期授权不再生效
+    C.save_json(C.download_path(), {"authorized": True, "ts": time.time() - 3600,
+                                    "ttl_min": 30, "session_id": C.MANUAL_SESSION})
+    r = net_guard.check({"tool": "bash", "command": "pip install requests"})
+    eq(r[1], "R-NET-NOAUTH", "过期后拒绝")
     C.clear_modes()
 
 
@@ -380,26 +384,74 @@ def _():
     eq(gate.resolve_mode(st, C.DEFAULT_CONFIG, "")[0], "plan", "缺失 session")
 
 
-@case("29 下载授权不被下一条消息撤销")
+@case("29 下载授权与模式槽解耦：--allow-download 不改模式、不被下一条消息撤销、有 TTL")
 def _():
     C.clear_modes()
 
     def run(args):
-        with contextlib.redirect_stdout(io.StringIO()):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
             mode.cmd_set(argparse.Namespace(**args))
+        return out.getvalue()
 
-    run({"msg": "装依赖 do", "stdin_json": False,
-         "allow_download": True, "revoke_download": False})
-    eq(C.load_mode(C.MANUAL_SESSION).get("authorized_download"), True, "首次授权")
+    out = run({"msg": "装依赖 do", "stdin_json": False,
+               "allow_download": True, "revoke_download": False})
+    if "下载授权：已开启" not in out or "分钟" not in out:
+        raise AssertionError("--allow-download 应输出 TTL 提示：%s" % out)
+    eq(C.load_mode(C.MANUAL_SESSION), {}, "--allow-download 不改写 manual 模式槽")
+    st = C.download_status()
+    eq(st.get("authorized"), True, "下载授权生效")
+    if not (st.get("remaining_sec", 0) > 0 and st.get("ttl_min", 0) == 30):
+        raise AssertionError("下载授权缺 TTL：%r" % st)
 
     run({"msg": "接着干", "stdin_json": False,
          "allow_download": False, "revoke_download": False})
-    eq(C.load_mode(C.MANUAL_SESSION).get("authorized_download"), True, "新消息不应撤销")
+    eq(C.download_status().get("authorized"), True, "新消息不撤销下载授权")
     eq(net_guard.check({"tool": "bash", "command": "pip install x"}), None, "仍可下载")
 
-    run({"msg": "别下了", "stdin_json": False,
-         "allow_download": False, "revoke_download": True})
-    eq(C.load_mode(C.MANUAL_SESSION).get("authorized_download"), False, "显式撤销后才失效")
+    out = run({"msg": "", "stdin_json": False,
+               "allow_download": False, "revoke_download": True})
+    if "已撤销" not in out:
+        raise AssertionError("撤销应提示：%s" % out)
+    eq(C.download_status().get("authorized"), False, "显式撤销后失效")
+    C.clear_modes()
+
+
+@case("29b 宿主自动续跑保持上一轮模式（build 不被降级，plan 不提升）")
+def _():
+    C.clear_modes()
+    C.save_mode({"mode": "build", "session_id": "auto-1", "ts": time.time()}, "auto-1")
+    old = sys.stdin
+    try:
+        sys.stdin = io.StringIO(json.dumps({"prompt": "请继续完成未完成的任务。",
+                                            "session_id": "auto-1"}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            mode.cmd_set(argparse.Namespace(msg=None, stdin_json=True,
+                                            allow_download=False, revoke_download=False))
+    finally:
+        sys.stdin = old
+    eq(C.load_mode("auto-1").get("mode"), "build", "自动续跑不降级 build")
+    # 普通无 do 消息仍回落 plan
+    old = sys.stdin
+    try:
+        sys.stdin = io.StringIO(json.dumps({"prompt": "换个问题", "session_id": "auto-1"}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            mode.cmd_set(argparse.Namespace(msg=None, stdin_json=True,
+                                            allow_download=False, revoke_download=False))
+    finally:
+        sys.stdin = old
+    eq(C.load_mode("auto-1").get("mode"), "plan", "普通消息仍按末词判定")
+    # 无历史槽时自动续跑仍 plan
+    old = sys.stdin
+    try:
+        sys.stdin = io.StringIO(json.dumps({"prompt": "请继续完成未完成的任务。",
+                                            "session_id": "auto-2"}))
+        with contextlib.redirect_stdout(io.StringIO()):
+            mode.cmd_set(argparse.Namespace(msg=None, stdin_json=True,
+                                            allow_download=False, revoke_download=False))
+    finally:
+        sys.stdin = old
+    eq(C.load_mode("auto-2").get("mode"), "plan", "无槽自动续跑按 plan")
     C.clear_modes()
 
 
@@ -556,15 +608,15 @@ def _():
         eq(code, C.DENY, tool)
 
 
-@case("37 下载授权不跨会话继承")
+@case("37 下载授权不跨会话继承（download.json 绑定会话）")
 def _():
     C.clear_modes()
-    C.save_mode({"mode": "build", "session_id": "sess-a",
-                 "authorized_download": True, "ts": time.time()})
+    C.save_mode({"mode": "build", "session_id": "sess-a", "ts": time.time()}, "sess-a")
+    C.save_download("sess-a", ttl_min=30)
     eq(net_guard.check({"tool": "bash", "command": "pip install requests",
                         "session_id": "sess-a"}), None, "同会话有效")
     r = net_guard.check({"tool": "bash", "command": "pip install requests",
-                         "session_id": "sess-b"})
+                        "session_id": "sess-b"})
     eq(r[1] if r else None, "R-NET-NOAUTH", "换会话应失效")
 
     old = sys.stdin
@@ -579,10 +631,12 @@ def _():
         sys.stdin = old
     st_b = C.load_mode("sess-b")
     eq(st_b.get("session_id"), "sess-b", "会话已切换")
-    eq(st_b.get("authorized_download"), False, "换会话后下载授权清零")
     st_a = C.load_mode("sess-a")
     eq(st_a.get("mode"), "build", "sess-b 的消息不覆盖 sess-a")
-    eq(st_a.get("authorized_download"), True, "sess-a 下载授权保留")
+    r = net_guard.check({"tool": "bash", "command": "pip install requests",
+                         "session_id": "sess-b"})
+    eq(r[1] if r else None, "R-NET-NOAUTH", "sess-a 的下载授权不给 sess-b")
+    eq(C.download_status().get("session_id"), "sess-a", "下载授权仍绑定 sess-a")
     C.clear_modes()
 
 
@@ -654,12 +708,13 @@ def _():
     eq(len(C.list_modes()), 1, "槽数量不变")
 
     C.clear_modes()
+    # 旧模式槽里的 authorized_download 字段不再生效（下载授权只认 download.json）
     C.save_json(C.mode_path("sess-a"),
-                {"mode": "build", "session_id": "",
+                {"mode": "build", "session_id": "sess-a",
                  "authorized_download": True, "ts": time.time()})
     r = net_guard.check({"tool": "bash", "command": "pip install requests",
                          "session_id": "sess-a"})
-    eq(r[1] if r else None, "R-NET-NOAUTH", "未绑定下载授权无效")
+    eq(r[1] if r else None, "R-NET-NOAUTH", "旧槽位字段不再授予下载")
     C.clear_modes()
 
 
@@ -2235,8 +2290,8 @@ def _():
     for i in range(30):
         if ("very-long-library-name-%02d" % i) not in huge_text:
             raise AssertionError("极端长清单丢库 %02d" % i)
-    if "全部库" not in huge_text:
-        raise AssertionError("极端长清单应走全部库保底：%s" % huge_text[:80])
+    if "全量目录" not in huge_text:
+        raise AssertionError("极端长清单应走全量目录保底：%s" % huge_text[:80])
 
 
 @case("68 触发摘要按首轮/改动/检索/build 注入，纯问答后续轮省略，brief 仍只首轮")
@@ -4032,9 +4087,10 @@ def _():
         ]
         d1 = FB.diagnose(diag_events, audit=snap)
         eq(d1["lost"], 1, "窗口内缺失才计 lost")
-        eq(d1["expired"], 1, "窗口外计 expired")
-        if not d1.get("expired_by_day") or not d1.get("expired_by_rules") or not d1.get("expired_reasons"):
-            raise AssertionError("过期未核对缺按天/规则指纹/原因摘要：%r" % d1)
+        eq(d1["expired"], 0, "窗口外不误报过期未核对")
+        eq(d1["expired_history"], 1, "窗口外计入历史已轮转")
+        if not d1.get("history_by_day") or not d1.get("history_by_rules"):
+            raise AssertionError("历史已轮转缺按天/规则指纹摘要：%r" % d1)
         d2 = FB.diagnose(diag_events, audit={"has_audit": False, "start": "",
                                              "calls": set(), "host_times": []})
         eq(d2["lost"], 0, "无 audit 不判 lost")
@@ -4265,6 +4321,71 @@ def _():
             {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
         eq(code, C.DENY, cmd)
         eq(rule, "R-PLAN-SHELL", cmd)
+
+
+@case("112 plan 只读白名单扩容：env/df/java/npm/git/unzip/Get-CimInstance 与只读循环")
+def _():
+    allowed = (
+        "env | grep -i java", "printenv PATH", "df -h /d",
+        "java -version", '"D:/Program/jdk/bin/java.exe" -version',
+        "npm --version", "git --version", "git ls-remote origin HEAD",
+        "unzip -l agov.pyz", "Get-CimInstance Win32_Process | Select-Object ProcessId",
+        "Get-PSDrive C",
+        'powershell -NoProfile -Command "Get-CimInstance Win32_Process | Format-List"',
+        "for d in .agov/knowledge/*/; do echo === $d; sed -n 1,20p ${d}00-索引.md; done",
+        "while read f; do echo $f; done < list.txt",
+        "if kill -0 123 2>/dev/null; then echo alive; fi",
+    )
+    for cmd in allowed:
+        code, rule, _, hint = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.ALLOW, "%s -> %s %s" % (cmd, rule, hint))
+    denied = ("env FOO=1 echo hi", "java -jar x.jar",
+              "unzip a.zip", "kill -9 123", "git config user.name x")
+    for cmd in denied:
+        code, rule, _, _ = gate.decide(
+            {"tool": "RunCommand", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.DENY, cmd)
+        eq(rule, "R-PLAN-SHELL", cmd)
+    code, rule, _, _ = gate.decide(
+        {"tool": "RunCommand", "tool_input": {"command": "npm install x"}}, mode="plan")
+    eq(code, C.DENY, "npm install x")
+    if rule not in ("R-PLAN-SHELL", "R-PLAN-CMD"):
+        raise AssertionError("npm install 应被 plan 拒绝：%s" % rule)
+
+
+@case("113 python -c 只读白名单补 glob/zipfile（写模式仍拒）")
+def _():
+    ok_codes = (
+        "import glob; print(glob.glob('*.py'))",
+        "import zipfile; print(zipfile.ZipFile('a.pyz').namelist())",
+        "from zipfile import ZipFile; print(ZipFile('a.pyz', 'r').infolist())",
+    )
+    for code_text in ok_codes:
+        if not PA.readonly_expr(code_text):
+            raise AssertionError("应放行只读表达式：%s" % code_text)
+    bad = (
+        "import zipfile; zipfile.ZipFile('a.pyz', 'w').writestr('x', 'y')",
+        "import zipfile; zipfile.ZipFile('a.pyz').extractall('.')",
+        "import glob; open('x', 'w')",
+    )
+    for code_text in bad:
+        if PA.readonly_expr(code_text):
+            raise AssertionError("应拒绝写/未知表达式：%s" % code_text)
+
+
+@case("114 注入文案：权限优先提示、下载授权状态行、知识库全量目录前缀")
+def _():
+    C.clear_modes()
+    C.save_download(C.MANUAL_SESSION, ttl_min=30)
+    ctx = mode.render_context("plan", auth_line="授权来源：测试")
+    for marker in ("以 agov 为准", "覆盖宿主 Work/craft", "宿主默认模式不参与判定",
+                   "下载授权：开启", "剩余", "mode.py set --revoke-download"):
+        if marker not in ctx:
+            raise AssertionError("注入缺少 %s：%s" % (marker, ctx))
+    C.clear_modes()
+    if "知识库全量目录（仅参考，非本轮命中）：" not in TD.PREFIX:
+        raise AssertionError("知识库前缀仍可能误导：%s" % TD.PREFIX)
 
 
 def main() -> int:

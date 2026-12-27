@@ -107,6 +107,7 @@ def diagnose(events: list, audit: dict = None) -> dict:
     errors = [e for e in events if e.get("kind") == "error"]
     snap = audit if isinstance(audit, dict) else audit_snapshot()
     out = {"untriggered": 0, "uncovered": [], "lost": 0, "expired": 0,
+           "expired_history": 0, "history_by_day": {}, "history_by_rules": {},
            "host_errors": [], "expired_by_day": {}, "expired_by_rules": {},
            "expired_reasons": {}, "policy_missing_call": 0}
     latest_prompt = max((str(e.get("ts") or "") for e in prompts), default="")
@@ -146,11 +147,17 @@ def diagnose(events: list, audit: dict = None) -> dict:
                     continue
                 if ts and ts >= start:
                     out["lost"] += 1
+                elif ts:
+                    # 早于 audit 保留窗口：正常轮转，不计入问题计数，单列历史区
+                    out["expired_history"] += 1
+                    day = ts[:10] or "(无时间)"
+                    out["history_by_day"][day] = out["history_by_day"].get(day, 0) + 1
+                    out["history_by_rules"][rev] = out["history_by_rules"].get(rev, 0) + 1
                 else:
                     out["expired"] += 1
-                    reason = "before_audit_window" if ts else "missing_ts"
+                    reason = "missing_ts"
                     out["expired_reasons"][reason] = out["expired_reasons"].get(reason, 0) + 1
-                    day = ts[:10] or "(无时间)"
+                    day = "(无时间)"
                     out["expired_by_day"][day] = out["expired_by_day"].get(day, 0) + 1
                     out["expired_by_rules"][rev] = out["expired_by_rules"].get(rev, 0) + 1
     out["host_errors"] = [{"ts": e.get("ts"), "kind": e.get("kind"),
@@ -333,15 +340,16 @@ def _diagnostic_items(info: dict) -> list:
     """诊断摘要：一行五类计数 + 仅非零类别的紧凑明细；完整结构化诊断保留在 --json。"""
     diag = info["diagnosis"]
     expired = diag.get("expired", 0)
-    items = [("诊断", "未触发=%d 工具未覆盖=%d 记录丢失=%d 过期未核对=%d 宿主异常=%d" % (
+    history = diag.get("expired_history", 0)
+    items = [("诊断", "未触发=%d 工具未覆盖=%d 记录丢失=%d 过期未核对=%d 历史已轮转=%d 宿主异常=%d" % (
         diag["untriggered"], len(diag["uncovered"]), diag["lost"],
-        expired, len(diag["host_errors"])), True)]
+        expired, history, len(diag["host_errors"])), True)]
     if diag["uncovered"]:
         items.append(("未覆盖", json.dumps(diag["uncovered"][-5:], ensure_ascii=False), False))
     if diag["host_errors"]:
         items.append(("宿主异常", json.dumps(diag["host_errors"][-3:], ensure_ascii=False), False))
     if expired:
-        parts = ["%d 条早于 audit 保留窗口或无法核对（不计丢失）" % expired]
+        parts = ["%d 条无法核对（不计丢失）" % expired]
         if diag.get("expired_reasons"):
             parts.append("原因 %s" % json.dumps(diag["expired_reasons"], ensure_ascii=False))
         if diag.get("expired_by_day"):
@@ -349,8 +357,15 @@ def _diagnostic_items(info: dict) -> list:
         if diag.get("expired_by_rules"):
             parts.append("按规则指纹 %s" % json.dumps(diag["expired_by_rules"], ensure_ascii=False))
         items.append(("过期未核对", "；".join(parts), True))
+    if history:
+        parts = ["%d 条早于 audit 保留窗口（正常轮转，不计问题）" % history]
+        if diag.get("history_by_day"):
+            parts.append("按天 %s" % json.dumps(diag["history_by_day"], ensure_ascii=False))
+        if diag.get("history_by_rules"):
+            parts.append("按规则指纹 %s" % json.dumps(diag["history_by_rules"], ensure_ascii=False))
+        items.append(("历史已轮转", "；".join(parts), True))
     if diag.get("policy_missing_call"):
-        items.append(("字段缺口", "%d 条 policy 无 call（宿主未提供 session_id/tool_use_id 等；不计丢失）"
+        items.append(("字段缺口（说明）", "%d 条 policy 无 call（宿主未提供 session_id/tool_use_id 等；不计丢失/问题）"
                       % diag["policy_missing_call"], True))
     hints = []
     if diag.get("untriggered"):

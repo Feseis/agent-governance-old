@@ -39,8 +39,17 @@ READ_SIMPLE = {
     "select-object", "sort-object", "where-object", "measure-object",
     "format-table", "format-list", "convertto-json",
     "date", "get-date", "netstat", "javap", "du", "tasklist",
+    "printenv", "df", "get-ciminstance", "get-psdrive", "get-wmiobject", "read",
     "true", "false", ":",
 }
+
+# 只允许查询开关的只读命令：参数必须全部落在开关集合内（含其它参数即未知）
+VERSION_ONLY_FLAGS = {
+    "java": {"-version", "--version", "-help", "-?", "--help"},
+    "npm": {"--version", "-v", "--help", "-h"},
+    "node": {"--version", "-v"},
+}
+UNZIP_READ_FLAGS = {"-l", "-t", "-p", "-v", "-Z"}
 
 HTTP_READ_VERBS = {"curl", "wget", "invoke-webrequest", "iwr",
                    "invoke-restmethod", "irm"}
@@ -63,7 +72,7 @@ EXEC_VERBS = {"python", "python3", "py", "node", "ruby", "perl", "php",
 POSIX_SHELL_VERBS = {"bash", "sh", "zsh", "dash", "cmd"}
 
 GIT_READ_SUBCMDS = {"status", "log", "diff", "show", "describe", "rev-parse",
-                    "ls-files", "blame", "check-ignore", "count-objects"}
+                    "ls-files", "blame", "check-ignore", "count-objects", "ls-remote"}
 
 # xargs 的带值选项：解析被调命令前先跳过选项与其值（-0/-r/-t/-p 无值）。
 XARGS_VALUE_FLAGS = {"-I", "-n", "-L", "-P", "-s", "-d", "-E", "-a",
@@ -544,6 +553,8 @@ def _posix_shell_cap(verb: str, args: list, cwd: str = None, env: dict = None) -
 # ---------------------------------------------------------------- 动词细节
 
 def _git_cap(args: list, env: dict) -> dict:
+    if args and args[0] in ("--version", "-v", "version"):
+        return {"cap": "read", "subcmd": "version"}
     for i, a in enumerate(args):
         if a == "--output" or a.startswith("--output="):
             if "=" in a:
@@ -607,8 +618,8 @@ def _git_cap(args: list, env: dict) -> dict:
             return {"cap": "unknown", "subcmd": low}
         readonly = ("--get", "--get-all", "--get-regexp", "--get-urlmatch",
                     "--list", "-l")
-        if tail and (tail[0] in readonly or tail[0].startswith("--get=")
-                     or tail[0].startswith("--get-regexp=")):
+        if any(t in readonly or t.startswith("--get=") or t.startswith("--get-regexp=")
+               for t in tail):
             return {"cap": "read", "subcmd": low}
         return {"cap": "unknown", "subcmd": low}
     return {"cap": "unknown", "subcmd": low}
@@ -964,6 +975,32 @@ def _merge_ps_blocks(segs: list) -> list:
     return out
 
 
+def _env_cap(args: list) -> str:
+    """env 仅在无命令参数时只读（只打印变量）；env VAR=x cmd 会执行命令。"""
+    items = [str(a) for a in args]
+    i = 0
+    while i < len(items):
+        a = items[i]
+        if a in ("-u", "--unset"):
+            i += 2
+            continue
+        if a.startswith("-"):
+            i += 1
+            continue
+        if "=" in a:
+            i += 1
+            continue
+        return "unknown"
+    return "read"
+
+
+def _flags_only_cap(verb: str, args: list) -> str:
+    """只允许版本/帮助类开关的命令（java/npm）：参数全在集合内且非空才只读。"""
+    allowed = VERSION_ONLY_FLAGS.get(verb) or set()
+    items = [str(a) for a in args]
+    return "read" if items and all(a in allowed for a in items) else "unknown"
+
+
 def classify_segment(seg: str, cwd: str = None, env: dict = None) -> dict:
     parsed = L.parse_segment(seg)
     tokens = parsed["tokens"]
@@ -1092,6 +1129,16 @@ def classify_segment(seg: str, cwd: str = None, env: dict = None) -> dict:
             cap = "write"                      # 设置系统时间不算只读
         else:
             cap = "read"
+    elif verb in ("java", "npm", "node"):
+        cap = _flags_only_cap(verb, args)
+    elif verb == "env":
+        cap = _env_cap(args)
+    elif verb == "unzip":
+        first = str(args[0]) if args else ""
+        cap = "read" if first in UNZIP_READ_FLAGS else "unknown"
+    elif verb == "kill":
+        toks = [str(a) for a in args]
+        cap = "read" if toks and (toks[0] == "-0" or (toks[0] == "-s" and toks[1:2] == ["0"])) else "unknown"
     elif verb in READ_SIMPLE:
         cap = "read"
     elif verb == "xargs":
@@ -1186,14 +1233,15 @@ def _segment_residual_readonly(seg: dict, depth: int = 0) -> bool:
     if verb in CF_DENY_WORDS or first == "select":
         return False
     if verb in CF_CLOSE_WORDS:
-        return len(tokens) == 1
+        if len(tokens) == 1:
+            return True
+        rest = _strip_first_word(raw).strip()
+        return bool(rest) and bool(re.match(r"^(?:\d*[<>]|\|\|?|&&)", rest))
     if verb == "for":
         toks = [str(t) for t in tokens]
         if len(toks) < 3 or toks[2] != "in":
             return False
-        for t in tokens[3:]:
-            if getattr(t, "is_dynamic", lambda: False)():
-                return False
+        # 循环列表允许通配/变量（只用于迭代，不构成写目标）
         return True
     if verb == "if":
         m = re.match(r"(?is)^\s*if\s*\((.*?)\)\s*\{(.*)\}\s*$", raw)

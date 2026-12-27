@@ -38,6 +38,8 @@ RO_MODULE_ATTRS = {
                "hexdigits", "octdigits", "punctuation", "printable", "whitespace"},
     "subprocess": {"run", "check_output"},
     "sqlite3": {"connect"},
+    "glob": {"glob", "iglob", "escape"},
+    "zipfile": {"ZipFile", "is_zipfile"},
     "os": {"path", "getcwd", "listdir", "sep", "name"},
     # sys 仅只读：stdin/argv 供管道 JSON/文本解析；exit/modules/path/stdout/属性赋值仍拒
     "sys": {"stdin", "argv", "version", "platform", "version_info", "maxsize",
@@ -73,6 +75,8 @@ RO_SAFE_ATTRS = {
     # 正则 match 对象与文件只读
     "group", "groups", "groupdict", "span", "start", "end", "pattern", "flags",
     "read", "readline", "readlines", "close", "seek", "tell", "encoding",
+    # zipfile 只读（解压/写入方法不在白名单）
+    "namelist", "infolist", "getinfo",
     # datetime
     "year", "month", "day", "hour", "minute", "second", "microsecond",
     "isoformat", "timestamp", "strftime", "weekday", "now", "today",
@@ -134,6 +138,24 @@ def _sql_readonly(text) -> bool:
     if SQL_FORBIDDEN_RE.search(s) or SQL_REPLACE_INTO_RE.search(s):
         return False
     return True
+
+
+def _zipfile_open_ok(node) -> bool:
+    """zipfile.ZipFile 仅允许只读模式（默认 r / 显式 r/rb）。"""
+    if len(node.args) > 2:
+        return False
+    mode = None
+    if len(node.args) == 2:
+        mode = node.args[1]
+    for kw in node.keywords:
+        if kw.arg is None:
+            return False
+        if kw.arg == "mode":
+            mode = kw.value
+    if mode is None:
+        return True
+    return (isinstance(mode, ast.Constant) and isinstance(mode.value, str)
+            and mode.value in ("r", "rb"))
 
 
 def _sqlite_connect_ok(node) -> bool:
@@ -440,6 +462,8 @@ class _ReadOnlyVisitor(ast.NodeVisitor):
                     raise _Reject("subprocess 仅允许只读 argv 的 run/check_output")
                 if mod == "sqlite3" and (attr != "connect" or not _sqlite_connect_ok(node)):
                     raise _Reject("sqlite3 仅允许 file: URI mode=ro + uri=True 的 connect")
+                if mod == "zipfile" and attr == "ZipFile" and not _zipfile_open_ok(node):
+                    raise _Reject("zipfile.ZipFile 仅允许只读模式（r/rb）")
                 self.visit(func)
             else:
                 if name not in self.callables:
@@ -458,6 +482,8 @@ class _ReadOnlyVisitor(ast.NodeVisitor):
                 raise _Reject("subprocess 仅允许只读 argv 的 run/check_output")
             if mod == "sqlite3" and (func.attr != "connect" or not _sqlite_connect_ok(node)):
                 raise _Reject("sqlite3 仅允许 file: URI mode=ro + uri=True 的 connect")
+            if mod == "zipfile" and func.attr == "ZipFile" and not _zipfile_open_ok(node):
+                raise _Reject("zipfile.ZipFile 仅允许只读模式（r/rb）")
             kind = self._sqlite_kind(func.value) if mod is None else None
             if kind:
                 attr = func.attr

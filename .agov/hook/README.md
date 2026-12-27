@@ -28,7 +28,7 @@
 | `net_guard.py` | 下载与依赖拉取红线 | 被 gate 调用 |
 | `script_effects.py` | 治理脚本效果单一真源（子命令/写面/选项解析/脚本身份） | 被 cmd_policy 调用 |
 | `proc_guard.py` | 长时进程登记与残留检查（running/exited/stale 状态机） | 被 gate 调用 / 收尾时手动 |
-| `selftest.py` | 111 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
+| `selftest.py` | 115 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
 | `doctor.py` | 安装自检：hook 是否真被调用、规则指纹、实际触发摘要（档位/长度/hint 完整/截断/省略/文本）、挂起项（含陈旧）、宿主覆盖提醒（Trae DeleteFile / Codex apply_patch / WorkBuddy 用户级 `settings.json` / pi `.pi/extensions` 的兜底提示，并标出 Trae 模板缺 `SubagentStart`/`PostToolUse`）、宿主事件覆盖矩阵、项目信任与扩展加载状态（只读证据；无法探测写未知，不编造）、状态目录说明（默认 `.git/agent-governance`，纠正 `.agov/state` 误判）、审计 `--stats`/`--denies`/`--since`/`--rules`/`--feedback`/`--group`/`--json`（只读，不写状态；读全部轮转归档 `audit-*.jsonl`+`audit.1.jsonl`+`audit.jsonl` 与滚动摘要） | 装完、怀疑没生效、复盘反馈时 |
 | `feedback.py` | 自反馈事件流只读聚合 `summary`（按宿主/会话工具调用次数/四类诊断/按天与规则指纹摘要/prompt triggers 注入与长度/hook 耗时与超时/过期按天与规则指纹）、`report`（合并 audit+feedback 底稿 Markdown，缺失源明确标注）、`denies --group`（从反馈事件聚合规则/规则指纹/工具/原因/命令全文与命令形态，并注明字段缺口）、`status` 与 `export --out` 导出（默认不含命令摘要） | 复盘反馈、收尾统计 |
 | `host_runtime.py` | 宿主观察事件适配与诊断归并（Codex：PermissionRequest/PostToolUse/SubagentStart/SessionStart，只读摘要注入；记录 `approval_len` 全量长度与 hook 耗时） | Codex 宿主调用时 |
@@ -270,4 +270,4 @@ python .agov/hook/selftest.py
 
 Windows 上若 `python` 是应用商店占位符，用 `py -3 .agov\hook\selftest.py`。
 
-111 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。
+115 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。

@@ -118,9 +118,9 @@
     "total": 166,
     "active": 164,
     "effective": 77,
-    "pending": 8,
-    "todos": 8,
-    "completed": 69,
+    "pending": 2,
+    "todos": 2,
+    "completed": 75,
     "prefs": 3,
     "held": 10,
     "held_all": 10,
@@ -135,8 +135,8 @@
     },
     "by_status": {
       "生效": 77,
-      "待办": 8,
-      "已完成": 69,
+      "待办": 2,
+      "已完成": 75,
       "搁置": 10,
       "已废弃": 2
     },
@@ -155,16 +155,15 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 69,
+        "已完成": 75,
         "已废弃": 1,
-        "待办": 8,
+        "待办": 2,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1,
-      "未标注": 6
+      "阻塞": 1
     }
   },
   "docs": [
@@ -15208,7 +15207,7 @@
       "id": "T-077",
       "kind": "todo",
       "title": "下载授权与模式槽耦合且永不过期（fall 2026-12-27 反馈 #1）：人工终端 mode.py set --msg ... --allow-download 会把 manual 槽写成 mode=build、session_id=* 且 authorized_download 常开（_common.download_allowed 只看布尔，无 TTL/单次消费，注入状态行不显示）。修复：下载授权独立于模式槽（至少 --allow-download 不改写 manual.mode/session 绑定），加默认 TTL（如 30 分钟，独立配置）与状态行剩余时间，保留并文档化 --revoke-download，selftest 覆盖。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 77,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15229,6 +15228,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-039 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15255,6 +15260,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:01",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:02",
+          "op": "update"
         }
       ]
     },
@@ -15378,7 +15393,7 @@
       "id": "T-080",
       "kind": "todo",
       "title": "注入文案与拒绝提示统一（fall 反馈 #2/#7/#9）：知识库前缀 知识库触发（triggers.json）全部库： 改为 知识库全量目录（仅参考，非本轮命中）： 并单列本轮命中（无则写无），必读仅命中行强调；plan 首行强化 本轮权限以 agov 判定为准，覆盖宿主 Work/craft 自由编辑提示；STOP_HINT 与 py_analysis/R-PLAN-SHELL 拒绝提示统一补 复杂脚本/动态路径写入 build/art-tools/<name>.py 后执行（已放行）；selftest 同步。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 80,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15399,6 +15414,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-042 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15425,6 +15446,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:02",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:03",
+          "op": "update"
         }
       ]
     },
@@ -15432,7 +15463,7 @@
       "id": "T-081",
       "kind": "todo",
       "title": "plan 只读白名单过窄误拒真只读（fall 反馈 #1）：env/printenv、df、java -version、Get-CimInstance/Get-PSDrive、只读 if/while 循环（test/kill -0 查询）等报 R-PLAN-SHELL。修复：逐项纳入只读分类并补 selftest，写操作与未知命令维持拒绝。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 81,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15453,6 +15484,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-043 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15479,6 +15516,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:03",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:04",
+          "op": "update"
         }
       ]
     },
@@ -15660,7 +15707,7 @@
       "id": "T-085",
       "kind": "todo",
       "title": "自反馈诊断噪声（fall 数据：过期未核对 2833 条全为 2026-12-25 before_audit_window，占事件 13%；字段缺口 3343 条 policy 无 call）。修复：doctor --feedback / feedback summary 把 已轮转历史 与 字段缺口 降级为说明行或单列历史区，不计入问题摘要主计数；保留原始数便于核对。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 85,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15681,6 +15728,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-047 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15707,6 +15760,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:05",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:05",
+          "op": "update"
         }
       ]
     },
@@ -15714,7 +15777,7 @@
       "id": "T-086",
       "kind": "todo",
       "title": "宿主自动续跑消息被当 plan（fall 数据：12-27 出现 6 次 12-26 1 次，prompt_text 均为 请继续完成未完成的任务。，rule=no-marker，save_mode 会把该会话槽写回 plan；若上轮是 build 会被降级）。修复：精确匹配宿主自动续跑模板且同会话已有槽时按同轮续跑处理，保持上一轮模式并输出当前模式提示；无槽仍 plan；不接受任意 继续 字样，selftest 覆盖 build 不被降级。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 86,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15735,6 +15798,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-048 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15761,6 +15830,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:06",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:06",
+          "op": "update"
         }
       ]
     },
@@ -15768,7 +15847,7 @@
       "id": "T-087",
       "kind": "todo",
       "title": "plan 只读细化补充（fall 拒绝数据：R-PLAN-SHELL 102/148 占 69%，只读误拒候选 15 条）：py_analysis 只读模块白名单加 glob(glob/iglob) 与 zipfile(仅 namelist/infolist/getinfo/read/is_zipfile，禁 extract)；cmd_policy 只读补 env/printenv/df/java -version/npm --version/git --version/awk/git ls-remote/unzip -l/Get-CimInstance/Get-PSDrive 与只读 for/while/if 循环；ai_doc.py check 未带 --read-only 被拒时提示改用 --read-only check；AGENTS.md 文档校验行改 --read-only check；补 selftest。",
-      "status": "待办",
+      "status": "已完成",
       "seq": 87,
       "created": "2026-12-27",
       "updated": "2026-12-27",
@@ -15789,6 +15868,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "待明确（由挂起项 P-049 转正，需补充可验收标准）"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-27 release.py 发布收尾自动关闭（补丁 tools/T-077-T-080-T-081-T-085-T-086-T-087-hook-batch.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=5ae8e1c7ab70。"
         }
       ],
       "outgoing": [],
@@ -15815,6 +15900,16 @@
           "rev": 1,
           "ts": "2026-12-27T22:20:40",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-27T22:34:07",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-27T22:34:07",
+          "op": "update"
         }
       ]
     },

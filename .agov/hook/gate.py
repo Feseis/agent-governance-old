@@ -42,7 +42,8 @@ PLAN_DENY_CMDS = [
     r"\bdeploy\b",
 ]
 
-STOP_HINT = "被拒即停，勿拆命令或换工具绕过。说明原因与方案，仅需写入或执行时申请 do"
+STOP_HINT = ("被拒即停，勿拆命令绕过。说明原因与方案；复杂脚本/动态路径可写入 "
+             "build/art-tools/<name>.py 后执行（已放行）；仅需写入或执行时请用户以 … do 授权")
 
 GIT_REMOTE_MUTATIONS = {"add", "remove", "rm", "rename", "set-url",
                         "set-branches", "set-head", "prune"}
@@ -506,7 +507,7 @@ def _plan_shell_deny(analysis: dict, cmd: str) -> tuple:
     if cf is not None:
         return (C.DENY, "R-PLAN-SHELL",
                 "plan 模式下只允许只读命令（控制流段：%s）" % _seg_preview(cf, cmd),
-                "plan 不支持控制流（for/while/if 等），请先说明所需检查和替代方案")
+                "plan 仅放行只读控制流（循环体全为只读命令）；复杂逻辑写入 build/art-tools/<name>.py 后执行，或请用户以 do 授权")
     bad = next((s for s in segments if s["cap"] != "read"), None)
     cap = bad["cap"] if bad else "unknown"
     shown = _seg_preview(bad, cmd) if bad else cmd[:120]
@@ -516,9 +517,10 @@ def _plan_shell_deny(analysis: dict, cmd: str) -> tuple:
                    "（URI 只读 + query_only）；直接 sqlite3 与 python -c 里的 sqlite3 不静态放行，属设计拒绝")
     if cap in ("exec", "eval"):
         hint = ("任意脚本、未知 -c/-m、node -e 或命令替换无法静态判定只读（python -c 仅放行 "
-                "严格只读 AST 白名单：json/re/math/datetime/pathlib/collections/itertools/string、"
-                "只读 open/sqlite3(ro)、sys.stdin 的 read 系列与 sys.argv），"
-                "属设计拒绝；只读查看用 Read/Grep/白名单命令或 stdin 管道，"
+                "严格只读 AST 白名单：json/re/math/datetime/pathlib/collections/itertools/string/"
+                "glob/zipfile(只读)、只读 open/sqlite3(ro)、sys.stdin 的 read 系列与 sys.argv），"
+                "属设计拒绝；只读查看用 Read/Grep/白名单命令或 stdin 管道；"
+                "复杂脚本可写入 build/art-tools/<name>.py 后执行（已放行）；"
                 "需执行请让用户以 do 授权进入 build")
         if "sqlite3" in cmd:
             hint = sqlite_hint
@@ -529,7 +531,7 @@ def _plan_shell_deny(analysis: dict, cmd: str) -> tuple:
         return (C.DENY, "R-PLAN-SHELL",
                 "plan 模式下只允许只读命令（非只读段：%s）" % shown[:120], hint)
     if cap == "unknown":
-        hint = "未识别命令不在只读白名单；改用只读工具/白名单命令，或让用户以 do 授权"
+        hint = "未识别命令不在只读白名单；改用只读工具/白名单命令，复杂脚本写 build/art-tools/<name>.py 后执行，或让用户以 do 授权"
         if "convertfrom-json" in shown.lower() and "audit.jsonl" in cmd.lower():
             hint = "诊断审计可运行 python -X utf8 .agov/hook/doctor.py --stats --denies，按 --rules 或 --since 筛选"
         elif "outputencoding" in shown.lower():
@@ -625,7 +627,7 @@ def decide(event: dict, mode: str = None, config: dict = None) -> tuple:
                     return _with_stop((C.DENY, "R-UNRESOLVED-TARGET",
                                        "写目标含无法静态解析的变量、通配或命令替换%s" % detail,
                                        "改用固定字面量路径（写/删目标不要用循环变量、未赋值环境变量、通配或命令替换）；"
-                                       "循环改拆成多条命令，或 build 下写脚本落到固定路径；"
+                                       "循环改拆成多条命令，或 build 下写脚本落到 build/art-tools/<name>.py（已放行）；"
                                        "同命令 VAR=字面量 只对纯字面量目标生效"))
         if mode == "plan" and analysis.get("ok"):
             segs = analysis.get("segments") or []

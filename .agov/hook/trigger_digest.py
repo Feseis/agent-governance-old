@@ -14,8 +14,8 @@ from pathlib import Path
 
 BUDGET_DEFAULT = 300
 MIN_HINT_CHARS = 4
-PREFIX = "知识库触发（triggers.json）全部库："
-TAIL = ("；详见 triggers.json，先读说明/索引，列 3–8 候选；"
+PREFIX = "知识库全量目录（仅参考，非本轮命中）："
+TAIL = ("；命中与否按任务/路径自查；详见 triggers.json，先读说明/索引，列 3–8 候选；"
         "无匹配写明依据；actions 需自查；仅提示非强制")
 HINT_LABEL = "约束:"
 ACTION_LABEL = "动作:"

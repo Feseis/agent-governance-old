@@ -15,6 +15,12 @@
 
 ---
 
+## 2026-12-27（文档预览重做为 Paper 纸面编辑部风格）
+
+- 改动：`.agov/docs/preview_template.html` 视觉与前端交互整体重做：左侧导航轨 + 顶栏全局搜索下拉（`/` 或 `Ctrl+K` 聚焦、160ms 防抖、↑↓/Enter/Esc、编号+Enter 直达），概览为指标带 + 任务队列（含下一步/停滞天数/关联挂起/三种排序）+ 最近决策与规范 + 挂起账本/就绪度/资产构成侧栏；文档库支持列表/表格/看板、就绪度筛选与分组、URL 状态与滚动位置恢复；详情页为嵌套吸顶目录（含 `###`/`####` 子标题）、`anchor-btn` 锚点复制、`highlightArticle` 关键词高亮与右侧关系/元信息/修订栏；知识库支持 `00-索引.md` 条目索引与 `knowledgeSectionHit` 章节命中；保留 CLI 权重检索（`cjkBigrams`、`SEARCH_ID_EXACT`）、`docs.json` v1 与既有 hash 深链（含 `#/diagnostics`）。`skill/references/03-文档资产.md` 同步 Paper 布局说明；`ai_doc.py sync` 重建 `.agov/view` 与入库兼容页 `.agov/docs/export/index.html`。`view_template.html` 与文档数据不变。
+- 升级：既有项目照常通过产物升级（`install.py` 同步 `.agov/docs` 框架文件）后执行 `py -3 .agov/docs/ai_doc.py sync`（或 `export --view --out .agov/view` 与 `export`）即可重建新页面；无需迁移数据。
+- 验证：`selftest_docs.py` 52/52（用例数未变，模板离线/脚本块/交互标记断言全部通过）、`ai_doc.py check` 通过、`tools/ci.py` 全过；Chrome 对 `.agov/view/index.html` 与 `.agov/docs/export/index.html` 实测概览、就绪度筛选、全局搜索键盘直达、详情锚点/高亮/子标题目录、知识库与诊断路由，运行时零报错。
+
 ## 2026-12-27（临时目录零残留根治 T-065/066/067 + view 待办就绪度展示 T-068）
 
 - 改动：① 临时目录根治：`selftest_docs.py` 的 `agentdocs-` TMP 在 `main()` `try/finally` 中 `gc.collect()`+重试清理，失败打印 FAIL 并计入失败；两份 `verify.py` 的 `agkit-verify-` 改 `mkdtemp`+重试清理并失败记 FAIL；`ci.py` 的 `agkit-ci-` 改重试清理并报告；`build_zipapp.py` 的 `agov-pyz-`/`agov-zipapp-`（含内嵌 `__main__.py`）改重试清理且失败非零；新增 `tools/temp_guard.py`（登记前缀、运行前后快照、`temp_dir` 上下文、CLI）；`ci.py` 接入零残留守卫（新增残留即失败）；`references/04` 增「临时目录约定」；受保护 `selftest.py` 的重试清理与失败报告补丁 `tools/T-067-temp-guard.patch` 交人工终端。② view 多状态：`ai_doc.py` 的 `compute_stats` 增 `readiness_counts`（待办按就绪度+未标注）、`render_index` 展示待办就绪度、`search_view_data` 命中带 `readiness`；`preview_template.html` 增就绪度徽标（含未标注/aria/title）、按就绪度筛选并同步 URL/hash、排序/分组与概览统计；`selftest_docs` 用例 39/47 增预览页断言（用例数 52 不变）；T-027 标注待排期、T-030 阻塞，重建 `.agov/view`。

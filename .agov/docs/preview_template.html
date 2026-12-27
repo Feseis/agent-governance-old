@@ -1,1721 +1,1578 @@
 <!doctype html>
 <html lang="zh-CN">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>文档预览</title>
 <style>
-  :root { color-scheme:light; --paper:#f6f8f5; --card:#fff; --ink:#17231d; --muted:#5b6d63; --line:#dbe4dc; --accent:#175b42; --accent-soft:#e8f2eb; --code:#eef3ef; }
-  * { box-sizing:border-box; }
-  html { scroll-behavior:smooth; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
-  header { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:10px max(16px,calc((100vw - 1280px)/2)); border-bottom:1px solid var(--line); background:rgba(255,255,255,.96); backdrop-filter:blur(6px); }
-  .brand { font-size:18px; font-weight:750; color:var(--ink); text-decoration:none; white-space:nowrap; }
-  .brand small { font-size:12px; font-weight:500; color:var(--muted); margin-left:4px; }
-  .global-search { flex:1 1 260px; min-width:180px; max-width:520px; }
-  .global-search input { width:100%; }
-  nav { display:flex; gap:2px; flex-wrap:wrap; }
-  nav a { text-decoration:none; padding:6px 10px; border-radius:7px; color:var(--ink); }
-  nav a:hover { background:var(--accent-soft); }
-  nav a[aria-current="page"] { background:var(--accent-soft); color:var(--accent); font-weight:650; }
-  a { color:var(--accent); text-underline-offset:3px; }
-  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-  main { max-width:1280px; margin:auto; padding:22px 18px 64px; }
-  h1,h2,h3 { line-height:1.25; overflow-wrap:anywhere; }
-  h1 { font-size:clamp(24px,3vw,32px); margin:0 0 10px; letter-spacing:-.02em; }
-  h2 { font-size:19px; margin:0 0 10px; }
-  h3 { font-size:15px; margin:16px 0 6px; }
-  p { margin:8px 0 12px; }
-  .meta { color:var(--muted); font-size:13px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; margin-bottom:14px; overflow-wrap:anywhere; }
-  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px; align-items:start; }
-  .split { display:grid; grid-template-columns:minmax(220px,260px) minmax(0,1fr); gap:16px; align-items:start; }
-  .sidebar { position:sticky; top:72px; }
-  .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0 14px; }
-  .toolbar label { display:inline-flex; gap:5px; align-items:center; font-size:13px; color:var(--muted); }
-  .badges { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
-  input,select,button { font:inherit; color:inherit; border:1px solid #b9cbbf; background:var(--card); border-radius:7px; padding:7px 9px; max-width:100%; }
-  button { cursor:pointer; }
-  button:hover { border-color:var(--accent); }
-  input[type="search"] { min-width:160px; }
-  .toolbar input[type="search"] { flex:1 1 240px; }
-  .result { display:block; border-top:1px solid var(--line); padding:9px 0; text-decoration:none; color:inherit; }
-  a.result:hover, .result:hover { background:#fafcf9; }
-  .result:first-child { border-top:0; }
-  .result small { display:block; color:var(--muted); }
-  .result-line { display:flex; gap:6px; flex-wrap:wrap; align-items:baseline; }
-  .result-title { font-weight:600; }
-  .result .snippet { margin:4px 0 0; font-size:13px; color:#33453a; }
-  .hits { margin:2px 0 0 10px; }
-  .hit { display:block; text-decoration:none; color:inherit; font-size:13px; padding:3px 0 3px 8px; border-left:2px solid var(--line); margin:3px 0; }
-  .hit:hover { border-left-color:var(--accent); background:var(--accent-soft); }
-  .hit .hit-head { color:var(--muted); margin-right:6px; }
-  .hit p { display:inline; margin:0; }
-  .next-step { font-size:13px; color:#33453a; margin-top:3px; }
-  .next-step .label { color:var(--muted); }
-  .badge { display:inline-flex; align-items:center; padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--accent-soft); text-decoration:none; font-size:13px; }
-  .status { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; background:#eef3ef; color:#3f5548; border:1px solid var(--line); white-space:nowrap; }
-  .status[data-status="待办"] { background:#fff3dc; border-color:#ecd39a; color:#7a5300; }
-  .status[data-status="已完成"] { background:#e6f4ea; border-color:#b9dcc4; color:#1c6b3a; }
-  .status[data-status="搁置"] { background:#eef0f4; border-color:#cdd3df; color:#4b5568; }
-  .status[data-status="已废弃"], .status[data-status="已删除"] { background:#f6eaea; border-color:#e2c2c2; color:#8a3a3a; }
-  .readiness { display:inline-block; padding:1px 7px; border-radius:999px; font-size:12px; border:1px solid var(--line); background:var(--accent-soft); color:var(--accent); white-space:nowrap; }
-  .readiness[data-readiness="进行中"] { background:#e3f0fb; border-color:#b7d3ee; color:#1c4f7a; }
-  .readiness[data-readiness="可做"] { background:#e6f4ea; border-color:#b9dcc4; color:#1c6b3a; }
-  .readiness[data-readiness="待排期"] { background:#fff3dc; border-color:#ecd39a; color:#7a5300; }
-  .readiness[data-readiness="保留"] { background:#eef0f4; border-color:#cdd3df; color:#4b5568; }
-  .readiness[data-readiness="待定"] { background:#f3eefb; border-color:#d6c8ea; color:#5a3d82; }
-  .readiness[data-readiness="阻塞"] { background:#f8e6e6; border-color:#e4b9b9; color:#8a2f2f; }
-  .readiness[data-readiness="未标注"] { background:#eef3ef; border-color:var(--line); color:var(--muted); }
-  pre { white-space:pre-wrap; overflow-wrap:anywhere; background:var(--code); padding:10px 12px; border-radius:7px; max-height:30rem; overflow:auto; }
-  code { font-family:Consolas,monospace; font-size:.92em; }
-  blockquote { border-left:3px solid #8eb6a0; margin-left:0; padding-left:12px; color:#3d5145; }
-  .table-wrap { overflow:auto; }
-  table { border-collapse:collapse; width:100%; text-align:left; }
-  td,th { padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  td.num a, td.num span { display:block; text-align:center; text-decoration:none; }
-  td.num span { color:#b7c4ba; }
-  details { margin:.5em 0; }
-  summary { cursor:pointer; font-weight:650; }
-  mark { background:#ffe9a8; color:inherit; border-radius:2px; padding:0 1px; }
-  [id] { scroll-margin-top:86px; }
-  .doc-header { margin-bottom:12px; }
-  .doc-header .title-row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  .doc-header h1 { margin:0; }
-  .doc-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; }
-  .doc-actions button, .doc-actions a { font-size:13px; padding:4px 9px; border-radius:6px; border:1px solid var(--line); background:var(--card); text-decoration:none; color:var(--ink); }
-  .article { padding:6px 22px; }
-  .doc-section { padding:16px 0; border-top:1px solid var(--line); }
-  .doc-section:first-child { border-top:0; }
-  .doc-section h2, .article h3, .article h4, .article h5 { position:relative; padding-right:30px; }
-  .anchor-btn { position:absolute; right:0; top:0; border:0; background:transparent; color:var(--muted); padding:0 4px; font-size:14px; opacity:.45; }
-  .doc-section:hover .anchor-btn, .anchor-btn:focus-visible, .article h3:hover .anchor-btn, .article h4:hover .anchor-btn { opacity:1; }
-  .outline a { display:block; padding:4px 6px; border-left:2px solid transparent; text-decoration:none; color:var(--ink); font-size:13px; }
-  .outline a.sub { padding-left:18px; color:var(--muted); font-size:12px; }
-  .outline a:hover { background:var(--accent-soft); }
-  .outline a.active { border-left-color:var(--accent); color:var(--accent); font-weight:650; background:var(--accent-soft); }
-  .rel-list { list-style:none; padding:0; margin:4px 0 10px; }
-  .rel-list li { padding:3px 0; border-bottom:1px dashed var(--line); font-size:13px; }
-  .rel-list li:last-child { border-bottom:0; }
-  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:13px; margin:0; }
-  .kv dt { color:var(--muted); }
-  .kv dd { margin:0; overflow-wrap:anywhere; }
-  .pager { display:flex; justify-content:space-between; gap:12px; margin-top:14px; flex-wrap:wrap; }
-  .pager a { font-size:13px; }
-  .empty { padding:18px; text-align:center; color:var(--muted); }
-  .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:#1d2d25; color:#fff; padding:8px 14px; border-radius:8px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .18s; z-index:20; }
-  .toast.show { opacity:1; }
-  .todo-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:18px; }
-  .todo-grid .result { padding:2px 0; }
-  .todo-grid .result-line { font-size:12.5px; line-height:1.35; }
-  .todo-grid .result small { font-size:11px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .todo-grid .result:hover { background:#fafcf9; }
-  .group-title { margin:14px 0 4px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--line); padding-bottom:3px; }
-  .pending-list { list-style:none; padding:0; margin:0; }
-  .pending-list li { padding:7px 0; border-top:1px dashed var(--line); font-size:13px; }
-  .pending-list li:first-child { border-top:0; }
-  .pending-id { font-weight:700; margin-right:6px; }
-  .card.compact { padding:8px 12px; margin-bottom:10px; }
-  .pending-strip { display:flex; gap:10px; align-items:baseline; flex-wrap:wrap; }
-  .pending-strip h2 { font-size:14px; margin:0; white-space:nowrap; }
-  .pending-strip .pending-list { display:flex; gap:10px; flex-wrap:wrap; }
-  .pending-strip .pending-list li { border:0; padding:0; }
-  .tasks-card { padding:12px 16px; }
-  .tasks-card h2 { margin-bottom:4px; }
-  .tasks-card .toolbar { margin:4px 0 6px; }
-  .tasks-card h3 { margin:8px 0 4px; }
-  .index-list { padding-left:20px; margin:4px 0 10px; }
-  .index-list li { padding:2px 0; }
-  .side-details { margin-bottom:14px; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:8px 12px; }
-  .side-details > summary { font-size:14px; }
-  .shortcuts { font-size:12px; color:var(--muted); }
-  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; background:var(--card); font-size:11px; }
-  @media(max-width:900px) { .split { grid-template-columns:1fr; } .sidebar { position:static; } .todo-grid { grid-template-columns:1fr; } }
-  @media(max-width:700px) { header { gap:6px; padding:8px 12px; } .global-search { order:3; flex-basis:100%; max-width:none; } main { padding:14px 12px 48px; } .article { padding:4px 14px; } h1 { font-size:24px; } }
+:root {
+  --bg: #f5f2ea; --surface: #fcfbf7; --surface-2: #efece3; --card-inner: #f6f3eb;
+  --text: #222a26; --muted: #6d746e; --border: #ddd7c9; --accent: #24664e; --accent-contrast: #fffdf8;
+  --accent-soft: #e5efe8; --accent-ring: rgba(36,102,78,.12); --nav-hover: rgba(36,102,78,.06); --nav-active-bg: #e2ece4; --nav-active-text: #1f5b45;
+  --font-body: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-head: "Iowan Old Style", "Palatino Linotype", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-mono: "Cascadia Code", Consolas, "Courier New", monospace;
+  --radius: 6px; --radius-lg: 9px; --shadow: 0 8px 24px rgba(61,52,32,.07);
+  --code-bg: #eeece4; --mark-bg: #f8df86;
+  --st-green: #246849; --st-green-bg: #e3f0e7; --st-green-bd: #c2dbc9;
+  --st-amber: #8a5b12; --st-amber-bg: #f7edd8; --st-amber-bd: #e7d3aa;
+  --st-blue: #335f86; --st-blue-bg: #e5edf5; --st-blue-bd: #cbd9e8;
+  --st-gray: #666d69; --st-gray-bg: #ecece8; --st-gray-bd: #d8d8d0;
+  --st-red: #a33e31; --st-red-bg: #f7e6e1; --st-red-bd: #e8c5bc;
+  --r-bg: #e9ece8; --r-text: #5b625e; --r-blue-bg: #e3ecf7; --r-blue: #2f5f96; --r-purple-bg: #eee8f7; --r-purple: #67459a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: var(--font-body); font-size: 14px; line-height: 1.6; color: var(--text); background: var(--bg); background-image: radial-gradient(rgba(70,60,40,.028) .7px, transparent .7px); background-size: 14px 14px; -webkit-font-smoothing: antialiased; }
+a { color: inherit; text-decoration: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+input, select { outline: none; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3, h4 { margin: 0; font-family: var(--font-head); line-height: 1.28; letter-spacing: -.02em; }
+p { margin: 0 0 12px; }
+.mono { font-family: var(--font-mono); letter-spacing: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.ico { flex: 0 0 auto; vertical-align: middle; }
+mark { background: var(--mark-bg); color: inherit; border-radius: 3px; padding: 0 2px; }
+[hidden] { display: none !important; }
+
+#app { min-height: 100vh; }
+.rail { position: fixed; inset: 0 auto 0 0; width: 232px; display: flex; flex-direction: column; z-index: 30; background: #ebe7dc; border-right: 1px solid #d8d2c4; padding-top: 22px; }
+.workspace { margin-left: 232px; min-height: 100vh; min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 20; min-height: 64px; display: flex; align-items: center; gap: 18px; padding: 10px 32px; background: rgba(245,242,234,.92); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(221,215,201,.85); }
+.view-root { max-width: 1360px; margin: 0 auto; padding: 32px 36px 96px; min-width: 0; }
+.crumb { flex: 1 1 auto; display: flex; gap: 8px; align-items: center; font-weight: 600; min-width: 140px; white-space: nowrap; overflow: hidden; font-family: var(--font-head); font-size: 15px; }
+.crumb-muted { color: var(--muted); font-weight: 500; }
+.crumb-sep { color: var(--muted); opacity: .5; }
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex: 0 0 auto; font-weight: 800; font-size: 12px; border-radius: 50%; background: #24664e; color: #f8f5ec; font-family: Georgia, serif; letter-spacing: .04em; }
+.brand-text { display: flex; flex-direction: column; font-family: var(--font-head); font-size: 19px; font-weight: 700; line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.brand-text small { font-family: var(--font-body); font-size: 11px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.rail-caption { margin: 28px 20px 8px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rail-nav { display: flex; flex-direction: column; gap: 3px; padding: 0 12px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-weight: 500; color: var(--muted); border-radius: 5px; }
+.nav-item span { flex: 1; }
+.nav-count { font-family: var(--font-mono); font-size: 11px; font-weight: 500; opacity: .75; }
+.nav-item:hover { color: var(--text); background: var(--nav-hover); }
+.nav-item[aria-current="page"] { color: var(--nav-active-text); background: var(--nav-active-bg); font-weight: 650; box-shadow: inset 3px 0 0 #24664e; }
+.rail-note { margin: auto 16px 14px; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: var(--radius); background: rgba(255,255,255,.55); border: 1px solid rgba(120,110,85,.15); font-size: 12px; }
+.rail-note strong, .rail-note small { display: block; }
+.rail-note small { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #35a66f; box-shadow: 0 0 0 4px rgba(53,166,111,.13); }
+.rail-foot { padding: 14px 20px 22px; font-size: 11px; color: var(--muted); border-top: 1px solid var(--border); }
+
+.global-search-box { position: relative; flex: 0 1 520px; min-width: 220px; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--muted); }
+.global-search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.global-search-box input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 13px; color: var(--text); }
+kbd { font-family: var(--font-mono); font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.global-dropdown { position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: min(70vh, 600px); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 20px 50px rgba(40,34,20,.16); z-index: 60; padding: 6px; }
+.gd-group-title { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
+.gd-item { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius); background: transparent; text-align: left; }
+.gd-item:hover, .gd-item.selected { background: var(--accent-soft); }
+.gd-id { font-family: var(--font-mono); font-size: 11px; color: var(--accent); font-weight: 600; flex: 0 0 auto; min-width: 48px; padding-top: 2px; }
+.gd-item > div { flex: 1; min-width: 0; }
+.gd-item strong { display: block; font-size: 13px; line-height: 1.4; }
+.gd-item small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+.gd-foot { padding: 6px 10px 4px; font-size: 11px; color: var(--accent); border-top: 1px solid var(--border); }
+
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 24px; }
+.page-head h1 { font-size: 32px; margin-bottom: 8px; }
+.page-head p { color: var(--muted); margin: 0; max-width: 720px; }
+.page-head.compact { align-items: center; margin-bottom: 22px; }
+.doc-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--text); transition: border-color .15s, background .15s; }
+.btn:hover { border-color: var(--accent); background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
+.text-link { color: var(--accent); font-size: 13px; font-weight: 600; }
+.text-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link-btn { border: 0; background: transparent; color: var(--accent); padding: 4px 6px; font-size: 12px; }
+.icon-btn, .anchor-btn { border: 0; background: transparent; color: var(--muted); display: inline-flex; padding: 4px; border-radius: 4px; }
+.icon-btn:hover, .anchor-btn:hover { color: var(--accent); background: var(--surface-2); }
+
+.status-badge, .readiness-badge, .kind-badge { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 11.5px; line-height: 1.4; font-weight: 550; }
+.status-badge { padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+.status-badge i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.status-badge[data-status="生效"] { background: var(--st-green-bg); color: var(--st-green); border-color: var(--st-green-bd); }
+.status-badge[data-status="待办"] { background: var(--st-amber-bg); color: var(--st-amber); border-color: var(--st-amber-bd); }
+.status-badge[data-status="已完成"] { background: var(--st-blue-bg); color: var(--st-blue); border-color: var(--st-blue-bd); }
+.status-badge[data-status="搁置"] { background: var(--st-gray-bg); color: var(--st-gray); border-color: var(--st-gray-bd); }
+.status-badge[data-status="已废弃"], .status-badge[data-status="已删除"] { background: var(--st-red-bg); color: var(--st-red); border-color: var(--st-red-bd); }
+.readiness-badge { padding: 2px 8px; border-radius: 999px; background: var(--r-bg); color: var(--r-text); }
+.readiness-badge[data-readiness="进行中"] { background: var(--r-blue-bg); color: var(--r-blue); }
+.readiness-badge[data-readiness="可做"] { background: var(--st-green-bg); color: var(--st-green); }
+.readiness-badge[data-readiness="待排期"] { background: var(--st-amber-bg); color: var(--st-amber); }
+.readiness-badge[data-readiness="阻塞"] { background: var(--st-red-bg); color: var(--st-red); }
+.readiness-badge[data-readiness="待定"] { background: var(--r-purple-bg); color: var(--r-purple); }
+.readiness-badge[data-readiness="保留"] { background: var(--st-gray-bg); color: var(--st-gray); }
+.kind-badge { color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 12px; }
+.panel-head h2 { font-size: 17px; font-family: var(--font-head); font-weight: 650; }
+.panel-sub { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+.count-pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
+
+.segmented { display: inline-flex; padding: 3px; background: var(--surface-2); border-radius: calc(var(--radius) + 2px); border: 1px solid var(--border); gap: 2px; }
+.segmented button { border: 0; background: transparent; padding: 4px 10px; font-size: 12px; color: var(--muted); border-radius: var(--radius); }
+.segmented button.active { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+.paper-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; padding: 12px 0 28px; }
+.paper-hero h1 { font-size: clamp(36px, 4.4vw, 54px); letter-spacing: -.035em; font-weight: 700; margin-bottom: 14px; }
+.paper-hero p { font-size: 15px; color: var(--muted); max-width: 620px; margin: 0; }
+.edition-box { flex: 0 0 auto; text-align: right; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 3px; }
+.edition-box strong { font-family: var(--font-head); font-size: 21px; color: var(--text); }
+.metric-strip { display: grid; grid-template-columns: repeat(5, 1fr); margin-bottom: 30px; }
+.metric-cell { display: flex; flex-direction: column; padding: 14px 22px; border-left: 1px solid var(--border); }
+.metric-cell:first-child { padding-left: 0; border-left: 0; }
+.metric-cell strong { font-family: var(--font-head); font-size: 36px; font-weight: 650; line-height: 1.1; margin-bottom: 6px; }
+.metric-cell strong.warn { color: #b65432; }
+.metric-cell strong.active { color: var(--accent); }
+.metric-cell strong.todo { color: #8a5b12; }
+.metric-cell span { font-size: 12px; color: var(--muted); }
+a.metric-cell:hover strong { color: var(--accent); }
+.paper-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 30px; align-items: start; }
+.paper-aside { display: flex; flex-direction: column; gap: 18px; }
+.paper-section { margin-bottom: 32px; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 2px solid #222a26; flex-wrap: wrap; }
+.section-head h2 { font-size: 22px; }
+.section-head .eyebrow { margin-bottom: 4px; }
+.ov-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ov-sort { padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); font-size: 12px; color: var(--muted); }
+.task-stack, .todo-grid { display: flex; flex-direction: column; gap: 10px; }
+.doc-card-row { display: block; padding: 15px 18px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); transition: border-color .15s, box-shadow .15s; }
+.doc-card-row:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.row-main { display: block; }
+.row-main:hover h3 { color: var(--accent); }
+.row-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row-id { font-size: 12px; font-weight: 600; color: var(--accent); }
+.row-spacer { flex: 1; }
+.row-date { font-size: 11px; color: var(--muted); }
+.doc-card-row h3 { font-size: 17px; font-weight: 650; margin: 9px 0 7px; line-height: 1.42; font-family: var(--font-body); letter-spacing: 0; overflow-wrap: anywhere; word-break: break-word; }
+.doc-card-row, .row-main { min-width: 0; overflow-wrap: anywhere; }
+.next-step { font-size: 12.5px; color: var(--muted); margin: 0; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.next-step span { color: var(--accent); font-weight: 600; margin-right: 8px; }
+.hit-list { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+.hit-item { font-size: 12px; color: var(--text); background: var(--surface-2); padding: 5px 8px; border-radius: 4px; }
+.hit-item b { color: var(--accent); margin: 0 4px; }
+.row-foot { font-size: 10.5px; color: var(--muted); margin-top: 10px; opacity: .75; }
+.editorial-list { display: flex; flex-direction: column; }
+.editorial-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 2px; border-bottom: 1px solid #ded8ca; }
+.editorial-item:hover h3 { color: var(--accent); }
+.editorial-num { font-size: 15px; color: var(--muted); font-style: italic; }
+.editorial-item h3 { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; font-family: var(--font-head); }
+.editorial-item p { margin: 0; font-size: 11.5px; color: var(--muted); font-family: var(--font-mono); }
+
+.pending-panel, .readiness-panel, .type-panel { padding-bottom: 14px; }
+.pending-items, .pending-list { list-style: none; margin: 0; padding: 0 18px; }
+.pending-items li { padding: 8px 0; border-top: 1px dashed var(--border); font-size: 12px; }
+.pending-items li:first-child { border-top: 0; }
+.pending-id { font-weight: 700; color: var(--accent); }
+.pending-items p { margin: 2px 0; color: var(--text); }
+.pending-items small { color: var(--muted); }
+.quiet-empty { display: flex; align-items: center; gap: 11px; margin: 4px 18px 8px; padding: 12px; background: var(--st-green-bg); color: var(--st-green); border-radius: var(--radius); }
+.quiet-empty strong, .quiet-empty small { display: block; color: var(--st-green); }
+.quiet-empty small { font-size: 11px; opacity: .85; margin-top: 2px; }
+.r-summary { margin: 0 18px 10px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.r-bar-row { display: grid; grid-template-columns: 50px 1fr 22px; align-items: center; gap: 10px; padding: 5px 18px; font-size: 12px; color: var(--muted); }
+.r-bar-row b { text-align: right; color: var(--text); }
+.r-bar-track { height: 6px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.r-bar-track i { display: block; height: 100%; background: var(--accent); border-radius: 6px; }
+.type-bar-row { display: grid; grid-template-columns: 1fr 30px; gap: 4px 10px; padding: 7px 18px 3px; font-size: 12px; }
+.type-bar-row > div:first-child { display: flex; align-items: center; gap: 8px; }
+.type-bar-row strong { text-align: right; }
+.type-track { grid-column: 1 / -1; height: 4px; background: var(--surface-2); overflow: hidden; }
+.type-track i { display: block; height: 100%; background: var(--accent); opacity: .7; }
+.type-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
+.type-dot[data-color="indigo"] { background: #6366f1; } .type-dot[data-color="amber"] { background: #d99a26; } .type-dot[data-color="cyan"] { background: #16a3b8; } .type-dot[data-color="green"] { background: #34a26f; }
+
+.catalog-controls { padding: 14px 16px; margin-bottom: 18px; }
+.catalog-search-row { display: flex; align-items: center; gap: 12px; }
+.inline-search { flex: 1; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--muted); }
+.inline-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+.inline-search input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 13.5px; color: var(--text); }
+.inline-search.large { padding: 12px 15px; }
+.inline-search.large input { font-size: 15px; }
+.view-switch { display: inline-flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+.view-switch button { border: 0; background: transparent; padding: 7px 10px; color: var(--muted); border-left: 1px solid var(--border); }
+.view-switch button:first-child { border-left: 0; }
+.view-switch button.active { background: var(--accent-soft); color: var(--accent); }
+.filter-selects { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 12px; }
+.filter-selects label { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.filter-selects select { padding: 6px 28px 6px 9px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; }
+.filter-bottom { display: flex; align-items: center; gap: 14px; margin-top: 11px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.check-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.check-label input { accent-color: var(--accent); }
+.count-text { margin-left: auto; font-size: 11px; }
+.catalog-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+.catalog-group-head { font-size: 14px; color: var(--text); margin: 18px 0 2px; font-family: var(--font-head); }
+.catalog-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; align-items: start; }
+.board-col { min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.board-col-head { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 10px; font-size: 13px; }
+.board-col-head b { font-size: 12px; color: var(--muted); }
+.board-card { display: flex; flex-direction: column; gap: 9px; padding: 13px; margin-bottom: 8px; background: var(--card-inner); border: 1px solid var(--border); border-radius: calc(var(--radius) - 2px); }
+.board-card:hover { border-color: var(--accent); }
+.board-card > span { font-size: 11px; color: var(--accent); font-weight: 600; }
+.board-card > strong { font-size: 13.5px; line-height: 1.4; font-weight: 600; }
+.board-card > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+.board-card small { font-size: 10.5px; color: var(--muted); }
+.catalog-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; }
+.catalog-sidebar { position: sticky; top: 88px; }
+.facet-block { padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.facet-block h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 8px; }
+.facet-link { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; padding: 7px 10px; text-align: left; color: var(--text); border-radius: var(--radius); font-size: 13px; }
+.facet-link span:last-child { margin-left: auto; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
+.facet-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.doc-table-wrap { overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.doc-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+.doc-table th { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; padding: 11px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); white-space: nowrap; font-family: var(--font-body); }
+.doc-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.doc-table tr:last-child td { border-bottom: 0; }
+.doc-table tbody tr:hover { background: var(--surface-2); }
+.table-title { font-weight: 550; line-height: 1.45; display: block; }
+.table-title:hover { color: var(--accent); }
+.table-snippet { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.doc-top-anchor { scroll-margin-top: 90px; }
+.doc-breadcrumb { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin-bottom: 20px; }
+.doc-breadcrumb a { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 550; }
+.doc-hero { margin-bottom: 28px; }
+.doc-id-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.doc-id-chip { padding: 4px 10px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
+.stagnant-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+.doc-hero h1 { font-family: var(--font-head); font-size: clamp(26px, 3.2vw, 40px); max-width: 980px; line-height: 1.22; letter-spacing: -.03em; margin-bottom: 16px; }
+.chain-alert { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--st-amber-bd); background: var(--st-amber-bg); color: var(--st-amber); border-radius: var(--radius); margin-bottom: 14px; font-size: 13px; }
+.chain-alert p { margin: 2px 0 0; color: var(--text); }
+.chain-alert a { color: var(--accent); font-family: var(--font-mono); font-weight: 700; text-decoration: underline; }
+.doc-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr) 270px; gap: 26px; align-items: start; }
+.toc-sticky { position: sticky; top: 88px; }
+.toc-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 10px; }
+.toc-item { display: block; font-size: 12.5px; line-height: 1.4; padding: 6px 0 6px 10px; color: var(--muted); border-left: 2px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-item.sub { padding-left: 24px; font-size: 11.5px; }
+.toc-item:hover, .toc-item.active { color: var(--accent); border-left-color: var(--accent); }
+.toc-pager-mini { display: flex; justify-content: space-between; margin-top: 16px; font-size: 11px; color: var(--accent); }
+.doc-article { min-width: 0; max-width: 840px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 10px 36px 28px; box-shadow: 0 10px 34px rgba(61,52,32,.045); }
+.doc-section { padding: 24px 0; border-bottom: 1px solid var(--border); scroll-margin-top: 86px; }
+.doc-section:last-of-type { border-bottom: 0; }
+.sec-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.doc-section h2 { font-size: 26px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.doc-article h3 { font-size: 18px; margin: 22px 0 9px; scroll-margin-top: 90px; }
+.doc-article h4 { font-size: 15px; margin: 18px 0 8px; scroll-margin-top: 90px; }
+.doc-article h5, .doc-article h6 { font-size: 14px; margin: 14px 0 6px; scroll-margin-top: 90px; }
+.doc-article p { font-size: 15px; line-height: 1.82; margin: 0 0 13px; }
+.doc-article ul, .doc-article ol { margin: 8px 0 15px; padding-left: 22px; font-size: 14px; line-height: 1.75; }
+.doc-article li { margin-bottom: 5px; }
+.doc-article li::marker { color: var(--accent); }
+.doc-article code { font-family: var(--font-mono); font-size: .88em; background: var(--code-bg); padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.doc-article pre { background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; overflow: auto; max-height: 480px; margin: 14px 0 18px; }
+.doc-article pre code { background: transparent; padding: 0; font-size: 12px; line-height: 1.65; white-space: pre; }
+.doc-article blockquote { margin: 14px 0; padding: 8px 16px; border-left: 3px solid var(--accent); background: var(--accent-soft); color: var(--text); }
+.doc-article blockquote p { margin: 3px 0; }
+.doc-article a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: transparent; }
+.doc-article a:hover { text-decoration-color: currentColor; }
+.doc-article a.doc-ref { font-family: var(--font-mono); font-size: .88em; text-decoration: none; font-weight: 600; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; }
+.doc-article a.doc-ref:hover { text-decoration: underline; }
+.table-wrap { overflow-x: auto; margin: 14px 0 18px; }
+.doc-article table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.doc-article th, .doc-article td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; line-height: 1.55; }
+.doc-article th { background: var(--surface-2); font-weight: 650; }
+.doc-article hr { border: 0; border-top: 1px solid var(--border); margin: 20px 0; }
+.flash-section { animation: flashBg 1.7s ease-out; }
+@keyframes flashBg { 0% { background: rgba(245, 200, 76, .28); } 100% { background: transparent; } }
+.doc-pager { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding-top: 22px; border-top: 1px solid var(--border); }
+.pager-card { display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; background: var(--surface-2); border-radius: var(--radius); }
+.pager-card.next { text-align: right; }
+.pager-card small { font-size: 11px; color: var(--muted); }
+.pager-card strong { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.pager-card:hover strong { color: var(--accent); }
+.doc-inspector { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow: auto; }
+.inspector-card { padding: 14px 15px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.inspector-card h4 { font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+.meta-dl { margin: 0; }
+.meta-dl > div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 11.5px; border-top: 1px dashed var(--border); }
+.meta-dl > div:first-child { border-top: 0; }
+.meta-dl dt { color: var(--muted); flex: 0 0 auto; }
+.meta-dl dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; word-break: break-word; }
+.rel-block { margin-bottom: 12px; }
+.rel-block:last-child { margin-bottom: 0; }
+.rel-block h4 { font-size: 11.5px; margin-bottom: 6px; color: var(--text); display: flex; justify-content: space-between; }
+.rel-block h4 span { color: var(--muted); }
+.rel-links { list-style: none; padding: 0; margin: 0; }
+.rel-links li { padding: 6px 0; border-top: 1px dashed var(--border); position: relative; }
+.rel-links a { display: block; }
+.rel-links a > span { font-size: 11px; color: var(--accent); font-weight: 600; }
+.rel-links p { font-size: 11.5px; margin: 1px 0 0; color: var(--text); line-height: 1.4; }
+.rel-links a:hover p { color: var(--accent); }
+.rel-tag { font-size: 9.5px; color: var(--muted); }
+.rev-mini { list-style: none; padding: 0; margin: 0; font-size: 11px; }
+.rev-mini li { display: flex; justify-content: space-between; padding: 4px 0; border-top: 1px dashed var(--border); }
+.rev-mini small { color: var(--muted); }
+.sup-info { margin-top: 10px; }
+.raw-details { font-size: 11px; color: var(--muted); padding: 4px; }
+.raw-details summary { cursor: pointer; }
+
+.kb-lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin-bottom: 22px; }
+.kb-lib-card { padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); display: flex; flex-direction: column; gap: 8px; }
+.kb-lib-card:hover, .kb-lib-card.active { border-color: var(--accent); }
+.kb-lib-card > span { font-size: 10px; color: var(--accent); font-weight: 700; }
+.kb-lib-card h3 { font-size: 19px; }
+.kb-lib-card p { color: var(--muted); font-size: 12px; margin: 0; }
+.kb-lib-card strong { font-size: 11px; color: var(--muted); }
+.kb-file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+.kb-file-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.kb-file-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+.kb-file-card h3 { font-size: 17px; margin: 10px 0 6px; }
+.kb-file-card h3 a:hover { color: var(--accent); }
+.path-line { font-size: 11px; color: var(--muted); word-break: break-all; }
+.kb-head-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.kb-head-chips a { font-size: 11px; padding: 3px 8px; background: var(--surface-2); color: var(--muted); border-radius: 4px; }
+.kb-head-chips a:hover { color: var(--accent); }
+.kb-index-doc { margin-bottom: 20px; }
+.search-hits-panel { padding-bottom: 10px; margin-bottom: 18px; }
+.kb-hit { display: block; padding: 9px 18px; border-top: 1px solid var(--border); font-size: 12.5px; }
+.kb-hit span { font-size: 11px; color: var(--accent); }
+.kb-hit p { margin: 2px 0 0; }
+.kb-hit:hover { background: var(--surface-2); }
+.kb-reader-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 26px; align-items: start; }
+.kb-article { max-width: none; }
+.raw-lines-panel { margin-top: 20px; border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius); padding: 12px 16px; }
+.raw-lines-panel summary { cursor: pointer; font-weight: 600; font-size: 12px; }
+.raw-lines { margin-top: 12px; background: var(--code-bg); padding: 10px 0; overflow: auto; max-height: 520px; }
+.raw-line { display: flex; font-size: 12px; line-height: 1.65; }
+.raw-line .line-no { width: 56px; flex: 0 0 auto; text-align: right; padding-right: 14px; color: var(--muted); user-select: none; }
+.raw-line code { background: transparent; padding: 0; white-space: pre; }
+.big-search-form { display: flex; gap: 10px; padding: 12px; margin-bottom: 14px; }
+.search-scope-tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.search-scope-tabs a { padding: 6px 13px; border-radius: var(--radius); color: var(--muted); font-size: 12.5px; border: 1px solid transparent; }
+.search-scope-tabs a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; border-color: var(--accent-soft); }
+.search-summary { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; }
+.search-group { margin-bottom: 26px; }
+.search-group > h2 { font-size: 17px; margin-bottom: 10px; }
+.search-group > h2 span { font-size: 12px; color: var(--muted); margin-left: 4px; }
+.diag-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
+.code-block { margin: 4px 18px 16px; padding: 14px; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.6; white-space: pre-wrap; max-height: 420px; overflow: auto; }
+.sub-panel-title { font-size: 13px; margin: 8px 18px; }
+.example-item { margin: 0 18px 10px; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.example-item summary { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--surface-2); cursor: pointer; font-size: 11.5px; }
+.example-item summary span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.example-item summary b { font-size: 11px; color: var(--accent); flex: 0 0 auto; }
+.example-row { display: flex; gap: 10px; padding: 9px 12px; border-top: 1px solid var(--border); font-size: 12px; }
+.example-row > span { color: var(--accent); font-size: 11px; flex: 0 0 auto; }
+.example-row strong { display: block; font-weight: 550; }
+.example-row p { margin: 2px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.empty-state { padding: 28px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.empty-state h3 { color: var(--text); font-size: 17px; }
+.empty-state p { margin: 0; font-size: 13px; max-width: 480px; }
+.empty-state.large { padding: 56px 24px; background: var(--surface); border: 1px dashed var(--border); border-radius: var(--radius-lg); }
+
+.toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(12px); opacity: 0; pointer-events: none; z-index: 120; background: #222a26; color: #fffdf8; padding: 9px 16px; border-radius: 8px; font-size: 13px; transition: opacity .18s, transform .18s; box-shadow: 0 8px 30px rgba(0,0,0,.2); }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+@media (max-width: 1220px) {
+  .doc-layout { grid-template-columns: 190px minmax(0, 1fr); }
+  .doc-inspector { position: static; max-height: none; grid-column: 2; display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .paper-grid { grid-template-columns: minmax(0, 1fr) 290px; }
+}
+@media (max-width: 980px) {
+  .rail { position: static; width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 14px; }
+  .rail-caption, .rail-note, .rail-foot { display: none; }
+  .rail-nav { flex-direction: row; flex-wrap: wrap; padding: 0; margin-left: auto; }
+  .rail-nav .nav-item { padding: 7px 10px; }
+  .workspace { margin-left: 0; }
+  .topbar { top: 0; padding: 10px 20px; flex-wrap: wrap; gap: 10px; }
+  .crumb { flex: 1 1 100%; font-size: 13px; }
+  .global-search-box { flex: 1 1 100%; max-width: none; }
+  .paper-grid, .diag-grid, .catalog-layout, .kb-reader-layout, .doc-layout { grid-template-columns: minmax(0, 1fr); }
+  .catalog-layout > *, .paper-grid > *, .doc-layout > *, .catalog-sidebar, .catalog-controls, .catalog-search-row, .facet-link { min-width: 0; }
+  .inline-search input { width: 100%; }
+  .catalog-sidebar { position: static; }
+  .facet-block { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding-bottom: 10px; margin-bottom: 10px; }
+  .facet-block h3 { width: 100%; margin-bottom: 2px; }
+  .facet-link { width: auto; padding: 5px 10px; border: 1px solid var(--border); }
+  .facet-link span:last-child { margin-left: 6px; }
+  .metric-strip { grid-template-columns: repeat(3, 1fr); gap: 14px 0; }
+  .doc-toc { position: static; }
+  .toc-sticky { position: static; }
+  .toc-nav { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; }
+  .toc-title, .toc-item.sub, .toc-pager-mini { display: none; }
+  .toc-item { flex: 0 0 auto; border-left: 0; border-bottom: 2px solid transparent; padding: 5px 9px; }
+  .doc-inspector { grid-column: auto; }
+}
+@media (max-width: 680px) {
+  .view-root { padding: 20px 14px 80px; }
+  .metric-strip { grid-template-columns: repeat(2, 1fr); }
+  .paper-hero { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .edition-box { text-align: left; }
+  .doc-article { padding: 4px 18px 20px; }
+  .doc-pager { grid-template-columns: 1fr; }
+}
+
 </style>
-<header>
-  <a class="brand" href="#/"><span id="brand-name">文档</span><small>文档预览</small></a>
-  <form id="global-search" role="search" class="global-search">
-    <input id="global-q" type="search" placeholder="搜索文档编号、标题、正文、知识库、挂起项…（按 / 聚焦）" aria-label="全局搜索">
-  </form>
-  <nav id="nav" aria-label="页面"></nav>
-  <span id="snapshot" class="meta"></span>
-</header>
-<main id="main"></main>
+</head>
+<body>
+<div id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script id="payload" type="application/json">__AGENT_DOCS_DATA_JSON__</script>
 <script>
-"use strict";
-const data = JSON.parse(document.getElementById("payload").textContent);
-const {docs, stats} = data.documentation;
-const meta = data.meta || {};
-const searchSpec = meta.search || {};
-const pendingData = data.pending || {items: [], error: ""};
-const pendingItems = pendingData.items || [];
-const byId = new Map(docs.map(doc => [doc.id, doc]));
-const files = new Map((data.knowledge && data.knowledge.files || []).map(file => [file.path, file]));
-const main = document.getElementById("main");
-const toastEl = document.getElementById("toast");
-const model = data.documentation.status_model || {statuses:["生效","待办","已完成","搁置","已废弃","已删除"],
-  historical:["已废弃","已删除"],
-  recent_statuses:["生效","待办","已完成"],
-  readiness:["进行中","可做","待排期","保留","待定","阻塞"],
-  readiness_kinds:["todo"],
-  kinds:[{id:"decision",label:"决策"},{id:"spec",label:"规范"},{id:"manual",label:"手册"},
-    {id:"todo",label:"任务"},{id:"draft",label:"草稿"},{id:"archive",label:"归档"}]};
-const states = model.statuses;
-const historical = new Set(model.historical || ["已废弃", "已删除"]);
-const readinessValues = model.readiness || ["进行中", "可做", "待排期", "保留", "待定", "阻塞"];
-const readinessKinds = new Set(model.readiness_kinds || ["todo"]);
-const kinds = Object.fromEntries(model.kinds.map(kind => [kind.id, kind.label]));
-const NAV = [["overview", "#/", "概览"], ["docs", "#/docs", "文档"], ["knowledge", "#/knowledge", "知识库"], ["ai", "#/ai", "诊断"]];
-const SEARCH_WEIGHTS = searchSpec.weights
-  ? [searchSpec.weights.id, searchSpec.weights.title, searchSpec.weights.headings, searchSpec.weights.body]
-  : [14, 8, 4, 1];
-const SEARCH_ID_EXACT = searchSpec.id_exact || 1000;
-const SEARCH_PARTIAL = searchSpec.partial !== false;
-const catalogState = {docs: {query: "", kind: "", status: "", readiness: "", sort: "updated", group: "kind", archive: false},
-  knowledge: {query: "", library: ""}};
-const projectName = meta.project || "文档";
-let activeObserver = null;
-let currentView = "";
-let pendingRestore = null;
+(function () {
+  "use strict";
+  const data = JSON.parse(document.getElementById("payload").textContent);
+  const docs = data.documentation.docs || [];
+  const stats = data.documentation.stats || {};
+  const model = data.documentation.status_model || {};
+  const meta = data.meta || {};
+  const kbFiles = (data.knowledge && data.knowledge.files) || [];
+  const pendingData = data.pending || { items: [], error: "" };
+  const pendingItems = pendingData.items || [];
+  const examples = data.examples || [];
+  const byId = new Map(docs.map(d => [d.id, d]));
+  const fileByPath = new Map(kbFiles.map(f => [f.path, f]));
+  const kinds = Object.fromEntries((model.kinds || [
+    { id: "decision", label: "决策" }, { id: "spec", label: "规范" },
+    { id: "manual", label: "手册" }, { id: "todo", label: "任务" },
+    { id: "draft", label: "草稿" }, { id: "archive", label: "归档" }
+  ]).map(k => [k.id, k.label]));
+  const statuses = model.statuses || ["生效", "待办", "已完成", "搁置", "已废弃", "已删除"];
+  const historical = new Set(model.historical || ["已废弃", "已删除"]);
+  const readinessValues = model.readiness || ["进行中", "可做", "待排期", "保留", "待定", "阻塞"];
+  const searchSpec = meta.search || {};
+  const SEARCH_WEIGHTS = Array.isArray(searchSpec.weights)
+    ? searchSpec.weights
+    : [14, 8, 4, 1].map((w, i) => (searchSpec.weights && [searchSpec.weights.id, searchSpec.weights.title, searchSpec.weights.headings, searchSpec.weights.body][i]) || w);
+  const SEARCH_ID_EXACT = searchSpec.id_exact || 1000;
+  const SEARCH_PARTIAL = searchSpec.partial !== false;
+  const asOf = meta.data_as_of || new Date().toISOString().slice(0, 10);
+  let main = null;
+  let activeObserver = null;
+  let overviewTaskTab = "open";
+  let overviewSort = "updated";
+  let globalTimer = null;
+  let gdItems = [];
+  let gdIndex = 0;
+  let gdOpen = false;
+  let restoreScrollNext = false;
 
-document.title = projectName + " · 文档";
-document.getElementById("brand-name").textContent = projectName;
-document.getElementById("snapshot").textContent = meta.data_as_of
-  ? "数据截至 " + meta.data_as_of + " · " + (meta.docs || docs.length) + " 篇"
-  : "离线快照 " + data.snapshot;
-
-function el(tag, text, parent, cls) {
-  const node = document.createElement(tag);
-  if (text != null) node.textContent = text;
-  if (cls) node.className = cls;
-  if (parent) parent.append(node);
-  return node;
-}
-function link(parent, text, href, cls) {
-  const node = el("a", text, parent, cls);
-  node.href = href;
-  return node;
-}
-function card(parent, title) {
-  const box = el("section", null, parent, "card");
-  if (title) el("h2", title, box);
-  return box;
-}
-function docLink(parent, id, suffix = "") {
-  return byId.has(id) ? link(parent, id + suffix, "#/doc/" + id) : el("span", id, parent);
-}
-function kbHref(path, line) {
-  return "#/kb/" + encodeURIComponent(path) + (line ? "/" + line : "");
-}
-function statusBadge(status) {
-  const node = el("span", status, null, "status");
-  node.dataset.status = status;
-  return node;
-}
-function readinessBadge(value) {
-  const label = value || "未标注";
-  const node = el("span", "就绪 " + label, null, "readiness");
-  node.dataset.readiness = label;
-  node.title = "就绪度：" + label;
-  node.setAttribute("aria-label", "就绪度：" + label);
-  return node;
-}
-function toast(text) {
-  toastEl.textContent = text;
-  toastEl.classList.add("show");
-  clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => toastEl.classList.remove("show"), 1600);
-}
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      toast("已复制");
-      return;
-    }
-  } catch (error) {}
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.append(area);
-  area.select();
-  try {
-    document.execCommand("copy");
-    toast("已复制");
-  } catch (error) {
-    toast("复制失败，请手动复制");
-  }
-  area.remove();
-}
-function baseHref() {
-  return location.href.split("#")[0];
-}
-function resolveLink(target, source) {
-  if (/^https?:\/\/[^\s]+$/i.test(target)) return target;
-  const pathname = target.split("#")[0].replace(/^\.\//, "");
-  if (!pathname || /^[a-z]+:|^[\\/]/i.test(pathname)) return "";
-  const parts = pathname.startsWith(".agov/") ? [] : source.split("/").slice(0, -1);
-  for (const part of pathname.split("/")) {
-    if (part === "..") parts.pop();
-    else if (part !== ".") parts.push(part);
-  }
-  const resolved = parts.join("/");
-  const library = resolved.replace(/\/$/, "").split("/");
-  if (library.length === 3 && library[0] === ".agov" && library[1] === "knowledge"
-      && [...files.values()].some(file => file.library === library[2])) {
-    return "#/knowledge/" + encodeURIComponent(library[2]);
-  }
-  const match = /(?:^|\/)([A-Z]-\d{3,})\.md$/.exec(resolved);
-  if (match && byId.has(match[1])) return "#/doc/" + match[1];
-  return files.has(resolved) ? kbHref(resolved) : "";
-}
-function inline(parent, text, source) {
-  const tokens = /\x60([^\x60]+)\x60|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^()\s]+)\)|\b([A-Z]-\d{3,})\b/g;
-  let end = 0;
-  for (const part of text.matchAll(tokens)) {
-    parent.append(text.slice(end, part.index));
-    if (part[1]) {
-      const href = resolveLink(part[1], source);
-      const wrapper = href && href.startsWith("#/") ? link(parent, null, href) : parent;
-      el("code", part[1], wrapper);
-    }
-    else if (part[2]) el("strong", part[2], parent);
-    else if (part[3]) {
-      const href = resolveLink(part[4], source);
-      if (href) link(parent, part[3], href).rel = "noreferrer";
-      else parent.append(part[0]);
-    } else docLink(parent, part[5]);
-    end = part.index + part[0].length;
-  }
-  parent.append(text.slice(end));
-}
-function markdown(parent, text, source, collect) {
-  const lines = String(text).split(/\r?\n/);
-  const itemRe = /^\s*(?:[-*+]|\d+\.)\s+(.+)$/;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (!line.trim()) continue;
-    const fence = /^\s{0,3}(\x60{3,}|~{3,})/.exec(line);
-    const heading = /^\s{0,3}(#{1,6})\s+(.+)$/.exec(line);
-    const item = itemRe.exec(line);
-    const target = "line-" + (i + 1);
-    if (fence) {
-      const block = el("pre", null, parent);
-      block.id = target;
-      const code = [];
-      while (++i < lines.length && !lines[i].trim().startsWith(fence[1])) code.push(lines[i]);
-      el("code", code.join("\n"), block);
-    } else if (heading) {
-      const level = Math.min(heading[1].length + 1, 6);
-      const title = el("h" + level, null, parent);
-      title.id = target;
-      inline(title, heading[2], source);
-      if (collect) collect.push({id: target, text: heading[2], level: heading[1].length});
-    } else if (item) {
-      const list = el(/^\s*\d+\./.test(line) ? "ol" : "ul", null, parent);
-      inline(el("li", null, list), item[1], source);
-      list.lastChild.id = target;
-      while (itemRe.test(lines[i + 1] || "")) {
-        inline(el("li", null, list), itemRe.exec(lines[++i])[1], source);
-        list.lastChild.id = "line-" + (i + 1);
-      }
-    } else if (/^\s*\|/.test(line) && /^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$/.test(lines[i + 1] || "")) {
-      const table = el("table", null, el("div", null, parent, "table-wrap"));
-      const cells = (value, row, tag) => value.trim().slice(1, -1).split("|")
-        .forEach(cell => inline(el(tag, null, row), cell.trim(), source));
-      cells(line, el("tr", null, el("thead", null, table)), "th");
-      table.id = target;
-      const body = el("tbody", null, table);
-      i++;
-      while (/^\s*\|.*\|\s*$/.test(lines[i + 1] || "")) {
-        const row = el("tr", null, body);
-        cells(lines[++i], row, "td");
-        row.id = "line-" + (i + 1);
-      }
-    } else {
-      const paragraph = el(/^\s*>/.test(line) ? "blockquote" : "p", null, parent);
-      paragraph.id = target;
-      inline(paragraph, line.replace(/^\s*>\s?/, ""), source);
-    }
-  }
-}
-
-// ---------------------------------------------------------------- 预处理索引
-
-function cleanInline(text) {
-  return String(text || "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\x60([^\x60]+)\x60/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/\s+/g, " ").trim();
-}
-function extractNextStep(doc) {
-  const sections = doc.sections || [];
-  const preferred = sections.find(section => /待处理|下一步|待办|行动/.test((section.heading || "") + " " + (section.kind || "")));
-  const ordered = preferred ? [preferred, ...sections.filter(s => s !== preferred)] : sections;
-  for (const section of ordered) {
-    const lines = String(section.body || "").split(/\r?\n/);
-    for (const raw of lines) {
-      const m = /^\s*(?:[-*+]|\d+\.)\s+(.+)$/.exec(raw);
-      if (m) return {text: cleanInline(m[1]), seq: section.seq, heading: section.heading || section.kind || ""};
-    }
-    for (const raw of lines) {
-      const line = raw.trim();
-      if (line && !/^#/.test(line)) return {text: cleanInline(line), seq: section.seq, heading: section.heading || section.kind || ""};
-    }
-  }
-  return {text: "", seq: null, heading: ""};
-}
-function daysSince(value) {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(String(value || ""))) return null;
-  const stamp = Date.parse(String(value).slice(0, 10) + "T00:00:00");
-  if (Number.isNaN(stamp)) return null;
-  return Math.max(0, Math.floor((Date.now() - stamp) / 86400000));
-}
-const index = docs.map(doc => {
-  const sections = (doc.sections || []).map(section => ({
-    seq: section.seq, kind: section.kind, heading: section.heading, body: section.body,
-    h: (section.heading || section.kind || "").toLowerCase(),
-    b: (section.body || "").toLowerCase()
-  }));
-  const next = doc.kind === "todo" ? extractNextStep(doc) : {text: "", seq: null, heading: ""};
-  return {
-    doc, sections,
-    ident: String(doc.id || "").toLowerCase(),
-    title: String(doc.title || "").toLowerCase(),
-    headings: sections.map(section => section.h).join(" "),
-    bodies: sections.map(section => section.b).join(" "),
-    nextStep: next.text, nextSeq: next.seq, nextHeading: next.heading,
-    prefix: String(doc.id || "").split("-")[0],
-    series: (() => {
-      const m = /-(\d+)$/.exec(String(doc.id || ""));
-      return m ? String(doc.id).split("-")[0] + "-" + String(Math.floor(Number(m[1]) / 10) * 10).padStart(2, "0") + "x" : "";
-    })()
+  const ICONS = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/>',
+    file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    book: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>',
+    pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    terminal: '<path d="m4 17 6-5-6-5M12 19h8"/>',
+    chevron: '<path d="m9 6 6 6-6 6"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/>'
   };
-});
-const indexById = new Map(index.map(item => [item.doc.id, item]));
-function pendingForDoc(doc) {
-  const anchors = String(doc.anchor || "").split(/[;,]/).map(value => value.trim()).filter(Boolean);
-  return pendingItems.filter(item => {
-    const target = String(item.target || "").trim();
-    if (target && target === doc.id) return true;
-    if (target && anchors.some(anchor => anchor === target || anchor.startsWith(target.replace(/\/$/, "") + "/"))) return true;
-    return String(item.text || "").includes(doc.id);
-  });
-}
-function pendingByTarget() {
-  const map = new Map();
-  for (const item of pendingItems) {
-    const target = String(item.target || "").trim();
-    if (target && byId.has(target)) {
-      if (!map.has(target)) map.set(target, []);
-      map.get(target).push(item);
-    }
+  function ico(name, size) {
+    return '<svg class="ico" width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.file) + "</svg>";
   }
-  return map;
-}
+  function esc(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function baseHref() { return location.href.split("#")[0]; }
+  function docHref(id, seq, extra) {
+    let h = "#/doc/" + encodeURIComponent(id);
+    if (seq != null && seq !== "") h += "/" + encodeURIComponent(seq);
+    const params = new URLSearchParams(extra || {});
+    const qs = params.toString();
+    return qs ? h + "?" + qs : h;
+  }
+  function kbHref(path, line) {
+    return "#/kb/" + encodeURIComponent(path) + (line ? "/" + encodeURIComponent(line) : "");
+  }
+  function libName(file) { return file.library || "通用约定"; }
+  function daysSince(value) {
+    if (!value) return null;
+    const a = Date.parse(value.slice(0, 10) + "T00:00:00");
+    const b = Date.parse(asOf.slice(0, 10) + "T00:00:00");
+    return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.round((b - a) / 86400000)) : null;
+  }
+  function cleanText(text) {
+    return String(text || "").replace(/```[\s\S]*?```/g, " ").replace(/[`*_>#|]/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function extractNextStep(doc) {
+    const pref = (doc.sections || []).filter(s => /下一步|待处理|目标|验收|决策|步骤/.test(s.heading || ""));
+    const pool = pref.length ? pref : (doc.sections || []);
+    for (const s of pool) {
+      const text = cleanText(s.body);
+      if (text) return text.slice(0, 145) + (text.length > 145 ? "…" : "");
+    }
+    return "暂无摘要正文";
+  }
+  function pendingForDoc(doc) {
+    return pendingItems.filter(p => String(p.target || "").includes(doc.id) || String(p.text || "").includes(doc.id));
+  }
+  function statusBadge(status) {
+    return '<span class="status-badge" data-status="' + esc(status) + '"><i></i>' + esc(status) + "</span>";
+  }
+  function readinessBadge(value) {
+    const v = value || "未标注";
+    return '<span class="readiness-badge" data-readiness="' + esc(v) + '" title="就绪度：' + esc(v) + '">' + esc(v) + "</span>";
+  }
+  function kindBadge(kind) {
+    return '<span class="kind-badge">' + esc(kinds[kind] || kind) + "</span>";
+  }
+  function typeColor(kind) {
+    return { decision: "indigo", spec: "amber", manual: "cyan", todo: "green", draft: "slate", archive: "slate" }[kind] || "indigo";
+  }
 
-// ---------------------------------------------------------------- 检索
-
-function cjkBigrams(text) {
-  const grams = [];
-  const runs = String(text || "").toLowerCase().match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g) || [];
-  for (const run of runs) {
-    if (run.length === 1) grams.push(run);
-    else for (let i = 0; i < run.length - 1; i++) grams.push(run.slice(i, i + 2));
-  }
-  return [...new Set(grams)];
-}
-function splitWords(query) {
-  return [...new Set(String(query || "").toLowerCase().trim().split(/\s+/).filter(Boolean))];
-}
-function escapeRegExp(text) {
-  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-function highlightInto(parent, text, words) {
-  const value = String(text == null ? "" : text);
-  if (!words || !words.length) { parent.append(value); return; }
-  const re = new RegExp(words.map(escapeRegExp).join("|"), "ig");
-  let last = 0;
-  for (const match of value.matchAll(re)) {
-    if (match.index > last) parent.append(value.slice(last, match.index));
-    el("mark", match[0], parent);
-    last = match.index + match[0].length;
-  }
-  parent.append(value.slice(last));
-}
-function excerpt(text, words, width = 115) {
-  const flat = String(text || "")
-    .replace(/\*\*([^*]+)\*\*/g, "$1")
-    .replace(/\x60([^\x60]+)\x60/g, "$1")
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/\s+/g, " ").trim();
-  const lower = flat.toLowerCase();
-  const positions = words.map(word => lower.indexOf(word)).filter(pos => pos >= 0);
-  const start = Math.max(0, (positions.length ? Math.min(...positions) : 0) - 25);
-  return (start ? "…" : "") + flat.slice(start, start + width)
-    + (start + width < flat.length ? "…" : "");
-}
-function searchDocs(query, filters = {}) {
-  const raw = String(query || "").trim();
-  const words = splitWords(raw);
-  const pool = index.filter(item => {
-    const doc = item.doc;
-    if (filters.kind && doc.kind !== filters.kind) return false;
-    if (filters.status && doc.status !== filters.status) return false;
-    if (filters.readiness) {
-      if (!readinessKinds.has(doc.kind)) return false;
-      if ((doc.readiness || "未标注") !== filters.readiness) return false;
-    }
-    if (!filters.status && !filters.archive && historical.has(doc.status)) return false;
-    return true;
+  // ---------------------------------------------------------------- 检索索引（与 CLI 权重对齐）
+  const index = docs.map(doc => {
+    const sections = (doc.sections || []).map(s => ({
+      seq: s.seq, heading: s.heading || s.kind || "", body: s.body || "",
+      h: String(s.heading || s.kind || "").toLowerCase(), b: String(s.body || "").toLowerCase()
+    }));
+    return {
+      doc,
+      ident: doc.id.toLowerCase(),
+      title: String(doc.title || "").toLowerCase(),
+      headings: sections.map(s => s.h).join(" "),
+      bodies: sections.map(s => s.b).join(" "),
+      sections
+    };
   });
-  if (!words.length) return {words, hits: [], pool: pool.map(item => item.doc)};
-  const gramsByWord = words.map(cjkBigrams);
-  const hits = [];
-  for (const item of pool) {
-    const fields = [item.ident, item.title, item.headings, item.bodies];
-    let total = 0;
-    let matched = true;
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i];
-      let best = 0;
-      for (let f = 0; f < fields.length; f++) {
-        if (fields[f].includes(word)) best = Math.max(best, SEARCH_WEIGHTS[f]);
-      }
-      if (!best && SEARCH_PARTIAL) {
-        const grams = gramsByWord[i];
-        if (grams.length && fields.some(field => grams.some(gram => field.includes(gram)))) best = 1;
-      }
-      if (!best) { matched = false; break; }
-      total += best;
+  const indexById = new Map(index.map(item => [item.doc.id, item]));
+  function cjkBigrams(text) {
+    const grams = [];
+    const runs = String(text || "").toLowerCase().match(/[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]+/g) || [];
+    for (const run of runs) {
+      if (run.length === 1) grams.push(run);
+      else for (let i = 0; i < run.length - 1; i++) grams.push(run.slice(i, i + 2));
     }
-    if (!matched) continue;
-    if (raw.toLowerCase() === item.ident) total += SEARCH_ID_EXACT;
-    const sectionHits = [];
-    for (const section of item.sections) {
-      let score = 0;
+    return [...new Set(grams)];
+  }
+  function splitWords(query) {
+    return [...new Set(String(query || "").toLowerCase().trim().split(/\s+/).filter(Boolean))];
+  }
+  function escapeRegExp(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+  function excerpt(text, words, width) {
+    const flat = cleanText(text);
+    const lower = flat.toLowerCase();
+    const positions = words.map(word => lower.indexOf(word)).filter(pos => pos >= 0);
+    const start = Math.max(0, (positions.length ? Math.min(...positions) : 0) - 25);
+    const w = width || 135;
+    return (start ? "…" : "") + flat.slice(start, start + w) + (start + w < flat.length ? "…" : "");
+  }
+  function markText(text, words) {
+    const s = String(text || "");
+    const keys = (words || []).filter(Boolean).map(String).sort((a, b) => b.length - a.length).slice(0, 12);
+    if (!keys.length) return esc(s);
+    const re = new RegExp("(" + keys.map(escapeRegExp).join("|") + ")", "gi");
+    let out = "", last = 0;
+    for (const m of s.matchAll(re)) {
+      out += esc(s.slice(last, m.index)) + "<mark>" + esc(m[0]) + "</mark>";
+      last = m.index + m[0].length;
+    }
+    return out + esc(s.slice(last));
+  }
+  function hitHref(docId, sectionSeq, words) {
+    return docHref(docId, sectionSeq, (words && words.length) ? { q: words.join(" ") } : null);
+  }
+  function searchDocs(query, filters) {
+    const opts = filters || {};
+    const raw = String(query || "").trim();
+    const words = splitWords(raw);
+    const pool = index.filter(item => {
+      const doc = item.doc;
+      if (opts.kind && doc.kind !== opts.kind) return false;
+      if (opts.status && doc.status !== opts.status) return false;
+      if (opts.readiness && (doc.readiness || "未标注") !== opts.readiness) return false;
+      if (!opts.status && !opts.includeArchive && !opts.archive && historical.has(doc.status)) return false;
+      return true;
+    });
+    if (!words.length) return { words, hits: [], pool: pool.map(item => item.doc) };
+    const gramsByWord = words.map(cjkBigrams);
+    const hits = [];
+    for (const item of pool) {
+      const fields = [item.ident, item.title, item.headings, item.bodies];
+      let total = 0, matched = true;
       for (let i = 0; i < words.length; i++) {
         const word = words[i];
-        if (section.h.includes(word)) score += 3;
-        else if (section.b.includes(word)) score += 1;
-        else if (SEARCH_PARTIAL) {
+        let best = 0;
+        for (let f = 0; f < fields.length; f++) if (fields[f].includes(word)) best = Math.max(best, SEARCH_WEIGHTS[f]);
+        if (!best && SEARCH_PARTIAL) {
           const grams = gramsByWord[i];
-          if (grams.length && grams.some(gram => section.h.includes(gram) || section.b.includes(gram))) score += 1;
+          if (grams.length && fields.some(field => grams.some(gram => field.includes(gram)))) best = 1;
         }
+        if (!best) { matched = false; break; }
+        total += best;
       }
-      if (score > 0) {
-        sectionHits.push({seq: section.seq, heading: section.heading || section.kind || "",
-          score, snippet: excerpt(section.body || section.heading || "", words)});
-      }
-    }
-    sectionHits.sort((a, b) => b.score - a.score || a.seq - b.seq);
-    const primary = sectionHits[0] || null;
-    hits.push({item, doc: item.doc, score: total, sections: sectionHits.slice(0, 4),
-      primary, snippet: primary ? primary.snippet : excerpt(item.doc.title, words)});
-  }
-  hits.sort((a, b) => b.score - a.score || (b.doc.updated || "").localeCompare(a.doc.updated || "")
-    || a.doc.id.localeCompare(b.doc.id));
-  return {words, hits, pool: pool.map(item => item.doc)};
-}
-function knowledgeSectionHit(file, words) {
-  if (!words.length) return null;
-  const lines = file.text.split(/\r?\n/);
-  const headings = file.headings || [];
-  const starts = [{line: 1, heading: ""}, ...headings.filter(heading => heading.line > 1)];
-  if (headings.length && headings[0].line === 1) starts[0] = headings[0];
-  const gramsByWord = words.map(cjkBigrams);
-  let best = null;
-  starts.forEach((section, idx) => {
-    const start = section.line - 1;
-    const end = idx + 1 < starts.length ? starts[idx + 1].line - 1 : lines.length;
-    const heading = (section.heading || "").toLowerCase();
-    const text = lines.slice(start, end).join("\n").toLowerCase();
-    let hits = 0;
-    words.forEach((word, i) => {
-      if (heading.includes(word) || text.includes(word)) hits++;
-      else if (SEARCH_PARTIAL && gramsByWord[i].some(gram => heading.includes(gram) || text.includes(gram))) hits++;
-    });
-    if (!hits) return;
-    let score = hits * 3;
-    words.forEach((word, i) => {
-      if (heading.includes(word)) score += 2;
-      else if (SEARCH_PARTIAL && !text.includes(word) && gramsByWord[i].some(gram => heading.includes(gram))) score += 1;
-    });
-    let matchLine = section.line;
-    for (let line = start; line < end; line++) {
-      const lower = lines[line].toLowerCase();
-      if (words.some((word, i) => lower.includes(word)
-          || (SEARCH_PARTIAL && gramsByWord[i].some(gram => lower.includes(gram))))) {
-        matchLine = line + 1;
-        break;
-      }
-    }
-    if (!best || score > best.score) {
-      const body = lines.slice(matchLine - 1, end).join("\n");
-      best = {section: section.heading || "正文", score, line: matchLine, snippet: excerpt(body, words)};
-    }
-  });
-  return best;
-}
-function searchKnowledge(query, library) {
-  const words = splitWords(query);
-  let pool = [...files.values()];
-  if (library) pool = pool.filter(file => file.library === library);
-  if (!words.length) return {words, hits: [], pool};
-  const gramsByWord = words.map(cjkBigrams);
-  const hits = [];
-  for (const file of pool) {
-    const path = file.path.toLowerCase();
-    const text = String(file.text || "").toLowerCase();
-    let score = 0;
-    let matched = true;
-    for (let i = 0; i < words.length; i++) {
-      const word = words[i];
-      if (path.includes(word)) score += 4;
-      else if (text.includes(word)) score += 1;
-      else if (SEARCH_PARTIAL && gramsByWord[i].some(gram => path.includes(gram) || text.includes(gram))) score += 1;
-      else { matched = false; break; }
-    }
-    if (!matched) continue;
-    hits.push({file, hit: knowledgeSectionHit(file, words), score});
-  }
-  hits.sort((a, b) => b.score - a.score || a.file.path.localeCompare(b.file.path));
-  return {words, hits, pool};
-}
-
-// ---------------------------------------------------------------- 列表行与分组
-
-function hitHref(docId, sectionSeq, words) {
-  const params = new URLSearchParams();
-  if (sectionSeq != null) params.set("sec", String(sectionSeq));
-  if (words && words.length) params.set("q", words.join(" "));
-  const suffix = params.toString();
-  return "#/doc/" + docId + (suffix ? "?" + suffix : "");
-}
-function appendDocMeta(parent, doc, options = {}) {
-  const parts = [kinds[doc.kind] || doc.kind];
-  parts.push("更新 " + doc.updated);
-  const days = daysSince(doc.updated);
-  if (days != null && (doc.status === "待办" || doc.status === "搁置")) parts.push("停滞 " + days + " 天");
-  const related = pendingForDoc(doc);
-  if (related.length) parts.push("关联挂起 " + related.map(item => item.id).join("、"));
-  el("small", parts.join(" · "), parent);
-  const item = indexById.get(doc.id);
-  if (item && item.nextStep && (options.nextStep || doc.kind === "todo") && !options.snippet) {
-    const text = item.nextStep.length > 72 ? item.nextStep.slice(0, 72) + "…" : item.nextStep;
-    if (options.compact && parent.lastChild) {
-      parent.lastChild.append(" · 下一步：" + text);
-    } else {
-      const step = el("div", null, parent, "next-step");
-      el("span", "下一步：", step, "label");
-      step.append(text);
-    }
-  }
-}
-function docRow(parent, doc, options = {}) {
-  const words = options.words || [];
-  const item = indexById.get(doc.id);
-  const hits = options.sections || [];
-  const href = options.href || hitHref(doc.id, options.seq != null ? options.seq : null, words);
-  const multi = hits.length > 1;
-  let row;
-  if (multi) {
-    row = el("div", null, parent, "result");
-    const mainLink = link(row, null, href);
-    mainLink.className = "result-main";
-    const line = el("div", null, mainLink, "result-line");
-    el("strong", doc.id, line);
-    el("span", doc.title, line, "result-title");
-    line.append(" ");
-    line.append(statusBadge(doc.status));
-    appendDocMeta(mainLink, doc, options);
-    if (options.snippet) highlightInto(el("p", null, mainLink, "snippet"), options.snippet, words);
-    const hitBox = el("div", null, row, "hits");
-    for (const hit of hits) {
-      const hitLink = link(hitBox, null, hitHref(doc.id, hit.seq, words), "hit");
-      el("span", hit.heading || "正文", hitLink, "hit-head");
-      highlightInto(el("p", null, hitLink), hit.snippet, words);
-    }
-    return row;
-  }
-  row = link(parent, null, href, "result");
-  const line = el("div", null, row, "result-line");
-  el("strong", doc.id, line);
-  el("span", doc.title, line, "result-title");
-  line.append(" ");
-  line.append(statusBadge(doc.status));
-  if (readinessKinds.has(doc.kind) && (doc.readiness || doc.status === "待办")) {
-    line.append(" ");
-    line.append(readinessBadge(doc.readiness));
-  }
-  appendDocMeta(row, doc, options);
-  if (options.snippet) highlightInto(el("p", null, row, "snippet"), options.snippet, words);
-  return row;
-}
-function sortDocs(list, sort) {
-  const copy = list.slice();
-  if (sort === "id") copy.sort((a, b) => a.id.localeCompare(b.id));
-  else if (sort === "title") copy.sort((a, b) => a.title.localeCompare(b.title, "zh-CN") || a.id.localeCompare(b.id));
-  else if (sort === "stagnant") copy.sort((a, b) => (a.updated || "").localeCompare(b.updated || "") || a.id.localeCompare(b.id));
-  else if (sort === "readiness") {
-    const rank = value => {
-      const index = readinessValues.indexOf(value || "");
-      return index >= 0 ? index : (value ? readinessValues.length + 1 : readinessValues.length);
-    };
-    copy.sort((a, b) => rank(a.readiness) - rank(b.readiness)
-      || (b.updated || "").localeCompare(a.updated || "") || a.id.localeCompare(b.id));
-  }
-  else copy.sort((a, b) => (b.updated || "").localeCompare(a.updated || "") || a.id.localeCompare(b.id));
-  return copy;
-}
-function groupDocs(list, group) {
-  const groups = new Map();
-  for (const doc of list) {
-    let key = "全部";
-    if (group === "kind") key = kinds[doc.kind] || doc.kind;
-    else if (group === "status") key = doc.status;
-    else if (group === "readiness") key = readinessKinds.has(doc.kind) ? ("就绪 " + (doc.readiness || "未标注")) : "非待办";
-    else if (group === "prefix") key = String(doc.id).split("-")[0];
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(doc);
-  }
-  return groups;
-}
-function renderDocList(parent, list, options = {}) {
-  const words = options.words || [];
-  const group = options.group || "none";
-  const hitsById = options.hitsById || null;
-  if (!list.length) {
-    el("p", options.empty || "没有匹配文档；试试清空筛选或搜索编号/关键词。", parent, "empty");
-    return;
-  }
-  const renderRow = doc => {
-    const hit = hitsById ? hitsById.get(doc.id) : null;
-    docRow(parent, doc, {words, snippet: hit ? hit.snippet : "", sections: hit ? hit.sections : null,
-      seq: hit && hit.primary ? hit.primary.seq : (options.todoJump ? (indexById.get(doc.id) || {}).nextSeq : null),
-      nextStep: options.nextStep});
-  };
-  if (group === "none") {
-    list.forEach(renderRow);
-    return;
-  }
-  for (const [name, values] of groupDocs(list, group)) {
-    el("h3", name + "（" + values.length + "）", parent, "group-title");
-    values.forEach(renderRow);
-  }
-}
-
-// ---------------------------------------------------------------- 路由与导航
-
-function decodePart(value) {
-  try { return decodeURIComponent(value); } catch (error) { return value; }
-}
-function parseRoute() {
-  const raw = location.hash.startsWith("#") ? location.hash.slice(1) : (location.hash || "/");
-  const [pathPart, queryPart = ""] = (raw || "/").split("?");
-  const segments = pathPart.split("/").filter(Boolean).map(decodePart);
-  return {segments, params: new URLSearchParams(queryPart)};
-}
-function buildNav() {
-  const nav = document.getElementById("nav");
-  nav.replaceChildren();
-  NAV.forEach(([page, href, label]) => {
-    const node = link(nav, label, href);
-    node.dataset.page = page;
-  });
-}
-function setNav(page) {
-  document.querySelectorAll("#nav a").forEach(node => {
-    if (node.dataset.page === page) node.setAttribute("aria-current", "page");
-    else node.removeAttribute("aria-current");
-  });
-}
-function observeSections(links) {
-  if (activeObserver) { activeObserver.disconnect(); activeObserver = null; }
-  if (!("IntersectionObserver" in window) || !links.size) return;
-  activeObserver = new IntersectionObserver(entries => {
-    const visible = entries.filter(entry => entry.isIntersecting)
-      .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-    if (!visible.length) return;
-    const current = visible[0].target.id.replace("section-", "");
-    links.forEach((node, key) => node.classList.toggle("active", key === current));
-  }, {rootMargin: "-80px 0px -65% 0px", threshold: [0, 1]});
-  document.querySelectorAll(".doc-section").forEach(section => activeObserver.observe(section));
-}
-function notFound() {
-  el("h1", "找不到页面", main);
-  el("p", "链接可能已过期，返回概览继续浏览。", main, "meta");
-  link(main, "返回概览", "#/");
-}
-function memoryKey(kind) { return "agentkit:list:" + kind; }
-const listMemory = {};
-function readMemory(kind) {
-  let stored = null;
-  try { stored = JSON.parse(sessionStorage.getItem(memoryKey(kind)) || "null"); } catch (error) {}
-  return stored || listMemory[kind] || null;
-}
-function writeMemory(kind, value) {
-  listMemory[kind] = value;
-  try { sessionStorage.setItem(memoryKey(kind), JSON.stringify(value)); } catch (error) {}
-}
-function rememberList(kind, hash) {
-  writeMemory(kind, {hash: hash || location.hash || "#/docs", scrollY: window.scrollY});
-}
-function restoreListLink(parent, kind, fallback, label) {
-  const node = link(parent, label, (readMemory(kind) || {}).hash || fallback, "meta");
-  node.addEventListener("click", event => {
-    event.preventDefault();
-    const memory = readMemory(kind);
-    pendingRestore = memory ? memory.scrollY : 0;
-    const target = (memory && memory.hash) || fallback;
-    if (location.hash === target) route();
-    else location.hash = target;
-  });
-  return node;
-}
-function currentHashWith(params) {
-  const suffix = params.toString();
-  return "#" + (location.hash.startsWith("#") ? location.hash.slice(1).split("?")[0] : "/") + (suffix ? "?" + suffix : "");
-}
-
-// ---------------------------------------------------------------- 概览
-
-function overview() {
-  el("h1", projectName, main);
-  const subtitle = ["文档工作台"];
-  if (meta.data_as_of) subtitle.push("数据截至 " + meta.data_as_of);
-  subtitle.push("共 " + (meta.docs || docs.length) + " 篇");
-  const active = meta.active != null ? meta.active : stats.active;
-  const historyCount = meta.historical != null ? meta.historical : stats.historical;
-  if (active != null) subtitle.push("非历史 " + active + " / 历史 " + historyCount);
-  el("p", subtitle.join(" · "), main, "meta");
-
-  const pending = docs.filter(doc => doc.kind === "todo" && doc.status === "待办");
-  const held = docs.filter(doc => doc.kind === "todo" && doc.status === "搁置");
-  const ledger = el("section", null, main, "card compact pending-strip");
-  el("h2", "挂起账本" + (pendingItems.length ? "（" + pendingItems.length + "）" : ""), ledger);
-  if (pendingData.error) el("span", pendingData.error, ledger, "meta");
-  else if (!pendingItems.length) el("span", "暂无挂起项。", ledger, "meta");
-  else {
-    const list = el("ul", null, ledger, "pending-list");
-    const targets = pendingByTarget();
-    for (const item of pendingItems) {
-      const li = el("li", null, list);
-      el("span", item.id, li, "pending-id");
-      if (item.kind) el("span", "[" + item.kind + "] ", li, "meta");
-      li.append(item.text || "");
-      if (item.target) {
-        li.append(" ");
-        const target = String(item.target);
-        if (byId.has(target)) docLink(li, target);
-        else if (files.has(target)) link(li, target, kbHref(target), "meta");
-        else el("span", "→ " + target, li, "meta");
-      }
-      if (item.id && targets.size && item.target && byId.has(String(item.target))) {
-        const rel = targets.get(String(item.target)) || [];
-        if (rel.length > 1) el("span", " · 同目标 " + rel.map(other => other.id).filter(id => id !== item.id).join("、"), li, "meta");
-      }
-    }
-  }
-
-  const tasks = card(main, "进行中的任务");
-  tasks.classList.add("tasks-card");
-  const taskBar = el("div", null, tasks, "toolbar");
-  el("span", "待办 " + pending.length + " · 搁置 " + held.length, taskBar, "meta");
-  const taskReadiness = pending.reduce((acc, doc) => {
-    const key = doc.readiness || "未标注";
-    acc[key] = (acc[key] || 0) + 1;
-    return acc;
-  }, {});
-  const readinessSummary = readinessValues.map(value => value + " " + (taskReadiness[value] || 0));
-  if (taskReadiness["未标注"]) readinessSummary.push("未标注 " + taskReadiness["未标注"]);
-  el("span", "就绪度 " + readinessSummary.join(" / "), taskBar, "meta");
-  const taskSortLabel = el("label", "排序 ", taskBar);
-  const taskSort = el("select", null, taskSortLabel);
-  taskSort.setAttribute("aria-label", "待办排序");
-  [["updated", "最近更新"], ["stagnant", "停滞最久"], ["id", "按编号"]].forEach(([value, label]) => {
-    el("option", label, taskSort).value = value;
-  });
-  link(taskBar, "在文档列表中筛选 →", "#/docs?kind=todo&status=" + encodeURIComponent("待办"), "meta");
-  const taskBox = el("div", null, tasks);
-  function renderTasks() {
-    taskBox.replaceChildren();
-    if (!pending.length && !held.length) {
-      el("p", "暂无待办或搁置任务。", taskBox, "meta");
-      return;
-    }
-    const renderGroup = (title, list) => {
-      if (!list.length) return;
-      el("h3", title + " " + list.length, taskBox);
-      const grid = el("div", null, taskBox, "todo-grid");
-      for (const doc of sortDocs(list, taskSort.value)) {
-        const item = indexById.get(doc.id);
-        docRow(grid, doc, {href: hitHref(doc.id, item && item.nextSeq != null ? item.nextSeq : null),
-          nextStep: true, compact: true});
-      }
-    };
-    renderGroup("待办", pending);
-    renderGroup("搁置", held);
-  }
-  taskSort.addEventListener("change", renderTasks);
-  renderTasks();
-
-  const grid = el("div", null, main, "tiles");
-  const recent = card(grid, "最近决策与规范");
-  const keyDocs = sortDocs(docs.filter(doc => ["decision", "spec", "manual"].includes(doc.kind) && doc.status === "生效"), "updated").slice(0, 6);
-  if (!keyDocs.length) el("p", "暂无生效决策或规范。", recent, "meta");
-  keyDocs.forEach(doc => docRow(recent, doc, {href: "#/doc/" + doc.id}));
-  link(recent, "查看全部文档 →", "#/docs", "meta");
-
-  const updates = card(grid, "最近更新");
-  const recentDocs = sortDocs(docs.filter(doc => (model.recent_statuses || []).includes(doc.status)), "updated").slice(0, 8);
-  if (!recentDocs.length) el("p", "暂无更新。", updates, "meta");
-  recentDocs.forEach(doc => docRow(updates, doc, {href: "#/doc/" + doc.id}));
-
-  const summary = card(main, "文档状态");
-  const badges = el("div", null, summary, "badges");
-  states.forEach(status => link(badges, status + " " + (stats.by_status[status] || 0), "#/docs?status=" + encodeURIComponent(status), "badge"));
-  const readinessCounts = stats.readiness_counts || {};
-  const readinessBox = el("div", null, summary, "badges");
-  readinessValues.forEach(value => {
-    const node = link(readinessBox, "就绪 " + value + " " + (readinessCounts[value] || 0),
-      "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent(value), "readiness");
-    node.dataset.readiness = value;
-    node.title = "筛选待办：就绪度 " + value;
-  });
-  if (readinessCounts["未标注"]) {
-    const node = link(readinessBox, "就绪 未标注 " + readinessCounts["未标注"],
-      "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent("未标注"), "readiness");
-    node.dataset.readiness = "未标注";
-    node.title = "筛选待办：未标注就绪度";
-  }
-  el("p", "总条目 " + stats.total + " · 非历史 " + active + " · 历史 " + historyCount + "（已废弃/已删除）", summary, "meta");
-  const table = el("table", null, el("div", null, summary, "table-wrap"));
-  const head = el("tr", null, el("thead", null, table));
-  ["类型", ...states].forEach(value => el("th", value, head));
-  const body = el("tbody", null, table);
-  for (const kind of model.kinds) {
-    const values = stats.by_kind_status[kind.id];
-    if (!values) continue;
-    const row = el("tr", null, body);
-    const th = el("th", null, row);
-    link(th, kind.label || kinds[kind.id] || kind.id, "#/docs?kind=" + encodeURIComponent(kind.id));
-    states.forEach(status => {
-      const td = el("td", null, row, "num");
-      const count = values[status] || 0;
-      if (!count) td.append("·");
-      else link(td, String(count), "#/docs?kind=" + encodeURIComponent(kind.id) + "&status=" + encodeURIComponent(status));
-    });
-  }
-  const dev = el("details", null, summary);
-  el("summary", "开发信息（快照与生成）", dev);
-  el("p", "离线快照 " + data.snapshot + " · 项目 " + projectName + " · 文档 " + docs.length
-    + " · 知识库文件 " + files.size + " · 挂起 " + pendingItems.length, dev, "meta");
-  el("p", "确定性导出：快照按内容哈希生成，不包含导出时的系统时间；「数据截至」取最新文档更新日。", dev, "meta");
-}
-
-// ---------------------------------------------------------------- 文档目录
-
-function syncDocsUrl() {
-  const state = catalogState.docs;
-  const params = new URLSearchParams();
-  if (state.query) params.set("q", state.query);
-  if (state.kind) params.set("kind", state.kind);
-  if (state.status) params.set("status", state.status);
-  if (state.readiness) params.set("readiness", state.readiness);
-  if (state.sort && state.sort !== "updated") params.set("sort", state.sort);
-  if (state.group && state.group !== "kind") params.set("group", state.group);
-  if (state.archive) params.set("archive", "1");
-  const suffix = params.toString();
-  const hash = "#/docs" + (suffix ? "?" + suffix : "");
-  try { history.replaceState(null, "", hash); } catch (error) {}
-  rememberList("docs", hash);
-}
-function catalog(knowledge, params, library) {
-  const store = catalogState[knowledge ? "knowledge" : "docs"];
-  if (knowledge) {
-    store.query = params.get("q") || "";
-    store.library = library || "";
-  } else {
-    store.query = params.get("q") || "";
-    store.kind = params.get("kind") || "";
-    store.status = params.get("status") || "";
-    store.readiness = params.get("readiness") || "";
-    store.sort = params.get("sort") || "updated";
-    store.group = params.get("group") || "kind";
-    store.archive = params.get("archive") === "1";
-  }
-  if (knowledge && library) link(main, "← 知识库", "#/knowledge", "meta");
-  el("h1", knowledge ? (library ? "知识库 · " + library : "知识库") : "文档", main);
-  const toolbar = el("div", null, main, "toolbar");
-  const search = el("input", null, toolbar);
-  search.type = "search";
-  search.value = store.query || "";
-  search.placeholder = knowledge ? "检索路径、章节和内容（Esc 清空）" : "检索编号、标题、章节和内容（编号+Enter 直达，Esc 清空）";
-  search.setAttribute("aria-label", search.placeholder);
-  let kindSelect = null, statusSelect = null, readinessSelect = null, sortSelect = null, groupSelect = null, archiveBox = null;
-  if (!knowledge) {
-    kindSelect = el("select", null, toolbar);
-    kindSelect.setAttribute("aria-label", "按类型筛选");
-    el("option", "全部类型", kindSelect).value = "";
-    model.kinds.forEach(kind => { el("option", kind.label, kindSelect).value = kind.id; });
-    kindSelect.value = store.kind || "";
-    statusSelect = el("select", null, toolbar);
-    statusSelect.setAttribute("aria-label", "按状态筛选");
-    el("option", "全部状态", statusSelect).value = "";
-    states.forEach(value => { el("option", value, statusSelect).value = value; });
-    statusSelect.value = store.status || "";
-    readinessSelect = el("select", null, toolbar);
-    readinessSelect.setAttribute("aria-label", "按就绪度筛选");
-    el("option", "全部就绪度", readinessSelect).value = "";
-    readinessValues.forEach(value => { el("option", "就绪 " + value, readinessSelect).value = value; });
-    el("option", "就绪 未标注", readinessSelect).value = "未标注";
-    readinessSelect.value = store.readiness || "";
-    sortSelect = el("select", null, toolbar);
-    sortSelect.setAttribute("aria-label", "排序方式");
-    [["updated", "最近更新"], ["stagnant", "停滞最久"], ["id", "按编号"], ["title", "按标题"], ["readiness", "按就绪度"]].forEach(([value, label]) => {
-      el("option", label, sortSelect).value = value;
-    });
-    sortSelect.value = store.sort || "updated";
-    groupSelect = el("select", null, toolbar);
-    groupSelect.setAttribute("aria-label", "空关键词分组");
-    [["kind", "按类型分组"], ["status", "按状态分组"], ["readiness", "按就绪度分组"], ["prefix", "按编号前缀分组"], ["none", "不分组"]].forEach(([value, label]) => {
-      el("option", label, groupSelect).value = value;
-    });
-    groupSelect.value = store.group || "kind";
-    const archiveLabel = el("label", null, toolbar);
-    archiveBox = el("input", null, archiveLabel);
-    archiveBox.type = "checkbox";
-    archiveBox.checked = Boolean(store.archive);
-    archiveLabel.append("含已废弃/已删除");
-  }
-  const clear = el("button", "清空", toolbar);
-  clear.type = "button";
-  const count = el("p", null, main, "meta");
-  const box = card(main);
-  const shortcuts = el("p", null, main, "shortcuts");
-  shortcuts.innerHTML = "<kbd>/</kbd> 聚焦搜索 · <kbd>↑</kbd><kbd>↓</kbd> 选择结果 · <kbd>Enter</kbd> 打开 · <kbd>Esc</kbd> 清空";
-  let debounceTimer = null;
-  let lastHits = [];
-  function syncKnowledgeUrl() {
-    const params = new URLSearchParams();
-    if (store.query) params.set("q", store.query);
-    const path = "#/knowledge" + (library ? "/" + encodeURIComponent(library) : "");
-    const suffix = params.toString();
-    try { history.replaceState(null, "", path + (suffix ? "?" + suffix : "")); } catch (error) {}
-    rememberList("knowledge", path + (suffix ? "?" + suffix : ""));
-  }
-  function update() {
-    box.replaceChildren();
-    const query = search.value.trim();
-    store.query = query;
-    if (knowledge) {
-      if (library) {
-        const indexFile = files.get(".agov/knowledge/" + library + "/00-索引.md");
-        if (indexFile && !query) {
-          const indexCard = el("section", null, box, "index-card");
-          el("h2", "索引条目", indexCard);
-          const list = el("div", null, indexCard, "index-body");
-          const lines = String(indexFile.text || "").split(/\r?\n/);
-          let listNode = null;
-          for (const line of lines) {
-            const heading = /^\s{0,3}(#{1,6})\s+(.+)$/.exec(line);
-            if (heading) { listNode = null; el("h3", cleanInline(heading[2]), list); continue; }
-            const item = /^\s*(?:[-*+]|\d+\.)\s+(.+)$/.exec(line);
-            if (!item) continue;
-            if (!listNode) listNode = el("ul", null, list, "index-list");
-            inline(el("li", null, listNode), item[1], indexFile.path);
+      if (!matched) continue;
+      if (raw.toLowerCase() === item.ident) total += SEARCH_ID_EXACT;
+      const sectionHits = [];
+      for (const section of item.sections) {
+        let score = 0;
+        for (let i = 0; i < words.length; i++) {
+          const word = words[i];
+          if (section.h.includes(word)) score += 3;
+          else if (section.b.includes(word)) score += 1;
+          else if (SEARCH_PARTIAL) {
+            const grams = gramsByWord[i];
+            if (grams.length && grams.some(gram => section.h.includes(gram) || section.b.includes(gram))) score += 1;
           }
-          if (!list.childNodes.length) el("p", "索引文件没有可解析的列表条目，见下方文件。", list, "meta");
         }
+        if (score > 0) sectionHits.push({ seq: section.seq, heading: section.heading, score, snippet: excerpt(section.body || section.heading, words) });
       }
-      const result = searchKnowledge(query, library);
-      let values = query ? result.hits.map(hit => hit.file) : result.pool.slice().sort((a, b) => {
-        const rank = path => path.endsWith("00-使用说明.md") ? 0 : path.endsWith("00-索引.md") ? 1 : 2;
-        return rank(a.path) - rank(b.path) || a.path.localeCompare(b.path);
+      sectionHits.sort((a, b) => b.score - a.score || a.seq - b.seq);
+      const primary = sectionHits[0] || null;
+      hits.push({
+        item, doc: item.doc, score: total, sections: sectionHits.slice(0, opts.maxSections || 3),
+        primary, snippet: primary ? primary.snippet : excerpt(item.doc.title, words)
       });
-      count.textContent = values.length + " 个文件" + (library ? " · " + library : "") + (query ? " · 匹配「" + query + "」" : "");
-      if (!values.length) el("p", "没有匹配文件；试试清空关键词。", box, "empty");
-      const hitByPath = new Map(query ? result.hits.map(hit => [hit.file.path, hit]) : []);
-      for (const file of values) {
-        const entry = hitByPath.get(file.path);
-        const hit = entry ? entry.hit : null;
-        const row = link(box, null, kbHref(file.path, hit ? hit.line : 0), "result");
-        const line = el("div", null, row, "result-line");
-        el("strong", file.path.replace(".agov/knowledge/", ""), line);
-        if (hit) el("span", " · " + hit.section, line, "meta");
-        if (hit) highlightInto(el("p", null, row, "snippet"), hit.snippet, result.words);
-      }
-      syncKnowledgeUrl();
-      return;
     }
-    const result = searchDocs(query, {kind: store.kind, status: store.status, readiness: store.readiness, archive: store.archive});
-    let values;
-    const readinessText = store.readiness ? " · 就绪 " + store.readiness : "";
-    if (query) {
-      values = result.hits.map(hit => hit.doc);
-      count.textContent = values.length + " 篇文档 · 按相关度排序" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "") + readinessText;
-      lastHits = result.hits;
-      if (!values.length) el("p", "没有匹配文档；试试清空筛选或搜索编号/关键词。", box, "empty");
-      const hitsById = new Map(result.hits.map(hit => [hit.doc.id, hit]));
-      for (const hit of result.hits) {
-        docRow(box, hit.doc, {words: result.words, snippet: hit.snippet, sections: hit.sections,
-          seq: hit.primary ? hit.primary.seq : null, nextStep: true});
-      }
-    } else {
-      values = sortDocs(result.pool, store.sort);
-      lastHits = [];
-      count.textContent = values.length + " 篇文档" + (store.kind ? " · " + (kinds[store.kind] || store.kind) : "") + (store.status ? " · " + store.status : "") + readinessText + (store.archive ? " · 含历史" : "");
-      renderDocList(box, values, {group: store.group, todoJump: true, nextStep: true});
-    }
-    syncDocsUrl();
+    hits.sort((a, b) => b.score - a.score || (b.doc.updated || "").localeCompare(a.doc.updated || "") || a.doc.id.localeCompare(b.doc.id));
+    return { words, hits, pool: pool.map(item => item.doc) };
   }
-  function scheduleUpdate() {
-    clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(update, 160);
-  }
-  function clearFilters() {
-    search.value = "";
-    store.query = "";
-    if (!knowledge) {
-      store.kind = "";
-      store.status = "";
-      store.readiness = "";
-      store.sort = "updated";
-      store.group = "kind";
-      store.archive = false;
-      if (kindSelect) kindSelect.value = "";
-      if (statusSelect) statusSelect.value = "";
-      if (readinessSelect) readinessSelect.value = "";
-      if (sortSelect) sortSelect.value = "updated";
-      if (groupSelect) groupSelect.value = "kind";
-      if (archiveBox) archiveBox.checked = false;
-    }
-    update();
-  }
-  search.addEventListener("input", () => {
-    store.query = search.value;
-    scheduleUpdate();
-  });
-  search.addEventListener("keydown", event => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      clearFilters();
-      search.focus();
-      return;
-    }
-    if (event.key === "ArrowDown") {
-      const first = box.querySelector("a.result, a.result-main");
-      if (first) { event.preventDefault(); first.focus(); }
-      return;
-    }
-    if (event.key === "Enter") {
-      event.preventDefault();
-      const query = search.value.trim();
-      if (!knowledge) {
-        const id = query.toUpperCase();
-        if (byId.has(id)) {
-          location.hash = hitHref(id, null, null);
-          return;
-        }
+  function knowledgeSectionHit(file, words) {
+    if (!words.length) return null;
+    const lines = String(file.text || "").split(/\r?\n/);
+    const headings = file.headings || [];
+    const starts = [{ line: 1, heading: "" }, ...headings.filter(h => h.line > 1)];
+    if (headings.length && headings[0].line === 1) starts[0] = headings[0];
+    const gramsByWord = words.map(cjkBigrams);
+    let best = null;
+    starts.forEach((section, idx) => {
+      const start = section.line - 1;
+      const end = idx + 1 < starts.length ? starts[idx + 1].line - 1 : lines.length;
+      const heading = (section.heading || "").toLowerCase();
+      const text = lines.slice(start, end).join("\n").toLowerCase();
+      let hits = 0;
+      words.forEach((word, i) => {
+        if (heading.includes(word) || text.includes(word)) hits++;
+        else if (SEARCH_PARTIAL && gramsByWord[i].some(gram => heading.includes(gram) || text.includes(gram))) hits++;
+      });
+      if (!hits) return;
+      let score = hits * 3;
+      words.forEach((word, i) => {
+        if (heading.includes(word)) score += 2;
+        else if (SEARCH_PARTIAL && !text.includes(word) && gramsByWord[i].some(gram => heading.includes(gram))) score += 1;
+      });
+      let matchLine = section.line;
+      for (let line = start; line < end; line++) {
+        const lower = lines[line].toLowerCase();
+        if (words.some((word, i) => lower.includes(word) || (SEARCH_PARTIAL && gramsByWord[i].some(gram => lower.includes(gram))))) { matchLine = line + 1; break; }
       }
-      clearTimeout(debounceTimer);
-      update();
-      const first = box.querySelector("a.result, a.result-main");
-      if (first && lastHits.length === 1) location.hash = first.getAttribute("href");
-    }
-  });
-  box.addEventListener("keydown", event => {
-    const links = [...box.querySelectorAll("a.result, a.result-main")];
-    if (!links.length) return;
-    const active = document.activeElement;
-    const pos = links.indexOf(active);
-    if (event.key === "ArrowDown") {
-      event.preventDefault();
-      links[Math.min(links.length - 1, pos + 1)].focus();
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      if (pos <= 0) search.focus();
-      else links[pos - 1].focus();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      clearFilters();
-      search.focus();
-    }
-  });
-  if (kindSelect) kindSelect.addEventListener("change", () => { store.kind = kindSelect.value; update(); });
-  if (statusSelect) statusSelect.addEventListener("change", () => { store.status = statusSelect.value; update(); });
-  if (readinessSelect) readinessSelect.addEventListener("change", () => { store.readiness = readinessSelect.value; update(); });
-  if (sortSelect) sortSelect.addEventListener("change", () => { store.sort = sortSelect.value; update(); });
-  if (groupSelect) groupSelect.addEventListener("change", () => { store.group = groupSelect.value; update(); });
-  if (archiveBox) archiveBox.addEventListener("change", () => { store.archive = archiveBox.checked; update(); });
-  clear.addEventListener("click", clearFilters);
-  update();
-}
-
-// ---------------------------------------------------------------- 文档页
-
-function addAnchorButtons(article, doc) {
-  article.querySelectorAll("h2, h3, h4, h5, h6").forEach(heading => {
-    if (heading.querySelector(".anchor-btn")) return;
-    const section = heading.closest(".doc-section");
-    const seq = section ? section.id.replace("section-", "") : "";
-    const params = new URLSearchParams();
-    if (seq) params.set("sec", seq);
-    if (heading.id && heading.id.startsWith("line-")) params.set("h", heading.id);
-    const href = baseHref() + "#/doc/" + doc.id + (params.toString() ? "?" + params.toString() : "");
-    const button = el("button", "#", heading, "anchor-btn");
-    button.type = "button";
-    button.title = "复制本节链接";
-    button.setAttribute("aria-label", "复制本节链接");
-    button.addEventListener("click", event => {
-      event.preventDefault();
-      event.stopPropagation();
-      copyText(href);
+      if (!best || score > best.score) {
+        const body = lines.slice(matchLine - 1, end).join("\n");
+        best = { section: section.heading || "正文", score, line: matchLine, snippet: excerpt(body, words) };
+      }
     });
-  });
-}
-function highlightArticle(root, words) {
-  if (!words || !words.length) return 0;
-  const re = new RegExp(words.map(escapeRegExp).join("|"), "ig");
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode(node) {
-      if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
-      if (node.parentElement && node.parentElement.closest("button, script, style, mark")) return NodeFilter.FILTER_REJECT;
-      return NodeFilter.FILTER_ACCEPT;
+    return best;
+  }
+  function searchKnowledge(query, library) {
+    const words = splitWords(query);
+    const pool = kbFiles.filter(file => !library || libName(file) === library);
+    if (!words.length) return { words, hits: [], pool };
+    const gramsByWord = words.map(cjkBigrams);
+    const hits = [];
+    for (const file of pool) {
+      const path = file.path.toLowerCase();
+      const text = String(file.text || "").toLowerCase();
+      let score = 0, matched = true;
+      for (let i = 0; i < words.length; i++) {
+        const word = words[i];
+        if (path.includes(word)) score += 4;
+        else if (text.includes(word)) score += 1;
+        else if (SEARCH_PARTIAL && gramsByWord[i].some(gram => path.includes(gram) || text.includes(gram))) score += 1;
+        else { matched = false; break; }
+      }
+      if (!matched) continue;
+      hits.push({ file, hit: knowledgeSectionHit(file, words), score });
     }
-  });
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
-  let count = 0;
-  for (const node of nodes) {
-    const text = node.nodeValue;
-    re.lastIndex = 0;
-    if (!re.test(text)) continue;
-    re.lastIndex = 0;
-    const frag = document.createDocumentFragment();
-    let last = 0;
-    let match;
-    while ((match = re.exec(text))) {
-      if (match.index > last) frag.append(text.slice(last, match.index));
-      el("mark", match[0], frag);
+    hits.sort((a, b) => b.score - a.score || a.file.path.localeCompare(b.file.path));
+    return { words, hits, pool };
+  }
+
+  // ---------------------------------------------------------------- Markdown 与正文高亮
+  function resolveLink(target, source) {
+    if (/^https?:\/\/[^\s]+$/i.test(target)) return { href: target, external: true };
+    const clean = target.split("#")[0].replace(/^\.\//, "");
+    if (!clean || /^[a-z]+:|^[\\/]/i.test(clean)) return null;
+    const sourceParts = source ? source.split("/").slice(0, -1) : [];
+    const parts = clean.startsWith(".agov/") ? [] : sourceParts;
+    for (const part of clean.split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") parts.pop(); else parts.push(part);
+    }
+    const resolved = parts.join("/");
+    const docMatch = /(?:^|\/)([A-Z]-\d{3,})\.md$/.exec(resolved);
+    if (docMatch && byId.has(docMatch[1])) return { href: docHref(docMatch[1]), external: false };
+    if (fileByPath.has(resolved)) return { href: kbHref(resolved), external: false };
+    const segments = resolved.replace(/\/$/, "").split("/");
+    if (segments.length === 3 && segments[0] === ".agov" && segments[1] === "knowledge") return { href: "#/knowledge/" + encodeURIComponent(segments[2]), external: false };
+    return null;
+  }
+  function inlineHtml(text, source) {
+    const raw = String(text || "");
+    const tokenRe = /`([^`]+)`|\*\*([^*]+)\*\*|\[([^\]]+)\]\(([^()\s]+)\)|\b([A-Z]-\d{3,})\b/g;
+    let out = "", end = 0;
+    for (const m of raw.matchAll(tokenRe)) {
+      out += esc(raw.slice(end, m.index));
+      if (m[1]) out += "<code>" + esc(m[1]) + "</code>";
+      else if (m[2]) out += "<strong>" + inlineHtml(m[2], source) + "</strong>";
+      else if (m[3]) {
+        const target = resolveLink(m[4], source || "");
+        if (target) out += '<a href="' + esc(target.href) + '"' + (target.external ? ' target="_blank" rel="noopener noreferrer"' : "") + ">" + esc(m[3]) + "</a>";
+        else out += "<span>" + esc(m[3]) + "</span>";
+      } else if (m[5]) {
+        out += byId.has(m[5]) ? '<a class="doc-ref" href="' + docHref(m[5]) + '">' + esc(m[5]) + "</a>" : esc(m[5]);
+      }
+      end = m.index + m[0].length;
+    }
+    return out + esc(raw.slice(end));
+  }
+  function renderMarkdown(body, source, startSeq) {
+    const lines = String(body || "").split(/\r?\n/);
+    const blocks = [];
+    const subheads = [];
+    let i = 0, blockIndex = 0;
+    const lineAttr = n => ' data-line="' + (n + 1) + '" id="' + (startSeq != null ? "sec-" + startSeq + "-b" + blockIndex : "line-" + (n + 1)) + '"';
+    while (i < lines.length) {
+      const line = lines[i];
+      if (!line.trim()) { i++; continue; }
+      blockIndex++;
+      if (/^\s*(```|~~~)/.test(line)) {
+        const fence = line.trim().slice(0, 3);
+        const lang = line.trim().slice(3).trim();
+        const buf = []; i++;
+        while (i < lines.length && !lines[i].trim().startsWith(fence)) { buf.push(lines[i]); i++; }
+        i++;
+        blocks.push("<pre" + lineAttr(Math.max(0, i - buf.length - 2)) + '><code class="lang-' + esc(lang) + '">' + esc(buf.join("\n")) + "</code></pre>");
+        continue;
+      }
+      const heading = /^(#{1,6})\s+(.+)$/.exec(line);
+      if (heading) {
+        const level = Math.min(6, heading[1].length + 1);
+        const anchor = (startSeq != null ? "sec-" + startSeq + "-h" + blockIndex : "line-" + (i + 1));
+        subheads.push({ id: anchor, level: level, text: cleanText(heading[2]), line: i + 1 });
+        blocks.push("<h" + level + ' id="' + anchor + '" data-line="' + (i + 1) + '">' + inlineHtml(heading[2], source) + "</h" + level + ">");
+        i++; continue;
+      }
+      if (line.trim().startsWith("|") && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+        const rowCells = row => row.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+        const head = rowCells(line); i += 2;
+        const rows = [];
+        while (i < lines.length && lines[i].trim().startsWith("|")) { rows.push(rowCells(lines[i])); i++; }
+        let t = '<div class="table-wrap"' + lineAttr(Math.max(0, i - rows.length - 3)) + "><table><thead><tr>" + head.map(c => "<th>" + inlineHtml(c, source) + "</th>").join("") + "</tr></thead><tbody>";
+        t += rows.map(r => "<tr>" + head.map((_, idx) => "<td>" + inlineHtml(r[idx] || "", source) + "</td>").join("") + "</tr>").join("");
+        blocks.push(t + "</tbody></table></div>");
+        continue;
+      }
+      if (/^\s*([-*+]|\d+\.)\s+/.test(line)) {
+        const ordered = /^\s*\d+\./.test(line);
+        const items = [];
+        const startLine = i;
+        while (i < lines.length && new RegExp("^\\s*(" + (ordered ? "\\d+\\." : "[-*+]") + ")\\s+").test(lines[i])) {
+          items.push("<li>" + inlineHtml(lines[i].replace(/^\s*([-*+]|\d+\.)\s+/, ""), source) + "</li>");
+          i++;
+        }
+        blocks.push("<" + (ordered ? "ol" : "ul") + ' data-line="' + (startLine + 1) + '">' + items.join("") + "</" + (ordered ? "ol" : "ul") + ">");
+        continue;
+      }
+      if (/^\s*>\s?/.test(line)) {
+        const buf = []; const startLine = i;
+        while (i < lines.length && /^\s*>\s?/.test(lines[i])) { buf.push(lines[i].replace(/^\s*>\s?/, "")); i++; }
+        blocks.push("<blockquote" + lineAttr(startLine) + ">" + buf.map(x => "<p>" + inlineHtml(x, source) + "</p>").join("") + "</blockquote>");
+        continue;
+      }
+      if (/^\s*(---|\*\*\*)\s*$/.test(line)) {
+        blocks.push("<hr" + lineAttr(i) + ">"); i++; continue;
+      }
+      const para = []; const startLine = i;
+      while (i < lines.length && lines[i].trim() && !/^(#{1,6}\s|\s*```|\s*~~~|\s*>|\s*\|)/.test(lines[i]) && !/^\s*([-*+]|\d+\.)\s+/.test(lines[i])) {
+        para.push(lines[i]); i++;
+      }
+      blocks.push("<p" + lineAttr(startLine) + ">" + inlineHtml(para.join(" "), source) + "</p>");
+    }
+    return { html: blocks.join(""), subheads };
+  }
+  function highlightInto(parent, text, words) {
+    const value = String(text == null ? "" : text);
+    const keys = (words || []).filter(Boolean);
+    if (!keys.length) { parent.append(value); return 0; }
+    const re = new RegExp(keys.map(escapeRegExp).join("|"), "ig");
+    let last = 0, count = 0, m;
+    while ((m = re.exec(value))) {
+      if (m.index > last) parent.append(value.slice(last, m.index));
+      const mark = document.createElement("mark");
+      mark.textContent = m[0];
+      parent.append(mark);
       count++;
-      last = match.index + match[0].length;
-      if (!match[0].length) re.lastIndex++;
+      last = m.index + m[0].length;
+      if (!m[0].length) re.lastIndex++;
     }
-    if (last < text.length) frag.append(text.slice(last));
-    node.parentNode.replaceChild(frag, node);
+    parent.append(value.slice(last));
+    return count;
   }
-  return count;
-}
-function relationships(parent, doc) {
-  const box = card(parent, "关系与证据");
-  const labels = {outgoing:"正式关系", incoming:"被正式引用", mentions:"正文提及",
-    mentioned_by:"被正文提及", supersedes_chain:"向前替代链", superseded_by:"直接后继", replacement_heads:"替代链末端"};
-  let count = 0;
-  for (const [key, label] of Object.entries(labels)) {
-    const edges = doc[key] || [];
-    if (!edges.length) continue;
-    count += edges.length;
-    el("h3", label, box);
-    const list = el("ul", null, box, "rel-list");
-    for (const edge of edges) {
-      const id = typeof edge === "string" ? edge : edge.id;
-      const item = el("li", null, list);
-      docLink(item, id, byId.has(id) ? " " + byId.get(id).title : "");
-      if (edge.rel) el("span", " · " + edge.rel, item, "meta");
-      if (edge.evidence?.length) {
-        const source = key === "mentions" ? doc.id : id;
-        const proof = edge.evidence[0];
-        item.append(" · ");
-        link(item, proof.section + " 第 " + proof.line + " 行", "#/doc/" + source + "/" + proof.seq, "meta");
+  function highlightArticle(root, words) {
+    if (!root || !words || !words.length) return 0;
+    const re = new RegExp(words.map(escapeRegExp).join("|"), "ig");
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        if (node.parentElement && node.parentElement.closest("button, style, code, pre, mark")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
       }
-    }
-  }
-  if (!count) el("p", "暂无已登记关系或可识别的正文提及。", box, "meta");
-}
-function replacementLabel(doc) {
-  const direct = doc.superseded_by || [];
-  const heads = doc.replacement_heads || [];
-  const parts = [];
-  if (direct.length) parts.push("直接后继 " + direct.join("、"));
-  if (heads.length) parts.push("当前链头 " + heads.join("、"));
-  return parts.length ? "已被替代：" + parts.join("；") : "";
-}
-function documentPage(doc, jump) {
-  const header = el("div", null, main, "doc-header");
-  restoreListLink(header, "docs", "#/docs", "← 文档列表");
-  const titleRow = el("div", null, header, "title-row");
-  el("h1", doc.title, titleRow);
-  const badges = el("div", null, header, "badges");
-  const kind = el("span", kinds[doc.kind] || doc.kind, badges, "badge");
-  kind.title = "文档类型";
-  badges.append(statusBadge(doc.status));
-  if (doc.readiness || (readinessKinds.has(doc.kind) && doc.status === "待办")) badges.append(readinessBadge(doc.readiness));
-  el("span", "更新 " + doc.updated, badges, "meta");
-  const days = daysSince(doc.updated);
-  if (days != null && (doc.status === "待办" || doc.status === "搁置")) el("span", "停滞 " + days + " 天", badges, "meta");
-  if (doc.created) el("span", "创建 " + doc.created, badges, "meta");
-  const replaced = replacementLabel(doc);
-  if (replaced) el("p", replaced, header, "meta");
-  const actions = el("div", null, header, "doc-actions");
-  const copyId = el("button", "复制编号", actions);
-  copyId.type = "button";
-  copyId.addEventListener("click", () => copyText(doc.id));
-  const copyLink = el("button", "复制链接", actions);
-  copyLink.type = "button";
-  copyLink.addEventListener("click", () => copyText(baseHref() + location.hash));
-
-  const ordered = docs.filter(item => item.kind === doc.kind).sort((a, b) => a.id.localeCompare(b.id));
-  const indexInKind = ordered.findIndex(item => item.id === doc.id);
-  const prev = indexInKind > 0 ? ordered[indexInKind - 1] : null;
-  const next = indexInKind >= 0 && indexInKind < ordered.length - 1 ? ordered[indexInKind + 1] : null;
-  if (prev) link(actions, "← " + prev.id, "#/doc/" + prev.id);
-  if (next) link(actions, next.id + " →", "#/doc/" + next.id);
-
-  const grid = el("div", null, main, "split");
-  const narrow = window.matchMedia && window.matchMedia("(max-width:900px)").matches;
-  let sidebar;
-  if (narrow) {
-    sidebar = el("details", null, grid, "side-details");
-    el("summary", "目录与元信息", sidebar);
-  } else {
-    sidebar = el("aside", null, grid, "sidebar");
-  }
-  const content = el("div", null, grid);
-  const article = el("article", null, content, "card article");
-  const subBySection = new Map();
-  if (!doc.sections.length) el("p", "本文档暂无章节正文。", article, "empty");
-  doc.sections.forEach(section => {
-    const block = el("section", null, article, "doc-section");
-    block.id = "section-" + section.seq;
-    el("h2", section.heading || section.kind, block);
-    const collected = [];
-    markdown(block, section.body, ".agov/docs/export/" + doc.id + ".md", collected);
-    subBySection.set(String(section.seq), collected);
-  });
-  addAnchorButtons(article, doc);
-
-  const outline = card(sidebar, "章节");
-  const outlineLinks = new Map();
-  const outlineNav = el("nav", null, outline, "outline");
-  outlineNav.setAttribute("aria-label", "章节导航");
-  function outlineJump(targetId, hash) {
-    const target = document.getElementById(targetId);
-    if (target) target.scrollIntoView({behavior: "smooth", block: "start"});
-    try { history.replaceState(null, "", hash); } catch (error) {}
-  }
-  doc.sections.forEach(section => {
-    const hash = "#/doc/" + doc.id + "?sec=" + section.seq;
-    const node = link(outlineNav, section.heading || section.kind, hash);
-    node.addEventListener("click", event => {
-      event.preventDefault();
-      outlineJump("section-" + section.seq, hash);
-      outlineLinks.forEach((item, key) => item.classList.toggle("active", key === String(section.seq)));
     });
-    outlineLinks.set(String(section.seq), node);
-    for (const sub of subBySection.get(String(section.seq)) || []) {
-      if (sub.level < 3) continue;
-      const subHash = "#/doc/" + doc.id + "?sec=" + section.seq + "&h=" + sub.id;
-      const subNode = link(outlineNav, cleanInline(sub.text), subHash, "sub");
-      subNode.addEventListener("click", event => {
-        event.preventDefault();
-        outlineJump(sub.id, subHash);
-      });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let count = 0;
+    for (const node of nodes) {
+      const text = node.nodeValue;
+      re.lastIndex = 0;
+      if (!re.test(text)) continue;
+      const frag = document.createDocumentFragment();
+      count += highlightInto(frag, text, words);
+      node.parentNode.replaceChild(frag, node);
     }
-  });
-  if (!doc.sections.length) el("p", "无章节。", outline, "meta");
-
-  const relatedPending = pendingForDoc(doc);
-  if (relatedPending.length) {
-    const pendingBox = card(sidebar, "关联挂起");
-    const list = el("ul", null, pendingBox, "pending-list");
-    for (const item of relatedPending) {
-      const li = el("li", null, list);
-      el("span", item.id, li, "pending-id");
-      if (item.kind) el("span", "[" + item.kind + "] ", li, "meta");
-      li.append(item.text || "");
-      if (item.target && item.target !== doc.id) {
-        li.append(" ");
-        if (byId.has(item.target)) docLink(li, item.target);
-        else el("span", "→ " + item.target, li, "meta");
-      }
-    }
+    return count;
   }
 
-  const item = indexById.get(doc.id);
-  if (item && item.nextStep) {
-    const nextBox = card(sidebar, "下一步");
-    el("p", item.nextStep, nextBox);
-    if (item.nextSeq != null) link(nextBox, "定位到「" + (item.nextHeading || "待处理") + "」→",
-      "#/doc/" + doc.id + "?sec=" + item.nextSeq, "meta");
+  // ---------------------------------------------------------------- 外壳与列表记忆
+  function projectTitle() { return meta.project || "文档工作台"; }
+  function navItems() {
+    return [
+      { id: "overview", href: "#/", label: "概览", icon: "home" },
+      { id: "docs", href: "#/docs", label: "文档", icon: "file", count: stats.total || docs.length },
+      { id: "knowledge", href: "#/knowledge", label: "知识库", icon: "book" },
+      { id: "search", href: "#/search", label: "全局检索", icon: "search" },
+      { id: "ai", href: "#/ai", label: "检索诊断", icon: "pulse" }
+    ];
   }
-
-  const metaBox = card(sidebar, "元信息");
-  const dl = el("dl", null, metaBox, "kv");
-  const addKV = (label, value) => { el("dt", label, dl); el("dd", value, dl); };
-  addKV("类型", kinds[doc.kind] || doc.kind);
-  addKV("状态", doc.status);
-  if (readinessKinds.has(doc.kind)) addKV("就绪度", doc.readiness || "未标注");
-  addKV("创建", doc.created || "—");
-  addKV("更新", doc.updated || "—");
-  if (doc.supersedes) addKV("替代", doc.supersedes);
-  if (doc.anchor || doc.verify) {
-    const details = el("details", null, metaBox);
-    el("summary", "锚点与校验", details);
-    if (doc.anchor) el("pre", doc.anchor.split(/[;,]/).join("\n"), details);
-    if (doc.verify) el("pre", doc.verify, details);
+  function currentPage() {
+    const h = location.hash || "#/";
+    if (h.startsWith("#/doc/") || h.startsWith("#/docs")) return "docs";
+    if (h.startsWith("#/kb/") || h.startsWith("#/knowledge")) return "knowledge";
+    if (h.startsWith("#/search")) return "search";
+    if (h.startsWith("#/ai") || h.startsWith("#/diagnostics")) return "ai";
+    return "overview";
   }
-  if (doc.deliveries?.length) {
-    const delivery = el("details", null, metaBox);
-    el("summary", "最近交付", delivery);
-    const stages = {preview: "已出样", isolated: "已隔离保存", saved: "正式已保存"};
-    for (const deliveryItem of doc.deliveries) {
-      el("p", deliveryItem.path + " @ " + deliveryItem.artifact_version + " · " + stages[deliveryItem.stage], delivery);
-      el("p", deliveryItem.evidence, delivery);
-      for (const check of deliveryItem.checks) el("p", check, delivery);
-      if (deliveryItem.acceptance) el("p", "用户已验收 · " + deliveryItem.acceptance.evidence, delivery);
-      else if (deliveryItem.reviewer === "user") el("p", "效果由用户验收", delivery);
-    }
+  function renderShell() {
+    const nav = navItems().map(item =>
+      '<a href="' + item.href + '" class="nav-item" data-nav="' + item.id + '">' + ico(item.icon, 17) + "<span>" + item.label + "</span>" +
+      (item.count != null ? '<b class="nav-count">' + item.count + "</b>" : "") + "</a>"
+    ).join("");
+    document.getElementById("app").innerHTML =
+      '<aside class="rail"><a class="brand" href="#/"><span class="brand-mark">AG</span><span class="brand-text">' + esc(projectTitle()) + "<small>编辑部 · 文档室</small></span></a>" +
+      '<div class="rail-caption">工作空间</div><nav class="rail-nav">' + nav + "</nav>" +
+      '<div class="rail-note"><span class="live-dot"></span><div><strong>离线证据快照</strong><small>无需数据库或服务端</small></div></div>' +
+      '<div class="rail-foot"><div>数据截至 ' + esc(asOf) + '</div><div>' + (meta.docs || docs.length) + " 篇 · 快照 " + esc(String(data.snapshot || "").slice(0, 7)) + "</div></div></aside>" +
+      '<div class="workspace"><header class="topbar"><div class="crumb" id="crumb">工作空间</div>' +
+      '<div class="global-search-box" id="global-search-box">' + ico("search", 16) + '<input id="global-q" type="search" placeholder="全局检索编号、关键词、知识库…" autocomplete="off" aria-label="全局搜索" role="combobox" aria-expanded="false" aria-controls="global-dropdown"><kbd>/</kbd><div id="global-dropdown" class="global-dropdown" role="listbox" hidden></div></div>' +
+      "</header>" + '<main id="view-root" class="view-root"></main></div>';
   }
-  if (doc.revs?.length) {
-    const history = el("details", null, metaBox);
-    el("summary", "修订记录（" + doc.revs.length + "）", history);
-    doc.revs.slice().reverse().forEach(rev => el("p", rev.ts + " · " + rev.op + " · " + rev.rev, history));
+  function updateShell() {
+    main = document.getElementById("view-root");
+    const page = currentPage();
+    document.querySelectorAll("[data-nav]").forEach(a => {
+      if (a.dataset.nav === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    });
+    const labels = { overview: "概览工作台", docs: "文档库", knowledge: "知识库", search: "全局检索", ai: "检索诊断" };
+    const crumb = document.getElementById("crumb");
+    if (crumb) crumb.innerHTML = '<span class="crumb-muted">' + esc(projectTitle()) + '</span><span class="crumb-sep">/</span>' + esc(labels[page] || "详情");
   }
-  relationships(sidebar, doc);
-
-  const series = item ? docs.filter(other => other.kind === doc.kind && indexById.get(other.id)?.series === item.series) : [];
-  const anchors = String(doc.anchor || "").split(/[;,]/).map(value => value.trim()).filter(Boolean);
-  const sameAnchor = anchors.length ? docs.filter(other => other.id !== doc.id
-    && String(other.anchor || "").split(/[;,]/).map(value => value.trim()).some(value => anchors.includes(value))).slice(0, 8) : [];
-  if (series.length > 1 || sameAnchor.length) {
-    const navBox = card(sidebar, "相邻与同组");
-    if (series.length > 1) {
-      el("h3", "同系列（" + (item.series || "") + "）", navBox);
-      const list = el("ul", null, navBox, "rel-list");
-      for (const other of series.slice().sort((a, b) => a.id.localeCompare(b.id))) {
-        if (other.id === doc.id) continue;
-        const li = el("li", null, list);
-        docLink(li, other.id, " " + other.title);
-      }
-    }
-    if (sameAnchor.length) {
-      el("h3", "同锚点", navBox);
-      const list = el("ul", null, navBox, "rel-list");
-      for (const other of sameAnchor) {
-        const li = el("li", null, list);
-        docLink(li, other.id, " " + other.title);
-      }
-    }
+  function memoryKey() { return "agov:view:list-position"; }
+  function rememberList() {
+    if (currentPage() !== "docs" || !location.hash.startsWith("#/docs")) return;
+    try { sessionStorage.setItem(memoryKey(), JSON.stringify({ hash: location.hash, scroll: window.scrollY })); } catch (e) {}
   }
-
-  const pager = el("div", null, content, "pager");
-  if (prev) link(pager, "← " + prev.id + " " + prev.title, "#/doc/" + prev.id);
-  else el("span", "");
-  if (next) link(pager, next.id + " " + next.title + " →", "#/doc/" + next.id);
-  else el("span", "");
-  observeSections(outlineLinks);
-
-  const words = splitWords(jump.q || "");
-  const marked = words.length ? highlightArticle(article, words) : 0;
-  let target = null;
-  if (jump.h) target = document.getElementById(jump.h);
-  if (!target && jump.seq) target = document.getElementById("section-" + jump.seq);
-  if (!target && marked) target = article.querySelector("mark");
-  if (target) requestAnimationFrame(() => target.scrollIntoView({block: "start"}));
-  else window.scrollTo(0, 0);
-}
-
-// ---------------------------------------------------------------- 知识库
-
-function knowledgeOverview(params) {
-  el("h1", "知识库", main);
-  el("p", "先按库看索引与使用说明，再按需检索文件。", main, "meta");
-  const all = [...files.values()];
-  if (!all.length) {
-    el("p", "知识库为空。", main, "empty");
-    return;
-  }
-  const toolbar = el("div", null, main, "toolbar");
-  const search = el("input", null, toolbar);
-  search.type = "search";
-  search.value = (params && params.get("q")) || "";
-  search.placeholder = "检索知识库路径、章节和内容（Esc 清空）";
-  search.setAttribute("aria-label", search.placeholder);
-  const cards = el("div", null, main, "tiles");
-  const results = el("div", null, main);
-  const byLibrary = new Map();
-  all.forEach(file => {
-    const lib = file.library || "（根目录）";
-    if (!byLibrary.has(lib)) byLibrary.set(lib, []);
-    byLibrary.get(lib).push(file);
-  });
-  const entryRank = path => path.endsWith("00-使用说明.md") ? 0 : path.endsWith("00-索引.md") ? 1 : 2;
-  for (const [library, list] of byLibrary) {
-    const box = card(cards, library);
-    el("p", list.length + " 个文件", box, "meta");
-    const sorted = list.slice().sort((a, b) => entryRank(a.path) - entryRank(b.path) || a.path.localeCompare(b.path));
-    sorted.slice(0, 2).forEach(file => link(box, file.path.replace(".agov/knowledge/", ""), kbHref(file.path), "result"));
-    if (sorted.length > 2) {
-      const details = el("details", null, box);
-      el("summary", "其余 " + (sorted.length - 2) + " 个文件", details);
-      sorted.slice(2).forEach(file => link(details, file.path.replace(".agov/knowledge/", ""), kbHref(file.path), "result"));
-    }
-    if (library !== "（根目录）") link(box, "进入 " + library + " →", "#/knowledge/" + encodeURIComponent(library), "meta");
-  }
-  function update() {
-    const query = search.value.trim();
-    results.replaceChildren();
-    cards.hidden = Boolean(query);
+  function listBackHref() {
     try {
-      const hash = "#/knowledge" + (query ? "?q=" + encodeURIComponent(query) : "");
-      history.replaceState(null, "", hash);
-      rememberList("knowledge", hash);
-    } catch (error) {}
-    if (!query) return;
-    const result = searchKnowledge(query, "");
-    el("p", result.hits.length + " 个文件", results, "meta");
-    if (!result.hits.length) el("p", "没有匹配文件；试试清空关键词。", results, "empty");
-    for (const entry of result.hits) {
-      const file = entry.file;
-      const hit = entry.hit;
-      const row = link(results, null, kbHref(file.path, hit ? hit.line : 0), "result");
-      const line = el("div", null, row, "result-line");
-      el("strong", file.path.replace(".agov/knowledge/", ""), line);
-      if (hit) el("span", " · " + hit.section, line, "meta");
-      if (hit) highlightInto(el("p", null, row, "snippet"), hit.snippet, result.words);
+      const m = JSON.parse(sessionStorage.getItem(memoryKey()) || "null");
+      if (m && m.hash && m.hash.startsWith("#/docs")) return m.hash;
+    } catch (e) {}
+    return "#/docs";
+  }
+  function restoreListPosition() {
+    try {
+      const m = JSON.parse(sessionStorage.getItem(memoryKey()) || "null");
+      if (m && m.hash === location.hash && Number.isFinite(m.scroll)) {
+        requestAnimationFrame(() => window.scrollTo(0, m.scroll));
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  // ---------------------------------------------------------------- 概览页
+  function metricCell(value, label, tone, href) {
+    const inner = '<strong class="' + tone + '">' + value + "</strong><span>" + label + "</span>";
+    return href ? '<a href="' + esc(href) + '" class="metric-cell">' + inner + "</a>" : '<div class="metric-cell">' + inner + "</div>";
+  }
+  function docRowHtml(item, options) {
+    const doc = item.doc || item;
+    const opts = options || {};
+    const href = item.href || docHref(doc.id);
+    const days = daysSince(doc.updated);
+    const terms = opts.terms || [];
+    const relCount = (doc.outgoing || []).length + (doc.incoming || []).length;
+    const related = pendingForDoc(doc);
+    const next = item.nextStepText || extractNextStep(doc);
+    const sections = item.sections || [];
+    return '<div class="doc-card-row"><a class="row-main" href="' + esc(href) + '" data-doc-link="1"><div class="row-top"><span class="mono row-id">' + esc(doc.id) + "</span>" +
+      kindBadge(doc.kind) + statusBadge(doc.status) + ((doc.readiness || doc.kind === "todo") ? readinessBadge(doc.readiness) : "") +
+      '<span class="row-spacer"></span><span class="row-date">' + esc(doc.updated || "") + (days != null && (doc.status === "待办" || doc.status === "搁置") ? " · 停滞 " + days + " 天" : "") +
+      (related.length ? " · 关联挂起 " + esc(related.map(p => p.id).join("、")) : "") + "</span></div>" +
+      "<h3>" + markText(doc.title, terms) + "</h3></a>" +
+      (opts.nextStep ? '<p class="next-step"><span>下一步</span>' + markText(next, terms) + "</p>" : "") +
+      (sections.length && terms.length ? '<div class="hit-list">' + sections.map(sec =>
+        '<a class="hit-item" href="' + esc(hitHref(doc.id, sec.seq, terms)) + '" data-doc-link="1">' + ico("chevron", 12) + "<b>" + esc(sec.heading || "正文") + "</b> · " + markText(sec.snippet, terms) + "</a>").join("") + "</div>" : "") +
+      '<div class="row-foot mono">关系 ' + relCount + " · 章节 " + (doc.sections || []).length + "</div></div>";
+  }
+  function overviewTaskHtml(open, held) {
+    let list = overviewTaskTab === "held" ? held.slice() : overviewTaskTab === "all" ? open.concat(held) : open.slice();
+    list.sort((a, b) => overviewSort === "id" ? a.id.localeCompare(b.id)
+      : overviewSort === "stagnant" ? (daysSince(b.updated) || 0) - (daysSince(a.updated) || 0)
+      : (a.updated || "").localeCompare(b.updated || ""));
+    if (!list.length) return '<div class="empty-state">' + ico("check", 22) + "<p>当前分类暂无任务。</p></div>";
+    return list.map(d => docRowHtml(d, { nextStep: true })).join("");
+  }
+  function pendingPanelHtml() {
+    let body = "";
+    if (pendingData.error) body = '<p class="muted small" style="padding:0 18px">' + esc(pendingData.error) + "</p>";
+    else if (!pendingItems.length) body = '<div class="quiet-empty">' + ico("check", 18) + "<div><strong>账本已清空</strong><small>当前没有未闭环的挂起项</small></div></div>";
+    else body = '<ul class="pending-items pending-list">' + pendingItems.map(p => '<li><span class="mono pending-id">' + esc(p.id) + '</span><p>' + esc(p.text || "") + "</p>" + (p.target ? '<small class="mono">→ ' + esc(p.target) + "</small>" : "") + "</li>").join("") + "</ul>";
+    return '<section class="panel pending-panel" id="pending-ledger"><div class="panel-head"><div><h2>挂起账本</h2><span class="panel-sub">PENDING LEDGER</span></div><span class="count-pill mono">' + pendingItems.length + "</span></div>" + body + "</section>";
+  }
+  function readinessPanelHtml(rCounts, total) {
+    const merged = {};
+    readinessValues.concat(["未标注"]).forEach(v => {
+      const fromStats = (stats.readiness_counts && stats.readiness_counts[v]) || 0;
+      merged[v] = Math.max(rCounts[v] || 0, fromStats);
+    });
+    const keys = Object.keys(merged).filter(k => k !== "未标注" || merged[k] > 0);
+    const max = Math.max(1, ...keys.map(k => merged[k]));
+    const summary = keys.filter(k => merged[k] > 0).map(k => k + " " + merged[k]).join("、") || "暂无待办";
+    return '<section class="panel readiness-panel"><div class="panel-head"><div><h2>就绪度概览</h2><span class="panel-sub">OPEN TASKS</span></div><a href="#/docs?kind=todo&amp;status=' + encodeURIComponent("待办") + '" class="text-link">详情</a></div>' +
+      '<p class="r-summary">就绪度：' + esc(summary) + "（待办共 " + total + " 条）</p>" +
+      keys.map(v => '<a class="r-bar-row" href="#/docs?kind=todo&amp;status=' + encodeURIComponent("待办") + '&amp;readiness=' + encodeURIComponent(v) + '" data-readiness-link="' + esc(v) + '"><span>' + esc(v) + '</span><div class="r-bar-track"><i style="width:' + Math.round(merged[v] / max * 100) + '%"></i></div><b class="mono">' + merged[v] + "</b></a>").join("") + "</section>";
+  }
+  function typeBreakdownHtml() {
+    const entries = Object.entries(stats.by_kind || {}).sort((a, b) => b[1] - a[1]);
+    const total = Math.max(1, entries.reduce((s, e) => s + e[1], 0));
+    return '<section class="panel type-panel"><div class="panel-head"><div><h2>资产构成</h2><span class="panel-sub">BY DOCUMENT TYPE</span></div></div>' +
+      entries.map(([k, n]) => '<a class="type-bar-row" href="#/docs?kind=' + encodeURIComponent(k) + '"><div><span class="type-dot" data-color="' + typeColor(k) + '"></span>' + esc(kinds[k] || k) + '</div><strong class="mono">' + n + '</strong><div class="type-track"><i style="width:' + Math.round(n / total * 100) + '%"></i></div></a>').join("") + "</section>";
+  }
+  function overviewPage() {
+    const openTodos = docs.filter(d => d.kind === "todo" && d.status === "待办");
+    const heldTodos = docs.filter(d => d.kind === "todo" && d.status === "搁置");
+    const decisions = docs.filter(d => (d.kind === "decision" || d.kind === "spec") && !historical.has(d.status)).sort((a, b) => (b.updated || "").localeCompare(a.updated || ""));
+    const rCounts = {};
+    for (const d of openTodos) { const k = d.readiness || "未标注"; rCounts[k] = (rCounts[k] || 0) + 1; }
+    return '<section class="paper-hero"><div><div class="eyebrow">' + esc(projectTitle().toUpperCase()) + " · DOCUMENT EDITION</div>" +
+      '<h1>文档工作台</h1><p>决策、任务、规范与证据的阅读室。所有内容来自本地离线快照，点击任意条目即可深读。</p></div>' +
+      '<div class="edition-box"><span>数据截至</span><strong>' + esc(asOf) + '</strong><small>快照编号 ' + esc(String(data.snapshot || "").slice(0, 10)) + "</small></div></section>" +
+      '<section class="metric-strip">' +
+        metricCell(openTodos.length, "待办事项", "todo", "#/docs?kind=todo&status=" + encodeURIComponent("待办")) +
+        metricCell(stats.effective || 0, "生效决策与规范", "active", "#/docs?status=" + encodeURIComponent("生效")) +
+        metricCell(rCounts["可做"] || 0, "当前可做", "", "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent("可做")) +
+        metricCell(rCounts["阻塞"] || 0, "阻塞任务", "warn", "#/docs?kind=todo&status=" + encodeURIComponent("待办") + "&readiness=" + encodeURIComponent("阻塞")) +
+        metricCell(pendingItems.length, "挂起账本 open", "", "") + "</section>" +
+      '<div class="paper-grid"><div class="paper-primary"><section class="paper-section"><div class="section-head"><div><span class="eyebrow">ACTION QUEUE</span><h2>任务队列</h2></div>' +
+        '<div class="ov-controls"><div class="segmented" data-overview-tabs="1">' +
+        '<button data-task-tab="open" class="' + (overviewTaskTab === "open" ? "active" : "") + '">待办 ' + openTodos.length + "</button>" +
+        '<button data-task-tab="held" class="' + (overviewTaskTab === "held" ? "active" : "") + '">搁置 ' + heldTodos.length + "</button>" +
+        '<button data-task-tab="all" class="' + (overviewTaskTab === "all" ? "active" : "") + '">全部 ' + (openTodos.length + heldTodos.length) + "</button></div>" +
+        '<select class="ov-sort" data-overview-sort="1" aria-label="任务队列排序">' +
+          '<option value="updated"' + (overviewSort === "updated" ? " selected" : "") + ">按更新时间</option>" +
+          '<option value="stagnant"' + (overviewSort === "stagnant" ? " selected" : "") + ">按停滞天数</option>" +
+          '<option value="id"' + (overviewSort === "id" ? " selected" : "") + ">按编号</option></select></div></div>" +
+        '<div id="overview-task-list" class="task-stack todo-grid">' + overviewTaskHtml(openTodos, heldTodos) + "</div></section>" +
+        '<section class="paper-section"><div class="section-head"><div><span class="eyebrow">RECENT DECISIONS</span><h2>最近决策与规范</h2></div><a class="text-link" href="#/docs?kind=decision">全部决策 →</a></div>' +
+        '<div class="editorial-list">' + decisions.slice(0, 6).map((d, i) => '<a href="' + docHref(d.id) + '" data-doc-link="1" class="editorial-item"><span class="editorial-num mono">' + String(i + 1).padStart(2, "0") + '</span><div><h3>' + esc(d.title) + '</h3><p>' + esc(d.id) + " · 更新 " + esc(d.updated) + "</p></div>" + statusBadge(d.status) + "</a>").join("") + "</div></section></div>" +
+        '<aside class="paper-aside">' + pendingPanelHtml() + readinessPanelHtml(rCounts, openTodos.length) + typeBreakdownHtml() + "</aside></div>";
+  }
+
+  // ---------------------------------------------------------------- 文档库
+  const catalogState = { q: "", kind: "", status: "", readiness: "", sort: "updated", view: "list", group: "", archive: false };
+  function catalogHash() {
+    const p = new URLSearchParams();
+    for (const k of ["q", "kind", "status", "readiness", "view", "group"]) {
+      if (!catalogState[k]) continue;
+      if (k === "view" && catalogState[k] === "list") continue;
+      p.set(k, catalogState[k]);
     }
+    if (catalogState.sort && catalogState.sort !== "updated" && !(catalogState.sort === "relevance" && catalogState.q)) p.set("sort", catalogState.sort);
+    if (catalogState.archive) p.set("archive", "1");
+    const qs = p.toString();
+    return "#/docs" + (qs ? "?" + qs : "");
   }
-  search.addEventListener("input", update);
-  search.addEventListener("keydown", event => {
-    if (event.key === "Escape") { event.preventDefault(); search.value = ""; update(); }
-  });
-  if (data.knowledge.triggers_text) {
-    const details = el("details", null, main);
-    el("summary", "触发配置（triggers.json）", details);
-    el("pre", data.knowledge.triggers_text, details);
+  function syncCatalogUrl() {
+    try { history.replaceState(null, "", catalogHash()); } catch (e) {}
   }
-  update();
-}
-function knowledgePage(file, jump) {
-  restoreListLink(main, "knowledge", file.library ? "#/knowledge/" + encodeURIComponent(file.library) : "#/knowledge", "← 知识库");
-  el("h1", (file.headings && file.headings[0]?.heading) || file.path.split("/").pop(), main);
-  el("p", file.path, main, "meta");
-  const grid = el("div", null, main, "split");
-  const narrow = window.matchMedia && window.matchMedia("(max-width:900px)").matches;
-  let sidebar;
-  if (narrow) {
-    sidebar = el("details", null, grid, "side-details");
-    el("summary", "目录", sidebar);
-  } else {
-    sidebar = el("aside", null, grid, "sidebar");
+  function applyCatalogRoute() {
+    const target = catalogHash();
+    if (location.hash === target) route(); else location.hash = target;
   }
-  const outline = card(sidebar, "章节");
-  const outlineNav = el("nav", null, outline, "outline");
-  (file.headings || []).forEach(heading => link(outlineNav, heading.heading, kbHref(file.path, heading.line)));
-  const content = el("div", null, grid);
-  const article = el("article", null, content, "card article");
-  markdown(article, file.text, file.path);
-  article.querySelectorAll("h2, h3, h4, h5, h6").forEach(heading => {
-    if (heading.querySelector(".anchor-btn")) return;
-    const href = baseHref() + kbHref(file.path, heading.id && heading.id.startsWith("line-") ? Number(heading.id.slice(5)) : 0);
-    const button = el("button", "#", heading, "anchor-btn");
-    button.type = "button";
-    button.title = "复制本节链接";
-    button.setAttribute("aria-label", "复制本节链接");
-    button.addEventListener("click", event => { event.preventDefault(); event.stopPropagation(); copyText(href); });
-  });
-  if (jump) requestAnimationFrame(() => {
-    const target = document.getElementById("line-" + jump);
-    if (target) target.scrollIntoView();
-  });
-}
-
-// ---------------------------------------------------------------- 全局搜索
-
-function pendingMatch(query) {
-  const words = splitWords(query);
-  if (!words.length) return [];
-  return pendingItems.filter(item => {
-    const text = [item.id, item.kind, item.text, item.target].join(" ").toLowerCase();
-    return words.every(word => text.includes(word) || (SEARCH_PARTIAL && cjkBigrams(word).some(gram => text.includes(gram))));
-  });
-}
-function searchPage(params) {
-  const query = (params.get("q") || "").trim();
-  el("h1", "搜索", main);
-  if (!query) {
-    el("p", "在顶部搜索框输入编号、标题、关键词或挂起项文本。", main, "meta");
-    return;
+  function readinessSelect() {
+    const values = readinessValues.concat(readinessValues.includes("未标注") ? [] : ["未标注"]);
+    return '<select data-cfilter="readiness" aria-label="按就绪度筛选" title="按就绪度筛选">' +
+      '<option value="">全部就绪度</option>' + values.map(s => '<option value="' + esc(s) + '"' + (catalogState.readiness === s ? " selected" : "") + ">" + esc(s) + "</option>").join("") + "</select>";
   }
-  el("p", "关键词「" + query + "」的结果，按文档、知识库、挂起项分组。", main, "meta");
-  const docsResult = searchDocs(query, {});
-  const docsCard = card(main, "文档（" + docsResult.hits.length + "）");
-  if (!docsResult.hits.length) el("p", "没有匹配文档。", docsCard, "meta");
-  for (const hit of docsResult.hits.slice(0, 60)) {
-    docRow(docsCard, hit.doc, {words: docsResult.words, snippet: hit.snippet, sections: hit.sections,
-      seq: hit.primary ? hit.primary.seq : null, nextStep: true});
+  function sortResults(list) {
+    const sort = catalogState.sort;
+    list.sort((a, b) => {
+      const da = a.doc || a, db = b.doc || b;
+      if (sort === "id") return da.id.localeCompare(db.id);
+      if (sort === "stagnant") return (daysSince(db.updated) || 0) - (daysSince(da.updated) || 0);
+      if (sort === "relevance" && catalogState.q) return (b.score || 0) - (a.score || 0);
+      return (db.updated || "").localeCompare(da.updated || "") || da.id.localeCompare(db.id);
+    });
+    return list;
   }
-  if (docsResult.hits.length > 60) link(docsCard, "查看全部匹配 →", "#/docs?q=" + encodeURIComponent(query), "meta");
-
-  const kbResult = searchKnowledge(query, "");
-  const kbCard = card(main, "知识库文件（" + kbResult.hits.length + "）");
-  if (!kbResult.hits.length) el("p", "没有匹配的知识库文件。", kbCard, "meta");
-  for (const entry of kbResult.hits.slice(0, 40)) {
-    const file = entry.file;
-    const hit = entry.hit;
-    const row = link(kbCard, null, kbHref(file.path, hit ? hit.line : 0), "result");
-    const line = el("div", null, row, "result-line");
-    el("strong", file.path.replace(".agov/knowledge/", ""), line);
-    if (hit) el("span", " · " + hit.section, line, "meta");
-    if (hit) highlightInto(el("p", null, row, "snippet"), hit.snippet, kbResult.words);
-  }
-  if (kbResult.hits.length > 40) link(kbCard, "在知识库中继续筛选 →", "#/knowledge?q=" + encodeURIComponent(query), "meta");
-
-  const pendingHits = pendingMatch(query);
-  const pendingCard = card(main, "挂起账本（" + pendingHits.length + "）");
-  if (!pendingHits.length) el("p", "没有匹配的挂起项。", pendingCard, "meta");
-  const list = el("ul", null, pendingCard, "pending-list");
-  for (const item of pendingHits) {
-    const li = el("li", null, list);
-    el("span", item.id, li, "pending-id");
-    if (item.kind) el("span", "[" + item.kind + "] ", li, "meta");
-    li.append(item.text || "");
-    if (item.target) {
-      li.append(" ");
-      if (byId.has(item.target)) docLink(li, item.target);
-      else el("span", "→ " + item.target, li, "meta");
+  function catalogResultsHtml() {
+    const sr = searchDocs(catalogState.q, {
+      kind: catalogState.kind, status: catalogState.status, readiness: catalogState.readiness,
+      archive: catalogState.archive, maxSections: 3
+    });
+    const baseList = sr.words.length ? sr.hits : sr.pool.map(d => ({ doc: d, score: 0, sections: [], primary: null, snippet: "" }));
+    const results = sortResults(baseList.map(h => Object.assign({}, h)));
+    const terms = sr.words;
+    if (!results.length) return '<div class="empty-state large">' + ico("search", 28) + "<h3>没有匹配的文档</h3><p>试试减少筛选条件、使用编号直达，或开启「包含历史文档」。</p></div>";
+    if (catalogState.view === "board") {
+      const byStatus = {};
+      for (const r of results) {
+        const key = r.doc.kind === "todo" && r.doc.status === "待办" ? (r.doc.readiness || "未标注") : r.doc.status;
+        (byStatus[key] || (byStatus[key] = [])).push(r);
+      }
+      return '<div class="catalog-board">' + Object.entries(byStatus).map(([key, items]) =>
+        '<div class="board-col"><div class="board-col-head"><strong>' + esc(key) + '</strong><b class="mono">' + items.length + "</b></div>" +
+        items.map(r => '<a class="board-card" href="' + docHref(r.doc.id) + '" data-doc-link="1"><span class="mono">' + esc(r.doc.id) + "</span><strong>" + markText(r.doc.title, terms) + "</strong><div>" + kindBadge(r.doc.kind) + '<small class="mono">' + esc((r.doc.updated || "").slice(5)) + "</small></div></a>").join("") + "</div>").join("") + "</div>";
     }
-  }
-}
-
-// ---------------------------------------------------------------- 诊断
-
-function replay(parent, result) {
-  if (Array.isArray(result)) for (const hit of result) {
-    if (hit?.source === "docs") docRow(parent, byId.get(hit.id) || hit, {snippet: hit.snippet});
-    if (hit?.source === "knowledge" && files.has(hit.path)) {
-      link(parent, hit.path + " · " + hit.section, kbHref(hit.path, Number(hit.line)), "result");
-      el("p", hit.snippet, parent);
+    if (catalogState.view === "table") {
+      return '<div class="doc-table-wrap"><table class="doc-table"><thead><tr><th>编号</th><th>标题</th><th>类型</th><th>状态</th><th>就绪度</th><th>更新</th></tr></thead><tbody>' +
+        results.map(r => '<tr data-href="' + esc(docHref(r.doc.id)) + '"><td class="mono"><a href="' + docHref(r.doc.id) + '" data-doc-link="1">' + esc(r.doc.id) + "</a></td>" +
+          '<td><a class="table-title" href="' + docHref(r.doc.id) + '" data-doc-link="1">' + markText(r.doc.title, terms) + "</a>" +
+          (r.snippet && terms.length ? '<small class="table-snippet">' + markText(r.snippet, terms) + "</small>" : "") + "</td><td>" + kindBadge(r.doc.kind) + "</td><td>" + statusBadge(r.doc.status) + "</td><td>" +
+          (r.doc.kind === "todo" || r.doc.readiness ? readinessBadge(r.doc.readiness) : '<span class="muted">—</span>') + '</td><td class="mono muted">' + esc((r.doc.updated || "").slice(5)) + "</td></tr>").join("") + "</tbody></table></div>";
     }
+    const rowFor = r => docRowHtml({
+      doc: r.doc, sections: r.sections,
+      href: r.primary && terms.length ? hitHref(r.doc.id, r.primary.seq, terms) : docHref(r.doc.id)
+    }, { terms, nextStep: r.doc.kind === "todo" });
+    if (catalogState.group) {
+      const groups = new Map();
+      for (const r of results) {
+        const label = catalogState.group === "kind" ? (kinds[r.doc.kind] || r.doc.kind)
+          : catalogState.group === "readiness" ? (r.doc.readiness || "未标注") : r.doc.status;
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(r);
+      }
+      return [...groups.entries()].map(([label, items]) => '<h3 class="catalog-group-head">' + esc(label) + ' <span class="muted-count mono">' + items.length + '</span></h3><div class="catalog-list">' + items.map(rowFor).join("") + "</div>").join("");
+    }
+    return '<div class="catalog-list">' + results.map(rowFor).join("") + "</div>";
   }
-  if (result && !Array.isArray(result) && typeof result.id === "string" && byId.has(result.id)) {
-    docLink(parent, result.id, " " + byId.get(result.id).title);
+  function catalogPage(params) {
+    catalogState.q = params.get("q") || "";
+    catalogState.kind = params.get("kind") || "";
+    catalogState.status = params.get("status") || "";
+    catalogState.readiness = params.get("readiness") || "";
+    catalogState.sort = params.get("sort") || (catalogState.q ? "relevance" : "updated");
+    catalogState.archive = params.get("archive") === "1";
+    catalogState.view = params.get("view") || "list";
+    catalogState.group = params.get("group") || "";
+    const kindFacets = Object.entries(stats.by_kind || {}).map(([k, n]) => ({ k, label: kinds[k] || k, n }));
+    const filterSelects = '<div class="filter-selects">' +
+      '<label>类型<select data-cfilter="kind"><option value="">全部类型</option>' + (model.kinds || []).map(k => '<option value="' + esc(k.id) + '"' + (catalogState.kind === k.id ? " selected" : "") + ">" + esc(k.label) + "</option>").join("") + "</select></label>" +
+      '<label>状态<select data-cfilter="status"><option value="">全部状态</option>' + statuses.map(s => '<option value="' + esc(s) + '"' + (catalogState.status === s ? " selected" : "") + ">" + esc(s) + "</option>").join("") + "</select></label>" +
+      "<label>就绪度" + readinessSelect() + "</label>" +
+      '<label>排序<select data-cfilter="sort"><option value="updated"' + (catalogState.sort === "updated" ? " selected" : "") + '>最近更新</option><option value="relevance"' + (catalogState.sort === "relevance" ? " selected" : "") + '>相关度</option><option value="stagnant"' + (catalogState.sort === "stagnant" ? " selected" : "") + '>停滞天数</option><option value="id"' + (catalogState.sort === "id" ? " selected" : "") + ">按编号</option></select></label>" +
+      '<label>分组<select data-cfilter="group"><option value="">不分组</option><option value="kind"' + (catalogState.group === "kind" ? " selected" : "") + ">按类型</option><option value=\"status\"" + (catalogState.group === "status" ? " selected" : "") + ">按状态</option><option value=\"readiness\"" + (catalogState.group === "readiness" ? " selected" : "") + ">按就绪度</option></select></label></div>";
+    const controls = '<div class="catalog-search-row"><div class="inline-search">' + ico("search", 16) + '<input id="catalog-q" type="search" placeholder="在文档标题、章节与正文中检索…" value="' + esc(catalogState.q) + '" autocomplete="off"></div>' +
+      '<div class="view-switch"><button data-cview="list" class="' + (catalogState.view === "list" ? "active" : "") + '" title="列表视图">' + ico("list", 16) + '</button><button data-cview="table" class="' + (catalogState.view === "table" ? "active" : "") + '" title="表格视图">' + ico("grid", 16) + '</button><button data-cview="board" class="' + (catalogState.view === "board" ? "active" : "") + '" title="分组看板">' + ico("layers", 16) + "</button></div></div>" + filterSelects +
+      '<div class="filter-bottom"><label class="check-label"><input type="checkbox" data-carchive="1"' + (catalogState.archive ? " checked" : "") + '> 包含历史与已废弃</label><span id="catalog-count" class="count-text"></span><button class="link-btn" data-c-clear="1">重置筛选</button></div>';
+    const header = '<div class="page-head"><div><div class="eyebrow">DOCUMENT LIBRARY</div><h1>文档库</h1><p>决策、规范、手册与任务的统一索引。筛选条件自动保留在链接中。</p></div></div>';
+    const sidebar = '<aside class="catalog-facets"><div class="facet-block"><h3>按类型浏览</h3>' +
+      '<button class="facet-link' + (!catalogState.kind ? " active" : "") + '" data-facet-kind="">全部文档<span>' + (stats.total || docs.length) + "</span></button>" +
+      kindFacets.map(f => '<button class="facet-link' + (catalogState.kind === f.k ? " active" : "") + '" data-facet-kind="' + esc(f.k) + '"><i class="type-dot" data-color="' + typeColor(f.k) + '"></i>' + esc(f.label) + "<span>" + f.n + "</span></button>").join("") + "</div>" +
+      '<div class="facet-block"><h3>快捷状态</h3>' + ["生效", "待办", "已完成", "搁置"].map(s => '<button class="facet-link' + (catalogState.status === s ? " active" : "") + '" data-facet-status="' + esc(s) + '">' + esc(s) + "<span>→</span></button>").join("") + "</div></aside>";
+    return header + '<div class="catalog-layout"><div class="catalog-sidebar">' + sidebar + '</div><div><div class="catalog-controls panel">' + controls + '</div><div id="catalog-results"></div></div></div>';
   }
-  el("pre", JSON.stringify(result, null, 2), parent);
-}
-function diagnosticsPage() {
-  el("h1", "诊断与核对", main);
-  el("p", "回放真实 CLI 查询结果，并核对会话摘要和原文证据。", main, "meta");
-  const grid = el("div", null, main, "tiles");
-  const context = card(grid, "会话上下文回放");
-  if (!data.context.available) el("p", "当前安装缺少提示渲染器。", context);
-  else {
-    el("h3", "首轮文档摘要", context);
-    el("pre", data.context.brief || "索引未提供首轮摘要", context);
-    if (data.context.brief.length >= 400) el("p", "摘要到达 400 字上限。", context, "meta");
-    el("h3", "知识库触发摘要", context);
-    el("pre", data.context.triggers.text || "没有触发摘要", context);
-    const detail = el("details", null, context);
-    el("summary", "触发配置与渲染信息", detail);
-    el("pre", JSON.stringify(data.context.triggers, null, 2), detail);
-    if (data.knowledge.triggers_text) el("pre", data.knowledge.triggers_text, detail);
+  function refreshCatalog() {
+    const box = document.getElementById("catalog-results");
+    if (!box) return;
+    box.innerHTML = catalogResultsHtml();
+    const count = document.getElementById("catalog-count");
+    if (count) count.textContent = "筛选结果已同步到链接";
   }
-  const metaCard = card(grid, "快照与元信息");
-  el("pre", JSON.stringify({snapshot: data.snapshot, meta, pending: pendingData}, null, 2), metaCard);
-  const examples = card(grid, "AI 检索回放");
-  data.examples.forEach(example => {
-    el("h3", example.command, examples);
-    replay(examples, example.result);
-  });
-  if (!data.examples.length) el("p", "没有可回放的示例。", examples, "meta");
-}
 
-// ---------------------------------------------------------------- 启动
+  // ---------------------------------------------------------------- 详情页
+  function relationList(title, items) {
+    const unique = [];
+    const seen = new Set();
+    for (const item of items || []) {
+      const key = (item.id || "") + "|" + (item.rel || "");
+      if (!item || !item.id || seen.has(key)) continue;
+      seen.add(key); unique.push(item);
+    }
+    if (!unique.length) return '<div class="rel-block"><h4>' + title + ' <span>0</span></h4><p class="muted small">暂无</p></div>';
+    return '<div class="rel-block"><h4>' + title + ' <span>' + unique.length + '</span></h4><ul class="rel-links">' + unique.slice(0, 16).map(item => {
+      const target = byId.get(item.id);
+      return '<li><a href="' + docHref(item.id) + '"><span class="mono">' + esc(item.id) + "</span><p>" + esc(target ? target.title : item.id) + "</p></a>" + (item.rel ? '<small class="mono rel-tag">' + esc(item.rel) + "</small>" : "") + "</li>";
+    }).join("") + "</ul></div>";
+  }
+  function documentPage(doc, params) {
+    const sameKind = docs.filter(d => d.kind === doc.kind).sort((a, b) => a.id.localeCompare(b.id));
+    const idx = sameKind.findIndex(d => d.id === doc.id);
+    const prev = idx > 0 ? sameKind[idx - 1] : null;
+    const next = idx >= 0 && idx < sameKind.length - 1 ? sameKind[idx + 1] : null;
+    const days = daysSince(doc.updated);
+    const sectionBlocks = [];
+    const tocLinks = ['<a class="toc-item" data-scroll-to="sec-top" href="#sec-top">概览</a>'];
+    for (const sec of (doc.sections || [])) {
+      const md = renderMarkdown(sec.body, ".agov/docs/export/" + doc.id + ".md", sec.seq);
+      const anchorId = "sec-" + sec.seq;
+      sectionBlocks.push('<section class="doc-section" id="' + anchorId + '"><div class="sec-heading"><h2>' + esc(sec.heading || sec.kind || "正文") + '</h2><button class="anchor-btn" data-copy-anchor="' + anchorId + '" title="复制此章节链接" aria-label="复制章节锚点">' + ico("link", 14) + "</button></div>" + md.html + "</section>");
+      tocLinks.push('<a class="toc-item" href="' + docHref(doc.id, sec.seq) + '" data-scroll-to="' + anchorId + '">' + esc(sec.heading || sec.kind || "正文") + "</a>");
+      for (const sub of md.subheads) {
+        if (sub.level >= 3 && sub.level <= 4) tocLinks.push('<a class="toc-item sub" href="#' + esc(sub.id) + '" data-scroll-to="' + esc(sub.id) + '">' + esc(sub.text) + "</a>");
+      }
+    }
+    const metaRows = [
+      ["类型", kinds[doc.kind] || doc.kind], ["状态", doc.status], ["就绪度", doc.readiness || (doc.kind === "todo" ? "未标注" : "—")],
+      ["创建", doc.created || "—"], ["更新", doc.updated || "—"], ["锚点", doc.anchor || "—"], ["校验", doc.verify || "—"]
+    ].map(([k, v]) => "<div><dt>" + esc(k) + "</dt><dd>" + esc(v) + "</dd></div>").join("");
+    const chain = Array.isArray(doc.supersedes_chain) ? doc.supersedes_chain : (doc.supersedes_chain ? [doc.supersedes_chain] : []);
+    const superseded = (doc.superseded_by || []).length ? '<div class="chain-alert">' + ico("alert", 15) + "<div><strong>已被替代</strong><p>本文档已被 " + doc.superseded_by.map(id => '<a href="' + docHref(id) + '">' + esc(id) + "</a>").join("、") + " 替代，建议阅读后继版本。</p></div></div>" : "";
+    const inspector =
+      '<div class="inspector-card"><h4>元信息</h4><dl class="meta-dl">' + metaRows + "</dl>" +
+        (doc.supersedes || chain.length ? '<div class="sup-info small muted">替代关系：' + esc(doc.supersedes || chain.join(" → ")) + "</div>" : "") + "</div>" +
+      '<div class="inspector-card rel-card"><h4>关系网络</h4>' +
+        relationList("正式引用", (doc.outgoing || []).filter(x => x.origin !== "mention")) +
+        relationList("被引用", doc.incoming) +
+        relationList("正文提及", doc.mentions) +
+        relationList("被提及", doc.mentioned_by) + "</div>" +
+      (doc.revs && doc.revs.length ? '<div class="inspector-card"><h4>修订摘要 <span class="muted">' + doc.revs.length + '</span></h4><ul class="rev-mini">' + doc.revs.slice(-5).reverse().map(r => '<li><span class="mono">' + esc(r.op || "edit") + "</span><small>" + esc(String(r.ts || "").slice(0, 16).replace("T", " ")) + "</small></li>").join("") + "</ul></div>" : "");
 
-function route() {
-  if (activeObserver) { activeObserver.disconnect(); activeObserver = null; }
-  const {segments, params} = parseRoute();
-  const page = ["docs", "doc", "search"].includes(segments[0]) ? "docs"
-    : ["knowledge", "kb"].includes(segments[0]) ? "knowledge"
-    : segments[0] === "ai" || segments[0] === "diagnostics" ? "ai" : "overview";
-  setNav(page);
-  main.replaceChildren();
-  const globalInput = document.getElementById("global-q");
-  if (segments[0] === "docs") globalInput.value = params.get("q") || "";
-  if (segments[0] === "search") globalInput.value = params.get("q") || "";
-  currentView = segments[0] || "overview";
-  if (!segments.length) { currentView = "overview"; overview(); window.scrollTo(0, 0); return; }
-  if (segments[0] === "docs") {
-    currentView = "docs";
-    catalog(false, params);
-    if (pendingRestore != null) {
-      const top = pendingRestore;
-      pendingRestore = null;
-      requestAnimationFrame(() => window.scrollTo({top, left: 0, behavior: "instant"}));
-    } else window.scrollTo(0, 0);
-    return;
+    return '<div id="sec-top" class="doc-top-anchor"></div><div class="doc-breadcrumb"><a href="' + esc(listBackHref()) + '" data-back-list="1">' + ico("back", 15) + ' 返回文档列表</a><span class="mono">' + esc(doc.kind.toUpperCase()) + " / " + esc(doc.id) + "</span></div>" +
+      '<header class="doc-hero"><div class="doc-id-line"><span class="doc-id-chip mono">' + esc(doc.id) + "</span>" + kindBadge(doc.kind) + statusBadge(doc.status) +
+        ((doc.kind === "todo" || doc.readiness) ? readinessBadge(doc.readiness) : "") + (days != null && (doc.status === "待办" || doc.status === "搁置") ? '<span class="stagnant-tag">' + ico("clock", 13) + " 停滞 " + days + " 天</span>" : "") + "</div>" +
+        "<h1>" + esc(doc.title) + "</h1>" + superseded +
+        '<div class="doc-actions"><button class="btn" data-copy="' + esc(doc.id) + '">' + ico("copy", 14) + ' 复制编号</button>' +
+        '<button class="btn" data-copy-page="1">' + ico("link", 14) + ' 复制链接</button>' +
+        '<button class="btn" data-copy="' + esc("py -3 .agov/docs/ai_doc.py --read-only get " + doc.id) + '">' + ico("terminal", 14) + " 复制 CLI</button></div></header>" +
+      '<div class="doc-layout"><aside class="doc-toc"><div class="toc-sticky"><nav class="toc-nav" aria-label="章节目录"><div class="toc-title">本文目录</div>' + tocLinks.join("") + '</nav><div class="toc-pager-mini">' +
+        (prev ? '<a href="' + docHref(prev.id) + '">← ' + esc(prev.id) + "</a>" : "<span></span>") + (next ? '<a href="' + docHref(next.id) + '">' + esc(next.id) + " →</a>" : "") + "</div></div></aside>" +
+      '<article class="doc-article">' + (sectionBlocks.join("") || '<div class="empty-state">本文档暂无章节正文。</div>') +
+        '<footer class="doc-pager">' + (prev ? '<a class="pager-card" href="' + docHref(prev.id) + '"><small>上一篇 · ' + esc(kinds[doc.kind] || "") + "</small><strong>" + esc(prev.id + " · " + prev.title) + "</strong></a>" : "<span></span>") +
+        (next ? '<a class="pager-card next" href="' + docHref(next.id) + '"><small>下一篇</small><strong>' + esc(next.id + " · " + next.title) + "</strong></a>" : "") + "</footer></article>" +
+      '<aside class="doc-inspector">' + inspector + '<details class="raw-details"><summary>查看源镜像相对路径</summary><p class="mono small">.agov/docs/export/' + esc(doc.id) + ".md</p></details></aside></div>";
   }
-  if (segments[0] === "search") { searchPage(params); window.scrollTo(0, 0); return; }
-  if (segments[0] === "doc" && byId.has(segments[1])) {
-    currentView = "doc";
-    documentPage(byId.get(segments[1]), {seq: segments[2] || params.get("sec"),
-      h: params.get("h") || "", q: params.get("q") || ""});
-    return;
+
+  // ---------------------------------------------------------------- 知识库
+  function knowledgePage(params, library) {
+    const selected = library || params.get("lib") || "";
+    const q = params.get("q") || "";
+    const libs = new Map();
+    for (const f of kbFiles) {
+      const key = libName(f);
+      if (!libs.has(key)) libs.set(key, []);
+      libs.get(key).push(f);
+    }
+    const scopedFiles = selected ? kbFiles.filter(f => libName(f) === selected) : kbFiles;
+    const libCards = [...libs.entries()].map(([name, files]) =>
+      '<a class="kb-lib-card' + (selected === name ? " active" : "") + '" href="#/knowledge/' + encodeURIComponent(name) + '"><span class="mono">LIBRARY</span><h3>' + esc(name) + "</h3><p>" + files.length + " 个已索引文件 · 点击浏览</p><strong class=\"mono\">" + files.length + " FILES</strong></a>").join("");
+    const baseHash = selected ? "#/knowledge/" + encodeURIComponent(selected) : "#/knowledge";
+    return '<div class="page-head"><div><div class="eyebrow">KNOWLEDGE BASE</div><h1>' + (selected ? esc(selected) : "知识库") + '</h1><p>跨项目可复用的原则、方法论与检查清单；与项目决策 D/T 编号分开存放。</p></div></div>' +
+      '<div class="kb-lib-grid">' + (libCards || '<div class="empty-state">暂无知识库文件。</div>') + "</div>" +
+      '<div class="catalog-controls panel"><div class="catalog-search-row"><div class="inline-search">' + ico("search", 16) + '<input id="kb-q" type="search" placeholder="检索知识库正文与条目…" value="' + esc(q) + '" data-kb-base="' + esc(baseHash) + '"></div>' +
+      (selected ? '<a class="btn" href="#/knowledge">查看全部库</a>' : "") + "</div></div>" +
+      '<div id="kb-results-area">' + kbResultsHtml(q, scopedFiles, selected) + "</div>";
   }
-  if (segments[0] === "knowledge") {
-    currentView = "knowledge";
-    if (segments[1]) { catalog(true, params, segments[1]); window.scrollTo(0, 0); }
-    else { knowledgeOverview(params); window.scrollTo(0, 0); }
-    return;
+  function kbResultsHtml(q, scopedFiles, library) {
+    const terms = splitWords(q);
+    const kr = searchKnowledge(q, library || "");
+    const hitsHtml = kr.hits.length
+      ? '<div class="search-hits-panel panel"><div class="panel-head"><h2>知识库命中</h2><span class="muted">' + kr.hits.length + " 个文件</span></div>" +
+        kr.hits.slice(0, 40).map(k => '<a class="kb-hit" href="' + kbHref(k.file.path, k.hit ? k.hit.line : null) + '"><span class="mono">' + esc(k.file.path) + (k.hit ? ":" + k.hit.line + " · " + esc(k.hit.section) : "") + '</span><p>' + markText(k.hit ? k.hit.snippet : k.file.path, kr.words) + "</p></a>").join("") + "</div>"
+      : (q ? '<div class="empty-state large"><h3>知识库无命中</h3><p>未找到包含全部关键词的知识库条目。</p></div>' : "");
+    const indexFiles = !q ? scopedFiles.filter(f => f.path.endsWith("00-索引.md")) : [];
+    const indexHtml = indexFiles.map(f => '<section class="panel kb-index-doc"><div class="panel-head"><h2>00-索引.md · 条目索引</h2><a class="text-link" href="' + kbHref(f.path) + '">打开原文件 →</a></div><div class="doc-article kb-article" style="border:0;box-shadow:none">' + renderMarkdown(f.text, f.path, null).html + "</div></section>").join("");
+    const fileCards = scopedFiles.filter(f => !indexFiles.includes(f)).map(f =>
+      '<div class="kb-file-card"><div class="kb-file-head"><span class="mono">' + esc(libName(f)) + '</span><a href="' + kbHref(f.path) + '" class="text-link">打开全文 →</a></div>' +
+      '<h3><a href="' + kbHref(f.path) + '">' + esc(f.headings && f.headings[0] ? f.headings[0].heading : f.path) + "</a></h3>" +
+      '<p class="mono path-line">' + esc(f.path) + '</p><div class="kb-head-chips">' + (f.headings || []).slice(0, 10).map(h => '<a href="' + kbHref(f.path, h.line) + '">' + esc(h.heading) + "</a>").join("") + "</div></div>").join("");
+    return hitsHtml + indexHtml + '<div class="kb-file-grid">' + (fileCards || (!indexHtml && !hitsHtml ? '<div class="empty-state">该库暂无文件。</div>' : "")) + "</div>";
   }
-  if (segments[0] === "kb" && files.has(segments[1])) {
-    currentView = "kb";
-    knowledgePage(files.get(segments[1]), segments[2] || params.get("line") || "");
-    if (!segments[2] && !params.get("line")) window.scrollTo(0, 0);
-    return;
+  function kbFilePage(path, line) {
+    const f = fileByPath.get(path);
+    if (!f) return notFoundHtml("未找到知识库文件：" + path);
+    const md = renderMarkdown(f.text, f.path, null);
+    const lines = String(f.text || "").split(/\r?\n/);
+    const rawLines = lines.map((l, i) => '<div class="raw-line" id="raw-L' + (i + 1) + '"><span class="mono line-no">' + (i + 1) + '</span><code>' + esc(l) + "</code></div>").join("");
+    return '<div class="doc-breadcrumb"><a href="#/knowledge/' + encodeURIComponent(libName(f)) + '">' + ico("back", 15) + ' 返回知识库</a><span class="mono">KNOWLEDGE</span></div>' +
+      '<div class="page-head compact"><div><div class="eyebrow mono">' + esc(f.path) + '</div><h1>' + esc(f.headings && f.headings[0] ? f.headings[0].heading : f.path) + '</h1></div>' +
+      '<div class="doc-actions"><button class="btn" data-copy="' + esc(f.path) + '">' + ico("copy", 14) + " 复制路径</button></div></div>" +
+      '<div class="kb-reader-layout"><aside class="doc-toc"><div class="toc-sticky"><nav class="toc-nav" aria-label="文件目录"><div class="toc-title">文件目录</div>' +
+        (f.headings || []).map(h => '<a class="toc-item" data-scroll-to="line-' + h.line + '" href="' + kbHref(f.path, h.line) + '">' + esc(h.heading) + "</a>").join("") + '</nav></div></aside>' +
+      '<article class="doc-article kb-article" data-target-line="' + esc(line || "") + '">' + md.html + '</article></div>' +
+      '<details class="raw-lines-panel"><summary>按原始行号查看（共 ' + lines.length + ' 行）</summary><div class="raw-lines">' + rawLines + "</div></details>";
   }
-  if (segments[0] === "ai" || segments[0] === "diagnostics") { currentView = "ai"; diagnosticsPage(); window.scrollTo(0, 0); return; }
-  notFound();
-}
-buildNav();
-document.getElementById("global-search").addEventListener("submit", event => {
-  event.preventDefault();
-  const input = document.getElementById("global-q");
-  const query = input.value.trim();
-  const id = query.toUpperCase();
-  if (byId.has(id)) { location.hash = "#/doc/" + id; return; }
-  const target = "#/search" + (query ? "?q=" + encodeURIComponent(query) : "");
-  if (location.hash === target) route();
-  else location.hash = target;
-});
-document.addEventListener("keydown", event => {
-  const tag = (document.activeElement?.tagName || "").toLowerCase();
-  if (event.key === "/" && !["input", "textarea", "select"].includes(tag)) {
-    event.preventDefault();
+
+  // ---------------------------------------------------------------- 检索页与诊断页
+  function searchPage(params) {
+    const q = params.get("q") || "";
+    const scope = params.get("scope") || "all";
+    const terms = splitWords(q);
+    const sr = scope === "kb" || scope === "pending" ? { hits: [], words: terms } : searchDocs(q, { archive: true, maxSections: 3 });
+    const docResults = sortSearchPage(sr.hits, terms);
+    const kr = (scope === "all" || scope === "kb") && q ? searchKnowledge(q, "") : { hits: [], words: terms };
+    const kbHits = kr.hits;
+    const pHits = !q || (scope !== "all" && scope !== "pending") ? [] : pendingItems.filter(p => terms.some(t => String(p.text || "").toLowerCase().includes(t.toLowerCase()) || String(p.id || "").toLowerCase() === t));
+    const shownDocs = docResults.slice(0, 60);
+    return '<div class="page-head"><div><div class="eyebrow">GLOBAL SEARCH</div><h1>全局检索</h1><p>编号精确命中优先，其次标题、章节与正文；知识库与挂起账本一并检索。</p></div></div>' +
+      '<form class="big-search-form panel" id="search-page-form"><div class="inline-search large">' + ico("search", 20) + '<input id="search-page-q" type="search" value="' + esc(q) + '" placeholder="输入编号（如 T-030）、关键词或组合查询…"></div><button class="btn primary" type="submit">搜索</button></form>' +
+      '<div class="search-scope-tabs">' + [["all", "全部"], ["docs", "仅文档"], ["kb", "知识库"], ["pending", "挂起项"]].map(([id, label]) => '<a class="' + (scope === id ? "active" : "") + '" href="#/search?' + new URLSearchParams({ q, scope: id }).toString() + '">' + label + "</a>").join("") + "</div>" +
+      '<div class="search-summary">共找到 <strong>' + (shownDocs.length + kbHits.length + pHits.length) + "</strong> 项" + (q ? "与「" + esc(q) + "」相关的结果" : "（输入关键词开始检索）") + "</div>" +
+      (shownDocs.length ? '<section class="search-group"><h2>文档 <span>' + docResults.length + '</span></h2><div class="catalog-list">' + shownDocs.map(r => docRowHtml(Object.assign({}, r, { href: r.primary && terms.length ? hitHref(r.doc.id, r.primary.seq, terms) : docHref(r.doc.id) }), { terms, nextStep: r.doc.kind === "todo" })).join("") + "</div></section>" : "") +
+      (kbHits.length ? '<section class="search-group"><h2>知识库 <span>' + kbHits.length + '</span></h2><div class="panel search-hits-panel">' + kbHits.slice(0, 40).map(k => '<a class="kb-hit" href="' + kbHref(k.file.path, k.hit ? k.hit.line : null) + '"><span class="mono">' + esc(k.file.path) + (k.hit ? ":" + k.hit.line + " · " + esc(k.hit.section) : "") + '</span><p>' + markText(k.hit ? k.hit.snippet : "", terms) + "</p></a>").join("") + "</div></section>" : "") +
+      (pHits.length ? '<section class="search-group"><h2>挂起项 <span>' + pHits.length + '</span></h2><div class="panel search-hits-panel">' + pHits.map(p => '<div class="kb-hit"><span class="mono">' + esc(p.id) + "</span><p>" + esc(p.text) + "</p></div>").join("") + "</div></section>" : "");
+  }
+  function sortSearchPage(hits, words) {
+    if (!words.length) return hits.slice().sort((a, b) => (b.doc.updated || "").localeCompare(a.doc.updated || ""));
+    return hits;
+  }
+  function exampleResultHtml(result) {
+    if (Array.isArray(result)) return result.map(r => '<a class="example-row" href="' + (r.id && byId.has(r.id) ? docHref(r.id, r.section_seq) : (r.path ? kbHref(r.path) : "#/ai")) + '"><span class="mono">' + esc(r.id || r.path || "") + "</span><div><strong>" + esc(r.title || "") + "</strong><p>" + esc(r.snippet || "") + "</p></div></a>").join("") || '<p class="muted small" style="padding:0 12px">0 条结果</p>';
+    return '<pre class="code-block">' + esc(typeof result === "string" ? result : JSON.stringify(result, null, 2)) + "</pre>";
+  }
+  function diagnosticsPage() {
+    const ctx = data.context || {};
+    return '<div class="page-head"><div><div class="eyebrow">EVIDENCE DIAGNOSTICS</div><h1>AI 检索诊断</h1><p>回放页面同源的证据查询与首轮会话摘要，核对 AI 与网页看到的结果是否一致。</p></div></div>' +
+      '<div class="diag-grid"><section class="panel"><div class="panel-head"><h2>首轮 brief 摘要</h2><button class="btn" data-copy-target="brief-pre">' + ico("copy", 14) + ' 复制</button></div><pre id="brief-pre" class="code-block">' + esc(ctx.brief || "暂无 brief 数据") + "</pre>" +
+      '<h3 class="sub-panel-title">触发规则原文</h3><pre class="code-block">' + esc(ctx.triggers || "暂无触发规则") + "</pre></section>" +
+      '<section class="panel"><div class="panel-head"><h2>查询回放样例</h2><span class="muted small">' + examples.length + " 组</span></div>" +
+      examples.map((ex, i) => '<details class="example-item"' + (i === 0 ? " open" : "") + '><summary><span class="mono">' + esc(ex.command || "query") + "</span><b>" + (Array.isArray(ex.result) ? ex.result.length + " 条" : "详情") + "</b></summary>" + exampleResultHtml(ex.result) + "</details>").join("") +
+      "</section></div>";
+  }
+  function notFoundHtml(msg) {
+    return '<div class="empty-state large">' + ico("alert", 30) + '<h3>未找到目标</h3><p>' + esc(msg || "链接可能已失效。") + '</p><a class="btn primary" href="#/docs">返回文档库</a></div>';
+  }
+
+  // ---------------------------------------------------------------- 顶栏全局搜索下拉
+  function globalItems(query) {
+    const raw = String(query || "").trim();
+    const out = [];
+    if (!raw) {
+      for (const d of searchDocs("", {}).pool.slice().sort((a, b) => (b.updated || "").localeCompare(a.updated || "")).slice(0, 8)) {
+        out.push({ group: "最近更新", id: d.id, title: d.title, sub: (kinds[d.kind] || d.kind) + " · " + d.status, href: docHref(d.id), terms: [] });
+      }
+      return out;
+    }
+    const sr = searchDocs(raw, { archive: false, maxSections: 1 });
+    for (const h of sr.hits.slice(0, 8)) {
+      const sub = h.primary ? h.primary.heading + " · " + h.primary.snippet : (kinds[h.doc.kind] || h.doc.kind) + " · " + h.doc.status;
+      out.push({ group: "文档", id: h.doc.id, title: h.doc.title, sub, href: hitHref(h.doc.id, h.primary ? h.primary.seq : null, sr.words), terms: sr.words });
+    }
+    const kr = searchKnowledge(raw, "");
+    for (const k of kr.hits.slice(0, 5)) {
+      out.push({ group: "知识库", id: "KB", title: k.file.path, sub: k.hit ? (k.hit.section + " · " + k.hit.snippet) : "", href: kbHref(k.file.path, k.hit ? k.hit.line : null), terms: kr.words });
+    }
+    const pHits = pendingItems.filter(p => splitWords(raw).some(t => String(p.text || "").toLowerCase().includes(t) || String(p.id || "").toLowerCase() === t)).slice(0, 4);
+    for (const p of pHits) {
+      out.push({ group: "挂起项", id: p.id || "P", title: p.text || "", sub: p.target || "挂起账本", href: "#/search?" + new URLSearchParams({ q: raw, scope: "pending" }).toString(), terms: splitWords(raw) });
+    }
+    return out;
+  }
+  function renderGlobalDropdown(query) {
+    const box = document.getElementById("global-dropdown");
     const input = document.getElementById("global-q");
+    if (!box || !input) return;
+    const items = globalItems(query);
+    gdItems = items;
+    gdIndex = 0;
+    let html = "";
+    let lastGroup = "";
+    items.forEach((item, i) => {
+      if (item.group !== lastGroup) { html += '<div class="gd-group-title">' + esc(item.group) + "</div>"; lastGroup = item.group; }
+      html += '<button type="button" class="gd-item" role="option" data-gd-index="' + i + '" data-gd-href="' + esc(item.href) + '">' +
+        '<span class="gd-id">' + esc(item.id) + '</span><div><strong>' + markText(item.title, item.terms) + "</strong>" +
+        (item.sub ? "<small>" + markText(item.sub, item.terms) + "</small>" : "") + "</div></button>";
+    });
+    if (query.trim()) {
+      const more = "#/search?" + new URLSearchParams({ q: query.trim() }).toString();
+      html += '<button type="button" class="gd-item gd-more" data-gd-href="' + esc(more) + '"><span class="gd-id">全部</span><div><strong>在检索页查看全部结果 →</strong></div></button>';
+    } else html += '<div class="gd-foot">输入关键词筛选，Enter 打开所选条目，编号 + Enter 直达</div>';
+    box.innerHTML = html || '<div class="gd-foot">未找到匹配结果</div>';
+    openGlobalDropdown();
+  }
+  function openGlobalDropdown() {
+    const box = document.getElementById("global-dropdown");
+    const input = document.getElementById("global-q");
+    if (!box || !input) return;
+    box.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    gdOpen = true;
+    updateGdSelection();
+  }
+  function closeGlobalDropdown() {
+    const box = document.getElementById("global-dropdown");
+    const input = document.getElementById("global-q");
+    if (box) box.hidden = true;
+    if (input) input.setAttribute("aria-expanded", "false");
+    gdOpen = false;
+  }
+  function updateGdSelection() {
+    document.querySelectorAll("#global-dropdown .gd-item[data-gd-index]").forEach(el => {
+      const sel = Number(el.dataset.gdIndex) === gdIndex;
+      el.classList.toggle("selected", sel);
+      if (sel) el.scrollIntoView({ block: "nearest" });
+    });
+  }
+  function focusGlobalSearch() {
+    const input = document.getElementById("global-q");
+    if (!input) return;
     input.focus();
     input.select();
-  } else if (event.key === "Escape" && document.activeElement?.id === "global-q") {
-    const input = document.getElementById("global-q");
-    input.value = "";
-    input.blur();
+    renderGlobalDropdown(input.value);
   }
-});
-window.addEventListener("scroll", () => {
-  if (currentView !== "docs" && currentView !== "knowledge") return;
-  const memory = readMemory(currentView);
-  if (!memory) return;
-  memory.scrollY = window.scrollY;
-  writeMemory(currentView, memory);
-}, {passive: true});
-window.addEventListener("hashchange", route);
-route();
+
+  // ---------------------------------------------------------------- 路由
+  function parseRoute() {
+    const raw = (location.hash || "#/").slice(1);
+    const qIndex = raw.indexOf("?");
+    const path = qIndex >= 0 ? raw.slice(0, qIndex) : raw;
+    const params = new URLSearchParams(qIndex >= 0 ? raw.slice(qIndex + 1) : "");
+    const parts = path.split("/").filter(Boolean).map(p => { try { return decodeURIComponent(p); } catch (e) { return p; } });
+    return { parts, params };
+  }
+  function route() {
+    if (activeObserver) { activeObserver.disconnect(); activeObserver = null; }
+    closeGlobalDropdown();
+    updateShell();
+    const { parts, params } = parseRoute();
+    const p0 = parts[0] || "";
+    let detailRendered = false;
+    let restored = false;
+    if (!p0) main.innerHTML = overviewPage();
+    else if (p0 === "docs" && !parts[1]) {
+      main.innerHTML = catalogPage(params);
+      refreshCatalog();
+      if (restoreScrollNext) { restored = restoreListPosition(); restoreScrollNext = false; }
+    } else if (p0 === "doc" && parts[1]) {
+      const doc = byId.get(parts[1]);
+      if (!doc) { main.innerHTML = notFoundHtml("未找到编号 " + parts[1]); return; }
+      main.innerHTML = documentPage(doc, params);
+      detailRendered = true;
+      const articleEl = main.querySelector(".doc-article");
+      const qParam = params.get("q") || params.get("highlight") || "";
+      if (qParam) highlightArticle(articleEl, splitWords(qParam));
+      const anchor = params.get("anchor");
+      const seqParam = parts[2] || params.get("sec");
+      setTimeout(() => {
+        const target = anchor ? document.getElementById(anchor) : (seqParam ? document.getElementById("sec-" + seqParam) : null);
+        if (target) {
+          target.scrollIntoView({ block: "start" });
+          target.classList.add("flash-section");
+          setTimeout(() => target.classList.remove("flash-section"), 1800);
+        } else window.scrollTo(0, 0);
+      }, 20);
+    } else if (p0 === "knowledge") main.innerHTML = knowledgePage(params, parts[1] || "");
+    else if (p0 === "kb" && parts[1]) {
+      main.innerHTML = kbFilePage(parts[1], parts[2]);
+      if (parts[2]) setTimeout(() => {
+        const n = Number(parts[2]) || 1;
+        let best = null;
+        document.querySelectorAll(".kb-article [data-line]").forEach(el => { if (Number(el.dataset.line) <= n) best = el; });
+        if (!best) best = document.getElementById("raw-L" + n);
+        if (best) { best.scrollIntoView({ block: "center" }); best.classList.add("flash-section"); }
+      }, 20);
+    } else if (p0 === "search") main.innerHTML = searchPage(params);
+    else if (p0 === "ai" || p0 === "diagnostics") main.innerHTML = diagnosticsPage();
+    else main.innerHTML = notFoundHtml();
+    if (!detailRendered && !restored) window.scrollTo(0, 0);
+    restoreScrollNext = false;
+
+    if (typeof IntersectionObserver !== "undefined") {
+      const links = Array.from(document.querySelectorAll(".toc-item[data-scroll-to]"));
+      const targets = links.map(a => document.getElementById(a.dataset.scrollTo)).filter(Boolean);
+      if (targets.length) {
+        activeObserver = new IntersectionObserver(entries => {
+          const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+          if (visible) links.forEach(a => a.classList.toggle("active", a.dataset.scrollTo === visible.target.id));
+        }, { rootMargin: "-80px 0px -70% 0px" });
+        targets.forEach(t => activeObserver.observe(t));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- 事件与反馈
+  function toast(text) {
+    const el = document.getElementById("toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); toast("已复制到剪贴板"); return; }
+    } catch (e) {}
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.append(ta); ta.select();
+    try { document.execCommand("copy"); toast("已复制"); } catch (e) { toast("复制失败，请手动复制"); }
+    ta.remove();
+  }
+  document.addEventListener("click", event => {
+    const t = event.target;
+    const gdBtn = t.closest("[data-gd-href]");
+    if (gdBtn) { closeGlobalDropdown(); location.hash = gdBtn.dataset.gdHref.slice(1); return; }
+    if (!t.closest("#global-search-box")) closeGlobalDropdown();
+    if (t.closest("[data-doc-link]")) rememberList();
+    if (t.closest("[data-back-list]")) { event.preventDefault(); restoreScrollNext = true; location.hash = listBackHref(); return; }
+    const scrollLink = t.closest("[data-scroll-to]");
+    if (scrollLink) {
+      event.preventDefault();
+      const target = document.getElementById(scrollLink.dataset.scrollTo);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.classList.add("flash-section");
+        setTimeout(() => target.classList.remove("flash-section"), 1600);
+      }
+      return;
+    }
+    const tabBtn = t.closest("[data-task-tab]");
+    if (tabBtn) {
+      overviewTaskTab = tabBtn.dataset.taskTab;
+      document.querySelectorAll("[data-task-tab]").forEach(b => b.classList.toggle("active", b === tabBtn));
+      const open = docs.filter(d => d.kind === "todo" && d.status === "待办");
+      const held = docs.filter(d => d.kind === "todo" && d.status === "搁置");
+      const box = document.getElementById("overview-task-list");
+      if (box) box.innerHTML = overviewTaskHtml(open, held);
+      return;
+    }
+    const viewBtn = t.closest("[data-cview]");
+    if (viewBtn) {
+      catalogState.view = viewBtn.dataset.cview;
+      document.querySelectorAll("[data-cview]").forEach(b => b.classList.toggle("active", b === viewBtn));
+      syncCatalogUrl(); refreshCatalog(); return;
+    }
+    const fk = t.closest("[data-facet-kind]");
+    if (fk) { catalogState.kind = fk.dataset.facetKind; applyCatalogRoute(); return; }
+    const fs = t.closest("[data-facet-status]");
+    if (fs) { catalogState.status = catalogState.status === fs.dataset.facetStatus ? "" : fs.dataset.facetStatus; applyCatalogRoute(); return; }
+    if (t.closest("[data-c-clear]")) { location.hash = "#/docs"; return; }
+    const row = t.closest("tr[data-href]");
+    if (row && !t.closest("a")) { rememberList(); location.hash = row.dataset.href.slice(1); return; }
+    const copyBtn = t.closest("[data-copy]");
+    if (copyBtn) { copyText(copyBtn.dataset.copy); return; }
+    if (t.closest("[data-copy-page]")) { copyText(baseHref() + location.hash); return; }
+    const anchorBtn = t.closest("[data-copy-anchor]");
+    if (anchorBtn) {
+      const hash = location.hash.split("?")[0];
+      copyText(baseHref() + hash + "?anchor=" + encodeURIComponent(anchorBtn.dataset.copyAnchor));
+      return;
+    }
+    const copyTarget = t.closest("[data-copy-target]");
+    if (copyTarget) { const el = document.getElementById(copyTarget.dataset.copyTarget); if (el) copyText(el.textContent); }
+  });
+  document.addEventListener("input", event => {
+    const t = event.target;
+    if (t.id === "global-q") {
+      const update = () => renderGlobalDropdown(t.value);
+      clearTimeout(globalTimer);
+      globalTimer = setTimeout(update, 160);
+      return;
+    }
+    if (t.id === "catalog-q") { catalogState.q = t.value; syncCatalogUrl(); refreshCatalog(); return; }
+    if (t.id === "kb-q") {
+      const base = t.dataset.kbBase || (location.hash || "#/knowledge").split("?")[0];
+      const lib = base.indexOf("/knowledge/") > 0 ? decodeURIComponent(base.split("/knowledge/")[1]) : "";
+      const scoped = lib ? kbFiles.filter(f => libName(f) === lib) : kbFiles;
+      const area = document.getElementById("kb-results-area");
+      if (area) area.innerHTML = kbResultsHtml(t.value, scoped, lib);
+      const qs = new URLSearchParams(); if (t.value) qs.set("q", t.value);
+      try { history.replaceState(null, "", base + (qs.toString() ? "?" + qs.toString() : "")); } catch (e) {}
+    }
+  });
+  document.addEventListener("focusin", event => {
+    if (event.target && event.target.id === "global-q") {
+      if (event.target.value.trim()) renderGlobalDropdown(event.target.value);
+    }
+  });
+  document.addEventListener("change", event => {
+    const t = event.target;
+    if (t.dataset.cfilter) { catalogState[t.dataset.cfilter] = t.value; syncCatalogUrl(); refreshCatalog(); }
+    if (t.dataset.carchive != null) { catalogState.archive = t.checked; syncCatalogUrl(); refreshCatalog(); }
+    if (t.dataset.overviewSort != null) {
+      overviewSort = t.value;
+      const open = docs.filter(d => d.kind === "todo" && d.status === "待办");
+      const held = docs.filter(d => d.kind === "todo" && d.status === "搁置");
+      const box = document.getElementById("overview-task-list");
+      if (box) box.innerHTML = overviewTaskHtml(open, held);
+    }
+  });
+  document.addEventListener("submit", event => {
+    if (event.target.id === "search-page-form") {
+      event.preventDefault();
+      const q = document.getElementById("search-page-q").value.trim();
+      const cur = paramsFromHash();
+      cur.set("q", q);
+      location.hash = "#/search?" + cur.toString();
+    }
+  });
+  function paramsFromHash() {
+    const h = location.hash || "#/";
+    const qIndex = h.indexOf("?");
+    return new URLSearchParams(qIndex >= 0 ? h.slice(qIndex + 1) : "");
+  }
+  document.addEventListener("keydown", event => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); focusGlobalSearch(); return; }
+    const active = document.activeElement;
+    const tag = (active && active.tagName) || "";
+    const inField = ["INPUT", "TEXTAREA", "SELECT"].includes(tag) || (active && active.isContentEditable);
+    if (event.key === "/" && !inField) { event.preventDefault(); focusGlobalSearch(); return; }
+    if (active && active.id === "global-q") {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (!gdOpen) renderGlobalDropdown(active.value);
+        if (!gdItems.length) return;
+        gdIndex = event.key === "ArrowDown" ? (gdIndex + 1) % gdItems.length : (gdIndex - 1 + gdItems.length) % gdItems.length;
+        updateGdSelection();
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const raw = active.value.trim();
+        const exact = byId.get(raw.toUpperCase()) || byId.get(raw);
+        if (exact) { closeGlobalDropdown(); location.hash = docHref(exact.id).slice(1); return; }
+        if (gdOpen && gdItems[gdIndex]) { closeGlobalDropdown(); location.hash = gdItems[gdIndex].href.slice(1); return; }
+        location.hash = "#/search?" + new URLSearchParams({ q: raw }).toString();
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeGlobalDropdown();
+        if (active.value) { active.value = ""; active.dispatchEvent(new Event("input", { bubbles: true })); closeGlobalDropdown(); }
+        return;
+      }
+    }
+    if (event.key === "Escape") {
+      if (gdOpen) closeGlobalDropdown();
+      else if (active && active.type === "search" && active.value) { active.value = ""; active.dispatchEvent(new Event("input", { bubbles: true })); }
+    }
+  });
+  window.addEventListener("popstate", () => { restoreScrollNext = true; });
+  window.addEventListener("hashchange", route);
+  document.title = projectTitle() + " · 文档预览";
+  renderShell();
+  route();
+})();
+
 </script>
+</body>
 </html>

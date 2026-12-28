@@ -57,7 +57,7 @@ DIRS = [
     ("skill/references", "references", None),
     ("skill/scripts", "scripts", None),
     (".agov/hook", "assets/.agov/hook",
-     lambda p: p.suffix == ".py" or p.name == "README.md"),
+     lambda p: p.suffix == ".py" or p.name in ("README.md", "prompts.json")),
     (".agov/docs", "assets/.agov/docs",
      lambda p: p.name in ("ai_doc.py", "retrieval.py", "status_model.py", "schema.sql",
                           "selftest_docs.py", "view_template.html", "preview_template.html")),

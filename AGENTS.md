@@ -3,7 +3,7 @@
 
 > 托管模板版本：v2（2026-12-28）
 
-> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 117/117；文档回归 60/60）。
+> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 118/118；文档回归 60/60）。
 
 ## 项目
 
@@ -18,7 +18,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | 用途 | 命令 |
 |---|---|
 | 编译 | `py -3 -m compileall -q .agov/docs tools skill/scripts` |
-| 规则层自测 | `py -3 .agov/hook/selftest.py`（117/117） |
+| 规则层自测 | `py -3 .agov/hook/selftest.py`（118/118） |
 | 文档回归 | `py -3 .agov/docs/selftest_docs.py`（60/60） |
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打耗时） |
 | 人工发布 | `py -3 tools/release.py`（发布前 agent 派子 agent 自检 F-003；补丁→校验→打包→全宿主→关单→提交推送→tag） |
@@ -48,6 +48,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 - 只读入口：`ai_doc.py --read-only ...`、`doctor.py`、`sqlite_ro.py --db ... --sql ...`；plan 下 `python -c` 走严格 AST 白名单，`tools/*.py --help` 可读。
 - 规则层改动：`.agov/hook` 等受保护路径对 agent 只读；补丁写 `tools/T-xxx-*.patch`，人工终端执行 `py -3 tools/release.py` 一条命令完成应用/计数同步/校验/打包/宿主/关单/提交推送；发布前由 agent 派子 agent 模拟真实使用自检（F-003，见 references/01 验证档第 8 条）；补丁名含 `T-xxx` 视为发布通过即验收。
 - 安装边界：`install.py` 只写目标仓库 `.agov/`（含 `.agov/README.md`、`.agov/host/` 全宿主模板、`.agov/.gitignore`、`scripts/finalize.py`）；根 `AGENTS.md` 与宿主配置由下游 AI 按 `.agov/README.md` 完成；`verify.py --phase installer|full` 分阶段验收；上游宿主更新由 `tools/release.py` 调 `wire_hosts.py`（人工终端）。
+- 提示词文案与总览：固定文案单一真源 `.agov/hook/prompts.json`（受保护，人工终端可改）；段清单只读导出 `py -3 .agov/hook/prompts.py dump --root <仓库>`；页面 `docs/what-is-agent-governance.html` 由 `py -3 tools/build_whatis.py` 生成（静态部分 `--check` 防漂移，动态段为仓库快照）。
 - 受保护路径：`.git`、`.agov/hook`、`.agov/state` 只读；源仓库自举/升级与 `install.py --only hook|knowledge` 由人工终端执行；build 只改 `--only docs` 与文档数据。
 
 ## 边界

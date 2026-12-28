@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="What is agent-governance：为模型定制的文档工具与治理体系（AI-first）。附 AI 视角的 hook 提示模拟器，含偏好注入与工具拦截。">
+<meta name="description" content="What is agent-governance：为模型定制的文档工具与治理体系（AI-first）。附 AI 提示词总览：按环节看全 agov 自动注入的提示词，并可在页内调整固定文案。">
 <title>What is agent-governance · 为模型定制的文档工具与治理体系</title>
 <style>
 :root {
@@ -250,6 +250,50 @@ textarea:focus, select:focus { border-color: var(--brand); }
 .gate-hint b { margin-right: 8px; font-family: var(--mono); font-size: 10.5px; }
 .gate-note { font-size: 12.5px; color: var(--muted); margin: 0 0 12px; }
 
+.stage-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.stage-btn { border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); border-radius: 10px; padding: 8px 13px; font-size: 13px; font-weight: 650; cursor: pointer; text-align: left; }
+.stage-btn small { display: block; font: 400 11px var(--mono); color: var(--muted); margin-top: 2px; }
+.stage-btn[aria-selected="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.stage-btn[aria-selected="true"] small { color: rgba(255,255,255,.82); }
+.snap-note { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+.stage-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; }
+.stage-desc { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+.item-card { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface-2); }
+.item-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.item-head b { font-size: 13.5px; color: var(--ink); }
+.item-head code { font-size: 11px; background: transparent; color: var(--muted); padding: 0; }
+.item-cond { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.item-text { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--code-bg); color: var(--code-ink); font: 12px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.lv { font: 700 10.5px var(--mono); padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.lv-json { background: var(--brand-soft); color: var(--brand-ink); }
+.lv-data { background: var(--teal-soft); color: var(--teal); }
+.lv-doc { background: var(--amber-soft); color: var(--amber); }
+.lv-code { background: var(--bg-soft); color: var(--muted); }
+.bar { height: 5px; border-radius: 3px; background: var(--bg-soft); overflow: hidden; margin-top: 6px; max-width: 420px; }
+.bar i { display: block; height: 100%; background: var(--brand); }
+.bar.warn i { background: var(--amber); }
+.bar.over i { background: var(--red); }
+.blk.off { opacity: .6; border-style: dashed; }
+.blk-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; font-size: 11px; color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.blk-why { padding: 8px 12px; font-size: 12px; color: var(--muted); background: var(--surface-2); }
+.blk.k-reason { border-left: 3px solid var(--purple); }
+.blk.k-todo { border-left: 3px solid var(--amber); }
+.blk.k-download { border-left: 3px solid var(--teal); }
+.snap-tag { font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--teal-soft); color: var(--teal); }
+.snap-tag.empty { background: var(--bg-soft); color: var(--muted); }
+.cat-group { font-size: 13px; font-weight: 700; color: var(--ink); margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.cat-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--surface-2); }
+.cat-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); margin: 4px 0 6px; }
+.cat-cond { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.cat-item textarea { width: 100%; min-height: 58px; font: 12px/1.55 var(--mono); background: var(--surface); }
+.cat-preview { margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code-bg); color: var(--code-ink); font: 11.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.draft-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; border: 1px dashed var(--line-strong); border-radius: 10px; margin-bottom: 12px; background: var(--surface-2); font-size: 12.5px; }
+.draft-bar .grow { flex: 1 1 220px; color: var(--muted); }
+.delta { font: 700 11px var(--mono); }
+.delta.plus { color: var(--amber); } .delta.minus { color: var(--green); } .delta.zero { color: var(--muted); }
+.edit-hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.edit-hint code { font-size: 11px; }
+
 .cheat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .cheat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 17px 18px; }
 .cheat-card h3 { margin: 0 0 7px; font-size: 15px; color: var(--ink); display: flex; align-items: center; gap: 9px; }
@@ -297,13 +341,13 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
       <a href="#ai-first">AI-first 宗旨</a>
       <a href="#layers">骨架与记忆</a>
       <a href="#flow">一次请求</a>
-      <a href="#simulator">提示模拟器</a>
+      <a href="#simulator">提示词总览</a>
       <a href="#cheatsheet">速查</a>
       <a href="#start">接入</a>
     </nav>
     <div class="top-actions">
       <button class="theme-btn" id="themeToggle" type="button">深色模式</button>
-      <a class="btn primary sm" href="#simulator">试试模拟器</a>
+      <a class="btn primary sm" href="#simulator">看提示词总览</a>
     </div>
   </div>
 </header>
@@ -318,7 +362,7 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
       <p class="lead">把「该不该动手」交给代码闸门，把「记住什么」交给可校验的文档库，把每轮上下文压到刚好够用。</p>
       <p class="sub">agent-governance 不改模型本身，只改模型周围的运行规则：宿主 hook 在每条用户消息和每次工具调用时介入；权限用代码判定，不靠提示词自觉；文档有编号、能检索、可重建，人只是管理员与使用者。</p>
       <div class="cta">
-        <a class="btn primary" href="#simulator">看 AI 实际收到什么 →</a>
+        <a class="btn primary" href="#simulator">看每个环节注入了什么 →</a>
         <a class="btn" href="#layers">偏好 / 经验 / 流程怎么放</a>
       </div>
       <ul class="chips">
@@ -329,14 +373,9 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
       </ul>
     </div>
     <div class="ctx-card" aria-label="模型收到的上下文示例">
-      <div class="ctx-head"><span><i class="ctx-dot"></i>UserPromptSubmit · additionalContext</span><span>PLAN</span></div>
-      <div class="ctx-body">
-        <div class="ctx-line" data-bind="head-plan"></div>
-        <div class="ctx-line" data-bind="auth-host"></div>
-        <div class="ctx-line prefs" data-bind="prefs"></div>
-        <div class="ctx-line min" data-bind="contract-minimal"></div>
-      </div>
-      <div class="ctx-foot">除偏好外每段文案逐字取自 mode.py · 偏好行无偏好时不注入 · 其余摘要按需</div>
+      <div class="ctx-head"><span><i class="ctx-dot"></i>UserPromptSubmit · additionalContext</span><span id="heroMode">PLAN</span></div>
+      <div class="ctx-body" id="heroCtx"></div>
+      <div class="ctx-foot">逐段文案取自 .agov/hook/prompts.json（受保护单一真源）· 其余摘要按需</div>
     </div>
   </div>
 </section>
@@ -433,7 +472,7 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
     <div class="timeline">
       <div class="tl-item"><div class="tl-n">01</div><div class="tl-card">
         <h3>用户发消息 <span class="pill">UserPromptSubmit · mode.py</span></h3>
-        <p>只认末词独立 <code>do</code> 或 <code>/do</code> 判 build，其余一律 plan。同一轮里后续问答回复沿用原授权但不新授写权。注入按顺序拼接：判定头 → 授权来源 → 偏好摘要 → 契约（纯问答给最小约束）→ 挂起账本 → 首轮 brief → 触发提示（首轮/改动/检索/build 或同轮符合条件时注入，纯问答后续轮省略）。</p>
+        <p>只认末词独立 <code>do</code> 或 <code>/do</code> 判 build，其余一律 plan。同一轮里后续问答回复沿用原授权但不新授写权。注入按顺序拼接：判定头 → 下载授权行（条件）→ 授权来源 → 偏好摘要 → 契约（纯问答给最小约束）→ 任务卡待办提醒（条件）→ 挂起账本 → 首轮 brief → 触发提示（首轮/改动/检索/build 或同轮符合条件时注入，纯问答后续轮省略）→ 判定原因（同轮/自动续跑）。</p>
       </div></div>
       <div class="tl-item"><div class="tl-n">02</div><div class="tl-card">
         <h3>AI 调用工具前 <span class="pill teal">PreToolUse · gate.py</span></h3>
@@ -458,100 +497,15 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
 <section class="section" id="simulator">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">04 / AI 视角提示模拟器</p>
-      <h2>输入一句话，逐段看 AI 收到了什么</h2>
-      <p>下面的正则、注入文案和拦截样例都由 <code>tools/build_whatis.py</code> 在生成时从 <code>mode.py</code> 与 <code>gate.py</code> 真源取出。偏好摘要优先实读本仓库的 <code>preferences.txt</code>。</p>
+      <p class="eyebrow">04 / AI 提示词总览与调整</p>
+      <h2>每个环节，AI 被 agov 自动注入了什么</h2>
+      <p>固定文案来自受保护单一真源 <code>.agov/hook/prompts.json</code>；段清单由 <code>prompts.py</code> 从 <code>mode.py</code> / <code>gate.py</code> / <code>host_runtime.py</code> 真源导出，页面不再自己重写判定逻辑。动态段按「仓库快照」显示生成时的真实值。</p>
     </div>
-
-    <div class="sim">
-      <div class="panel sim-left">
-        <label class="field-label" for="msg">用户发来的消息 <small>可自由输入试试</small></label>
-        <textarea id="msg" spellcheck="false" rows="3"></textarea>
-        <div class="presets" id="presets" aria-label="预置消息"></div>
-
-        <label class="field-label" for="scenario">运行场景</label>
-        <select id="scenario">
-          <option value="normal">宿主事件 UserPromptSubmit（正常会话）</option>
-          <option value="sameTurn">同轮追加回复（不授予写权，沿用上一轮）</option>
-          <option value="noSession">无会话身份（强制 plan，不写授权槽）</option>
-          <option value="delegated">子代理委托（继承父会话模式）</option>
-          <option value="manual">手工 mode.py set（只打印模式，不注入）</option>
-          <option value="internal">WorkBuddy 内部续跑（不输出上下文）</option>
-        </select>
-
-        <div class="field-label" id="prevLabel" hidden style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">
-          <span>继承 / 沿用的模式</span>
-          <span class="pair-seg" role="group" aria-label="上一轮模式">
-            <button type="button" data-prev="plan" aria-pressed="true">plan</button>
-            <button type="button" data-prev="build" aria-pressed="false">build</button>
-          </span>
-        </div>
-
-        <span class="field-label">摘要与记忆开关</span>
-        <div class="toggles">
-          <label class="tgl" id="prefWrap"><input type="checkbox" id="prefOn" checked><span>偏好摘要（preferences.txt）<small>位置：授权来源之后、契约之前；无偏好则不注入</small></span></label>
-          <label class="tgl" id="pendingWrap"><input type="checkbox" id="pendingOn" checked><span>挂起账本 open 摘要<small>示例文本；位置在契约之后、brief 之前</small></span></label>
-          <label class="tgl" id="firstTurnWrap"><input type="checkbox" id="firstTurn" checked><span>会话首轮（注入 brief 摘要）<small>每个会话只注入一次文档库摘要</small></span></label>
-          <label class="tgl" id="trigWrap" style="align-items:center;justify-content:space-between">
-            <span style="flex:1">触发提示 triggers<small id="trigHint">按 mode.py 触发规则自动判断</small></span>
-            <select id="triggerSel" aria-label="触发提示模式" style="width:124px;flex:0 0 auto;padding:4px 7px;font-size:12px">
-              <option value="auto">按真实规则</option>
-              <option value="always">强制演示</option>
-              <option value="off">不注入</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="verdict" aria-live="polite">
-          <div class="verdict-top">
-            <span class="mode-badge" id="vMode">PLAN</span>
-            <span class="rule-pill" id="vRule">no-marker</span>
-          </div>
-          <p class="v-desc" id="vDesc"></p>
-          <div class="profile" id="vProfile"></div>
-          <p class="v-note" id="vNote"></p>
-        </div>
-      </div>
-
-      <div class="panel sim-right">
-        <div class="tabs" role="tablist" aria-label="输出视图">
-          <button class="tab" role="tab" id="tab-prompt" aria-controls="pane-prompt" aria-selected="true" type="button">① 注入提示分段</button>
-          <button class="tab" role="tab" id="tab-json" aria-controls="pane-json" aria-selected="false" type="button">② 原始 JSON</button>
-          <button class="tab" role="tab" id="tab-gate" aria-controls="pane-gate" aria-selected="false" type="button">③ 工具拦截提示</button>
-        </div>
-
-        <div class="pane" id="pane-prompt" role="tabpanel" aria-labelledby="tab-prompt">
-          <div class="pane-head">
-            <span class="pane-title" id="promptCaption">AI 收到的 additionalContext</span>
-            <button class="btn sm" id="copyCtx" type="button">复制提示文本</button>
-          </div>
-          <div class="blocks" id="blocks"></div>
-        </div>
-
-        <div class="pane" id="pane-json" role="tabpanel" aria-labelledby="tab-json" hidden>
-          <div class="pane-head">
-            <span class="pane-title" id="jsonCaption">宿主拿到的 stdout JSON</span>
-            <button class="btn sm" id="copyJson" type="button">复制 JSON</button>
-          </div>
-          <pre class="codebox" id="rawJson"></pre>
-        </div>
-
-        <div class="pane" id="pane-gate" role="tabpanel" aria-labelledby="tab-gate" hidden>
-          <div class="gate-bar">
-            <select id="gateSample" aria-label="工具调用样例"></select>
-            <span class="pair-seg" role="group" aria-label="当前模式">
-              <button type="button" data-gate-mode="plan" aria-pressed="true">plan</button>
-              <button type="button" data-gate-mode="build" aria-pressed="false">build</button>
-            </span>
-          </div>
-          <p class="gate-note" id="gateNote"></p>
-          <div class="gate-card" id="gateOut"></div>
-          <div id="gateRawWrap" hidden><pre class="codebox" id="gateRaw"></pre></div>
-          <p class="gate-note" style="margin:12px 0 0">不同宿主读取方式略异：退出码 2 + stdout JSON（<code>ok</code> / <code>rule</code> / <code>reason</code> / <code>hint</code>）是通用形态；WorkBuddy 会把规则号与 hint 并入 reason。</p>
-        </div>
-
-        <div class="selfcheck" id="selfcheck" role="status" aria-live="polite"><i></i><span id="selfcheckText">规则自检中…</span></div>
-      </div>
+    <div class="stage-nav" id="stageNav" role="tablist" aria-label="注入环节"></div>
+    <p class="snap-note" id="snapNote"></p>
+    <div class="stage-panel">
+      <div id="stageBody"></div>
+      <div class="selfcheck" id="selfcheck" role="status" aria-live="polite"><i></i><span id="selfcheckText">规则自检中…</span></div>
     </div>
   </div>
 </section>
@@ -616,22 +570,25 @@ py -3 &lt;仓库路径&gt;/.agov/docs/ai_doc.py --read-only brief</code></pre>
   <div class="wrap foot">
     <div>
       <strong style="color:var(--ink)">agent-governance</strong>
-      <p>本页由 <code>tools/build_whatis.py</code> 从 <code>tools/whatis_template.html</code> 生成，页面内嵌的判定正则、注入文案与拦截样例取自 <code>.agov/hook/mode.py</code> 与 <code>gate.py</code> 真源。改规则后重建并运行 <code>--check</code> 防漂移，请勿手改生成的 HTML 文件。单文件离线，无任何外部资源请求。</p>
+      <p>本页由 <code>tools/build_whatis.py</code> 从 <code>tools/whatis_template.html</code> 生成：固定文案取自 <code>.agov/hook/prompts.json</code>，段清单与样例由 <code>.agov/hook/prompts.py</code> 从 <code>mode.py</code> / <code>gate.py</code> / <code>host_runtime.py</code> 真源导出。静态部分由 <code>--check</code> 逐字防漂移；「仓库快照」块是生成时的动态值，不参与比对。改文案后重建并运行 <code>--check</code>，请勿手改生成的 HTML 文件。单文件离线，无任何外部资源请求。</p>
     </div>
     <nav aria-label="页脚导航">
       <a href="#ai-first">AI-first</a>
       <a href="#layers">骨架与记忆</a>
-      <a href="#simulator">模拟器</a>
+      <a href="#simulator">提示词总览</a>
       <a href="#start">接入</a>
     </nav>
   </div>
 </footer>
 
 <script id="whatis-data" type="application/json">/*__WHATIS_DATA__*/null</script>
+<script id="whatis-snapshot" type="application/json">/*__WHATIS_SNAPSHOT__*/null</script>
 <script>
 (function () {
   'use strict';
   var D = JSON.parse(document.getElementById('whatis-data').textContent);
+  var SNAP = null;
+  try { SNAP = JSON.parse(document.getElementById('whatis-snapshot').textContent); } catch (e) { SNAP = null; }
 
   /* ---------- theme ---------- */
   var themeBtn = document.getElementById('themeToggle');
@@ -649,350 +606,25 @@ py -3 &lt;仓库路径&gt;/.agov/docs/ai_doc.py --read-only brief</code></pre>
     try { localStorage.setItem('whatis-theme', next); } catch (e) {}
   });
 
-  /* ---------- hero bindings ---------- */
-  function bindText(key, value) {
-    var node = document.querySelector('[data-bind="' + key + '"]');
-    if (node) node.textContent = value;
-  }
-  bindText('head-plan', D.text.head.plan);
-  bindText('auth-host', D.text.auth.host);
-  bindText('prefs', D.fixtures.prefs);
-  bindText('contract-minimal', D.text.contract.minimal);
-
-  /* ---------- classification mirror of mode.py ---------- */
-  var RE_MARKER = new RegExp(D.rules.marker);
-  var RE_SLASH = new RegExp(D.rules.slash);
-  var RE_CHANGE = new RegExp(D.rules.change, D.rules.change_i ? 'i' : '');
-  var RE_WEB = new RegExp(D.rules.web, D.rules.web_i ? 'i' : '');
-  var RE_PATH = new RegExp(D.rules.path, D.rules.path_i ? 'i' : '');
-  var TRAILING = D.rules.trailing || '';
-
-  function trimEndPython(s) { return s.replace(/\s+$/u, ''); }
-  function stripLikePython(msg) {
-    var t = String(msg == null ? '' : msg).trim();
-    while (t && TRAILING.indexOf(t.charAt(t.length - 1)) !== -1) {
-      t = trimEndPython(t.slice(0, -1));
-    }
-    return t;
-  }
-  function classifyDetail(msg) {
-    var raw = String(msg == null ? '' : msg);
-    if (!raw.trim()) return { mode: 'plan', rule: 'empty' };
-    var t = stripLikePython(raw);
-    if (RE_MARKER.test(t) || RE_SLASH.test(t)) return { mode: 'build', rule: 'ok' };
-    return { mode: 'plan', rule: 'no-marker' };
-  }
-  function messageProfile(msg) {
-    var raw = String(msg == null ? '' : msg);
-    var t = stripLikePython(raw);
-    var marked = !!(t && (RE_MARKER.test(t) || RE_SLASH.test(t)));
-    return { change: marked || RE_CHANGE.test(raw) || RE_PATH.test(raw), web: RE_WEB.test(raw) };
-  }
-
-  /* ---------- self test ---------- */
-  var passed = 0;
-  D.samples.forEach(function (s) {
-    var c = classifyDetail(s.msg);
-    var p = messageProfile(s.msg);
-    if (c.mode === s.expected.mode && c.rule === s.expected.rule &&
-        p.change === s.expected.change && p.web === s.expected.web) {
-      passed += 1;
-    } else if (window.console) {
-      console.warn('whatis self-test mismatch:', s.id, c, p, s.expected);
-    }
-  });
-  var sc = document.getElementById('selfcheck');
-  var scText = document.getElementById('selfcheckText');
-  if (passed === D.samples.length) {
-    sc.classList.add('ok');
-    scText.textContent = '规则自检 ' + passed + '/' + D.samples.length +
-      ' ✓ 判定公式与样例结果同 mode.py 一致（生成时内嵌真源并逐条比对）';
-  } else {
-    sc.classList.add('bad');
-    scText.textContent = '规则自检 ' + passed + '/' + D.samples.length +
-      ' 不一致：页面与规则真源不一致，请运行 py -3 tools/build_whatis.py 重建';
-  }
-
-  /* ---------- simulator ---------- */
-  var msgEl = document.getElementById('msg');
-  var scenarioEl = document.getElementById('scenario');
-  var prevLabel = document.getElementById('prevLabel');
-  var prefWrap = document.getElementById('prefWrap');
-  var pendingWrap = document.getElementById('pendingWrap');
-  var firstTurnWrap = document.getElementById('firstTurnWrap');
-  var prefEl = document.getElementById('prefOn');
-  var pendingEl = document.getElementById('pendingOn');
-  var firstTurnEl = document.getElementById('firstTurn');
-  var triggerSel = document.getElementById('triggerSel');
-  var trigHint = document.getElementById('trigHint');
-  var vMode = document.getElementById('vMode');
-  var vRule = document.getElementById('vRule');
-  var vDesc = document.getElementById('vDesc');
-  var vProfile = document.getElementById('vProfile');
-  var vNote = document.getElementById('vNote');
-  var blocksEl = document.getElementById('blocks');
-  var rawJsonEl = document.getElementById('rawJson');
-  var promptCaption = document.getElementById('promptCaption');
-  var jsonCaption = document.getElementById('jsonCaption');
-  var copyCtxBtn = document.getElementById('copyCtx');
-  var copyJsonBtn = document.getElementById('copyJson');
-
-  var prevMode = 'plan';
-  var currentCtx = '';
-  var currentJson = '';
-
-  var presetsEl = document.getElementById('presets');
-  var firstPreset = null;
-  D.samples.filter(function (s) { return s.preset; }).forEach(function (s) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'preset-btn';
-    b.textContent = s.label;
-    b.title = s.msg + ' — ' + (s.note || '');
-    b.addEventListener('click', function () { msgEl.value = s.msg; refresh(); });
-    presetsEl.appendChild(b);
-    if (!firstPreset) firstPreset = s;
-  });
-  msgEl.value = firstPreset ? firstPreset.msg : '帮我重构这个模块';
-
-  Array.prototype.forEach.call(document.querySelectorAll('[data-prev]'), function (btn) {
-    btn.addEventListener('click', function () {
-      prevMode = btn.getAttribute('data-prev');
-      Array.prototype.forEach.call(document.querySelectorAll('[data-prev]'), function (b) {
-        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-      });
-      refresh();
-    });
-  });
-
+  /* ---------- helpers ---------- */
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
     if (text != null) n.textContent = text;
     return n;
   }
-  function pushBlock(blocks, kind, label, src, text) {
-    if (!text) return;
-    blocks.push({ kind: kind, label: label, src: src, text: text });
-  }
-  function pushContract(blocks, effMode, change, web) {
-    if (effMode === 'build') {
-      pushBlock(blocks, 'contract', '结构判定口径', 'mode.CONTRACT_PRINCIPLE', D.text.contract.principle);
-      pushBlock(blocks, 'contract', 'build 交付契约', 'mode.CONTRACT_BUILD + SCOPE_REMINDER_BUILD', D.text.contract.build);
-      pushBlock(blocks, 'hint', '外搜提醒', 'mode.WEBSEARCH_HINT', D.text.webHint);
-    } else if (change) {
-      pushBlock(blocks, 'contract', '结构判定口径', 'mode.CONTRACT_PRINCIPLE', D.text.contract.principle);
-      pushBlock(blocks, 'contract', 'plan 契约', 'mode.CONTRACT_PLAN', D.text.contract.plan);
-      if (web) pushBlock(blocks, 'hint', '外搜提醒', 'mode.WEBSEARCH_HINT', D.text.webHint);
-    } else {
-      pushBlock(blocks, 'contract', 'plan 最小约束', 'mode.PLAN_MINIMAL', D.text.contract.minimal);
-      if (web) pushBlock(blocks, 'hint', '外搜提醒', 'mode.WEBSEARCH_HINT', D.text.webHint);
+  function clear(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+  var LV = { json: '可调 · prompts.json', data: '数据段 · 改文档/账本', doc: '文档 · 改文件', code: '代码 · 改需补丁' };
+  var SNAP_IDS = D.sim.snapshotIds || [];
+  function snapHas(id) { return !!(SNAP && SNAP.segments && Object.prototype.hasOwnProperty.call(SNAP.segments, id)); }
+  function dynText(block) {
+    if (SNAP_IDS.indexOf(block.id) >= 0) {
+      if (SNAP && SNAP.segments) return snapHas(block.id) ? SNAP.segments[block.id] : '';
+      return block.text || '';
     }
+    return block.text || '';
   }
-
-  function computeState() {
-    var raw = msgEl.value;
-    var scenario = scenarioEl.value;
-    var prefOn = prefEl.checked;
-    var withPending = pendingEl.checked;
-    var firstTurn = firstTurnEl.checked;
-    var trigMode = triggerSel.value;
-    var cls = classifyDetail(raw);
-    var prof = messageProfile(raw);
-    var blocks = [];
-    var st = {
-      isInternal: false, isManual: false, blocks: blocks, ctx: '',
-      mode: cls.mode, rule: cls.rule, change: prof.change, web: prof.web,
-      desc: D.text.ruleText[cls.rule] || cls.rule, note: '', trigReason: ''
-    };
-
-    if (scenario === 'internal') {
-      st.isInternal = true;
-      st.mode = 'none';
-      st.rule = 'internal';
-      st.desc = 'WorkBuddy 内部续跑：不输出任何上下文';
-      st.note = D.text.internalNote;
-      return st;
-    }
-    if (scenario === 'manual') {
-      st.isManual = true;
-      st.note = '手工 mode.py set --msg：只向 stdout 打印模式字符串并写手工槽，不产出 additionalContext JSON。';
-      st.ctx = cls.mode + '\n';
-      return st;
-    }
-
-    var effMode = cls.mode;
-    var change = prof.change, web = prof.web;
-    var authText = D.text.auth.host, authSrc = 'mode.py · auth_line（宿主事件）';
-    var pendingText = withPending ? D.fixtures.pending : '';
-    var briefText = '';
-    var trigText = '';
-    var reasonText = '';
-
-    if (scenario === 'noSession') {
-      effMode = 'plan';
-      change = true; web = true;
-      authText = D.text.auth.noSession;
-      authSrc = 'mode.py · 无会话分支 auth_line';
-      briefText = '';
-      st.trigReason = '无会话分支直接取触发摘要（_trigger_summary()），有内容即注入';
-      if (trigMode !== 'off') trigText = D.fixtures.triggers;
-      st.note = '宿主未给会话标识：强制 plan，但仍按全量改动契约注入（change/web 走默认 True）。';
-    } else if (scenario === 'sameTurn') {
-      effMode = prevMode;
-      change = true; web = true;
-      authText = D.text.auth.sameTurn.replace('%s', effMode);
-      authSrc = 'mode.py · 同轮续跑分支 auth_line';
-      briefText = '';
-      reasonText = D.text.sameTurnReason;
-      var trigAutoSame = effMode === 'build' || prof.change || prof.web;
-      st.trigReason = trigAutoSame
-        ? '触发条件命中：沿用 build，或本条消息被分类为改动/检索'
-        : '纯问答且沿用 plan 的同轮回复：触发摘要省略';
-      if (trigMode === 'always' || (trigMode === 'auto' && trigAutoSame)) trigText = D.fixtures.triggers;
-      st.note = '本条消息分类为 ' + cls.mode + '（' + cls.rule + '），但不改写授权槽：沿用上一轮 ' +
-        effMode + '，新增写操作仍受闸门约束；结尾追加判定原因。';
-    } else {
-      if (scenario === 'delegated') {
-        effMode = prevMode;
-        authText = D.text.auth.delegated.replace('%s', effMode);
-        authSrc = 'mode.py · 委托分支 auth_line';
-        if (cls.mode === 'build') st.rule = 'R-DELEGATE-NOAUTH';
-        st.desc = D.text.ruleText[st.rule] || '子任务文本不授予写权限';
-        st.note = '委托子代理继承父会话模式（当前设为 ' + effMode + '）：子任务消息里写 do 也不授予写权限。';
-      } else {
-        st.note = effMode === 'build'
-          ? '末词命中 do /do：进入 build 授权轮，恒全量注入，本轮验证通过后自动 commit 并 push。'
-          : (prof.change || prof.web
-              ? 'plan 只读：按消息特征补齐结构判定口径 / plan 契约 / 外搜提醒；需要写入请提示用户以「… do」回复。'
-              : 'plan 纯问答精简注入：省略结构判定契约与外搜提醒，只留最小约束（若开启偏好，偏好行仍注入）。');
-      }
-      if (firstTurn) briefText = D.fixtures.brief;
-      var wasBriefed = !firstTurn;
-      var trigAuto = !wasBriefed || change || web || effMode === 'build';
-      st.trigReason = trigAuto
-        ? '触发条件命中：' + (!wasBriefed ? '会话首轮' : (change ? '改动类消息' : (web ? '检索类消息' : 'build 模式')))
-        : '纯问答后续轮（非首轮、非改动、非检索、非 build）：触发摘要省略以省上下文';
-      if (trigMode === 'always' || (trigMode === 'auto' && trigAuto)) trigText = D.fixtures.triggers;
-    }
-
-    // render_context 顺序：head -> auth_line -> prefs -> 契约/web -> pending -> brief -> triggers
-    pushBlock(blocks, 'head', '判定头', 'mode.render_context', D.text.head[effMode]);
-    pushBlock(blocks, 'auth', '授权来源', authSrc, authText);
-    if (prefOn) pushBlock(blocks, 'prefs', '偏好摘要（纯数据，非规则）', 'preferences.txt · mode._preferences_line', D.fixtures.prefs);
-    pushContract(blocks, effMode, change, web);
-    pushBlock(blocks, 'pending', '挂起账本摘要（示例）', 'pending.py · _pending_summary', pendingText);
-    pushBlock(blocks, 'brief', '首轮文档摘要 brief（示例）', 'ai_doc.py · _brief_summary', briefText);
-    pushBlock(blocks, 'triggers', '知识库触发提示（示例）', 'trigger_digest.py · _trigger_summary', trigText);
-    pushBlock(blocks, 'reason', '判定原因（结尾追加）', '_emit_context · reason', reasonText);
-
-    st.mode = effMode;
-    st.change = change; st.web = web;
-    st.ctx = blocks.map(function (b) { return b.text; }).join('\n');
-    return st;
-  }
-
-  function renderBlocks(st) {
-    blocksEl.textContent = '';
-    st.blocks.forEach(function (b) {
-      var box = el('div', 'blk k-' + b.kind);
-      var head = el('div', 'blk-head');
-      head.appendChild(el('span', null, b.label));
-      head.appendChild(el('code', null, b.src));
-      box.appendChild(head);
-      box.appendChild(el('pre', null, b.text));
-      blocksEl.appendChild(box);
-    });
-  }
-
-  function setChips(items) {
-    vProfile.textContent = '';
-    items.forEach(function (it) {
-      vProfile.appendChild(el('span', it.on ? 'on' : '', it.label));
-    });
-  }
-
-  function refresh() {
-    var scenario = scenarioEl.value;
-    var needsPrev = scenario === 'sameTurn' || scenario === 'delegated';
-    prevLabel.hidden = !needsPrev;
-    prevLabel.style.display = needsPrev ? 'flex' : 'none';
-
-    var prefRelevant = scenario !== 'manual' && scenario !== 'internal';
-    prefWrap.classList.toggle('off', !prefRelevant);
-    prefEl.disabled = !prefRelevant;
-    pendingWrap.classList.toggle('off', !prefRelevant);
-    pendingEl.disabled = !prefRelevant;
-    var firstRelevant = scenario === 'normal' || scenario === 'delegated';
-    firstTurnWrap.classList.toggle('off', !firstRelevant);
-    firstTurnEl.disabled = !firstRelevant;
-
-    var st = computeState();
-    var trigRelevant = st.blocks.some(function (b) { return b.kind === 'triggers'; });
-    trigHint.textContent = scenario === 'manual' || scenario === 'internal'
-      ? '该场景不输出 additionalContext'
-      : (triggerSel.value !== 'auto'
-          ? (trigRelevant ? '当前强制演示注入' : '当前设为不注入')
-          : st.trigReason);
-
-    vMode.textContent = st.mode === 'none' ? '无注入' : st.mode.toUpperCase();
-    vMode.className = 'mode-badge' + (st.mode === 'build' ? ' build' : (st.mode === 'none' ? ' none' : ''));
-    vRule.textContent = st.rule;
-    vDesc.textContent = st.desc;
-    if (st.isManual || st.isInternal) {
-      setChips([{ label: '不改写授权槽', on: false }, { label: '无 additionalContext', on: false }]);
-    } else {
-      setChips([
-        { label: 'change=' + st.change, on: st.change },
-        { label: 'web=' + st.web, on: st.web },
-        { label: (prefEl.checked && !prefEl.disabled) ? 'prefs=注入' : 'prefs=无', on: prefEl.checked && !prefEl.disabled },
-        { label: '注入段数=' + st.blocks.length, on: true }
-      ]);
-    }
-    vNote.textContent = st.note + (prefEl.checked && !prefEl.disabled && D.meta.prefSource ? ' 偏好来源：' + D.meta.prefSource + '。' : '');
-
-    if (st.isInternal) {
-      promptCaption.textContent = 'AI 收到的 additionalContext：无';
-      blocksEl.textContent = '';
-      blocksEl.appendChild(el('div', 'empty-note', '宿主 stdout 为空：WorkBuddy 内部续跑消息直接放行（exit 0），不改写模式槽，也不向模型注入任何上下文。'));
-      rawJsonEl.textContent = '（无 stdout 输出）\n\n仅记录 feedback：kind=prompt · source=continuation · mode=unchanged · rule=internal';
-      jsonCaption.textContent = '宿主拿到的 stdout：空';
-      currentCtx = ''; currentJson = '';
-    } else if (st.isManual) {
-      promptCaption.textContent = 'AI 收到的 additionalContext：无（手工设置为 CLI 路径）';
-      blocksEl.textContent = '';
-      blocksEl.appendChild(el('div', 'empty-note', '手工设置只向 stdout 打印判定结果（切到「原始 JSON」看 stdout），不产出 hookSpecificOutput JSON。'));
-      rawJsonEl.textContent = st.ctx;
-      jsonCaption.textContent = 'mode.py set --msg 的 stdout（单行模式）';
-      currentCtx = ''; currentJson = st.ctx;
-    } else {
-      renderBlocks(st);
-      promptCaption.textContent = 'AI 收到的 additionalContext（' + st.blocks.length +
-        ' 段按顺序展示；在真实上下文中以换行拼接）';
-      currentCtx = st.ctx;
-      currentJson = JSON.stringify({
-        hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: st.ctx }
-      }, null, 2);
-      rawJsonEl.textContent = currentJson;
-      jsonCaption.textContent = '宿主拿到的 stdout JSON（UserPromptSubmit）';
-    }
-    refreshGate();
-  }
-
-  /* ---------- tabs ---------- */
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
-  tabs.forEach(function (t) {
-    t.addEventListener('click', function () {
-      tabs.forEach(function (other) {
-        var on = other === t;
-        other.setAttribute('aria-selected', on ? 'true' : 'false');
-        var pane = document.getElementById(other.getAttribute('aria-controls'));
-        if (pane) pane.hidden = !on;
-      });
-    });
-  });
-
-  /* ---------- copy ---------- */
+  function lvBadge(level) { return el('span', 'lv lv-' + (level || 'json'), LV[level] || level || ''); }
   function flash(btn, text) {
     var orig = btn.getAttribute('data-label') || btn.textContent;
     btn.setAttribute('data-label', orig);
@@ -1016,74 +648,735 @@ py -3 &lt;仓库路径&gt;/.agov/docs/ai_doc.py --read-only brief</code></pre>
       navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
     } else fallback();
   }
-  copyCtxBtn.addEventListener('click', function () { copyText(currentCtx, copyCtxBtn); });
-  copyJsonBtn.addEventListener('click', function () { copyText(currentJson, copyJsonBtn); });
 
-  /* ---------- gate ---------- */
-  var gateSampleEl = document.getElementById('gateSample');
-  var gateNote = document.getElementById('gateNote');
-  var gateOut = document.getElementById('gateOut');
-  var gateRawWrap = document.getElementById('gateRawWrap');
-  var gateRaw = document.getElementById('gateRaw');
-  var gateMode = 'plan';
+  /* ---------- classification mirror of mode.py (regexes embedded from manifest) ---------- */
+  var RE_MARKER = new RegExp(D.sim.rules.marker);
+  var RE_SLASH = new RegExp(D.sim.rules.slash);
+  var RE_CHANGE = new RegExp(D.sim.rules.change, D.sim.rules.change_i ? 'i' : '');
+  var RE_WEB = new RegExp(D.sim.rules.web, D.sim.rules.web_i ? 'i' : '');
+  var RE_PATH = new RegExp(D.sim.rules.path, D.sim.rules.path_i ? 'i' : '');
+  var TRAILING = D.sim.rules.trailing || '';
+  function trimEndPython(s) { return s.replace(/\s+$/u, ''); }
+  function stripLikePython(msg) {
+    var t = String(msg == null ? '' : msg).trim();
+    while (t && TRAILING.indexOf(t.charAt(t.length - 1)) !== -1) {
+      t = trimEndPython(t.slice(0, -1));
+    }
+    return t;
+  }
+  function classifyDetail(msg) {
+    var raw = String(msg == null ? '' : msg);
+    if (!raw.trim()) return { mode: 'plan', rule: 'empty' };
+    var t = stripLikePython(raw);
+    if (RE_MARKER.test(t) || RE_SLASH.test(t)) return { mode: 'build', rule: 'ok' };
+    return { mode: 'plan', rule: 'no-marker' };
+  }
+  function messageProfile(msg) {
+    var raw = String(msg == null ? '' : msg);
+    var t = stripLikePython(raw);
+    var marked = !!(t && (RE_MARKER.test(t) || RE_SLASH.test(t)));
+    return { change: marked || RE_CHANGE.test(raw) || RE_PATH.test(raw), web: RE_WEB.test(raw) };
+  }
+  function variantBlockIds(key) {
+    return (D.sim.variants[key] || []).map(function (k) { return D.sim.segments[k].id; });
+  }
 
-  D.gate.samples.forEach(function (s, idx) {
-    var opt = document.createElement('option');
-    opt.value = String(idx);
-    opt.textContent = s.label + ' · ' + s.command;
-    gateSampleEl.appendChild(opt);
-  });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-gate-mode]'), function (btn) {
-    btn.addEventListener('click', function () {
-      gateMode = btn.getAttribute('data-gate-mode');
-      Array.prototype.forEach.call(document.querySelectorAll('[data-gate-mode]'), function (b) {
-        b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-      });
-      refreshGate();
+  /* ---------- self test ---------- */
+  function runSelfcheck() {
+    var passed = 0, total = D.sim.samples.length;
+    D.sim.samples.forEach(function (s) {
+      var c = classifyDetail(s.msg), p = messageProfile(s.msg);
+      var key = 'normal:' + c.mode + ':' + (p.change ? 1 : 0) + ':' + (p.web ? 1 : 0) + ':1';
+      var ids = variantBlockIds(key).join(',');
+      var exp = s.expected || {};
+      var ok = c.mode === exp.mode && c.rule === exp.rule && p.change === exp.change &&
+        p.web === exp.web && ids === (exp.blocks || []).join(',');
+      if (ok) passed += 1;
+      else if (window.console) console.warn('whatis self-test mismatch:', s.id, c, p, ids, exp);
     });
-  });
-  gateSampleEl.addEventListener('change', refreshGate);
-
-  function refreshGate() {
-    var idx = parseInt(gateSampleEl.value, 10) || 0;
-    var s = D.gate.samples[idx];
-    if (!s) return;
-    var r = s.results[gateMode];
-    gateNote.textContent = (s.note ? s.note + ' ' : '') + '当前按 ' + gateMode + ' 模式判定。';
-    gateOut.textContent = '';
-    var top = el('div', 'verdict-top');
-    top.appendChild(el('span', 'gate-badge ' + (r.decision === 'deny' ? 'deny' : 'allow'),
-      r.decision === 'deny' ? '拒绝 DENY' : '放行 ALLOW'));
-    if (r.rule) top.appendChild(el('span', 'rule-pill', r.rule));
-    gateOut.appendChild(top);
-
-    if (r.decision === 'deny') {
-      gateOut.appendChild(el('p', 'gate-reason', r.reason));
-      if (r.hint) {
-        var h = el('div', 'gate-hint');
-        h.appendChild(el('b', null, 'HINT'));
-        h.appendChild(document.createTextNode(r.hint));
-        gateOut.appendChild(h);
-      }
-      var payload = { ok: false, rule: r.rule, reason: r.reason };
-      if (r.hint) payload.hint = r.hint;
-      var stderr = '[agent-hook] ' + (r.rule || 'DENY') + ': ' + (r.reason || 'blocked') +
-        (r.hint ? '\n  hint: ' + r.hint : '');
-      gateRaw.textContent = 'exit code: 2\n\n' + JSON.stringify(payload, null, 2) + '\n\n' + stderr;
-      gateRawWrap.hidden = false;
+    var sc = document.getElementById('selfcheck');
+    var scText = document.getElementById('selfcheckText');
+    if (passed === total) {
+      sc.classList.add('ok');
+      scText.textContent = '规则自检 ' + passed + '/' + total +
+        ' ✓ 判定公式与样例段清单同 prompts.py / mode.py 一致（生成时由 Python 预计算并逐条比对）';
     } else {
-      gateOut.appendChild(el('p', 'gate-reason', '退出码 0，放行且不输出提示给模型；放行记录写入审计。'));
-      gateRawWrap.hidden = true;
+      sc.classList.add('bad');
+      scText.textContent = '规则自检 ' + passed + '/' + total +
+        ' 不一致：页面与真源不一致，请运行 py -3 tools/build_whatis.py 重建';
     }
   }
 
-  msgEl.addEventListener('input', refresh);
-  scenarioEl.addEventListener('change', refresh);
-  prefEl.addEventListener('change', refresh);
-  pendingEl.addEventListener('change', refresh);
-  firstTurnEl.addEventListener('change', refresh);
-  triggerSel.addEventListener('change', refresh);
-  refresh();
+  /* ---------- hero ctx card ---------- */
+  function renderHero() {
+    var box = document.getElementById('heroCtx');
+    clear(box);
+    var keys = D.sim.variants['normal:plan:0:0:1'] || [];
+    var keep = { head: 1, auth: 1, prefs: 1, minimal: 1 };
+    keys.forEach(function (k) {
+      var b = D.sim.segments[k];
+      if (!keep[b.id]) return;
+      var text = dynText(b);
+      if (!text) return;
+      var cls = 'ctx-line' + (b.id === 'prefs' ? ' prefs' : (b.id === 'minimal' ? ' min' : ''));
+      box.appendChild(el('div', cls, text));
+    });
+  }
+
+  /* ---------- snapshot note ---------- */
+  function snapNoteText() {
+    if (!SNAP) return '未嵌入仓库快照：动态段显示示例数据。';
+    var s = '仓库快照（' + (SNAP.date || '?') + ' · ' + (SNAP.rootLabel || '?') + '）：动态段按生成时真实值展示';
+    var empty = SNAP.empty || [];
+    if (empty.length) s += '；当前为空不注入：' + empty.join('、');
+    s += '。实时查看任意仓库：py -3 .agov/hook/prompts.py dump --root <仓库>';
+    return s;
+  }
+
+  /* ---------- shared block card ---------- */
+  function blockCard(b) {
+    var box = el('div', 'blk k-' + (b.kind || 'head') + (b.off ? ' off' : ''));
+    var head = el('div', 'blk-head');
+    head.appendChild(el('span', null, b.label));
+    head.appendChild(el('code', null, b.source || ''));
+    box.appendChild(head);
+    var meta = el('div', 'blk-meta');
+    meta.appendChild(lvBadge(b.level));
+    if (b.text) meta.appendChild(el('span', null, b.text.length + ' 字'));
+    if (b.budget) meta.appendChild(el('span', null, '上限 ' + b.budget + ' 字'));
+    if (b.condition) meta.appendChild(el('span', null, '条件：' + b.condition));
+    box.appendChild(meta);
+    if (b.off) box.appendChild(el('div', 'blk-why', '本次不注入：' + (b.why || b.condition || '条件未命中')));
+    else box.appendChild(el('pre', null, b.text));
+    return box;
+  }
+
+  /* ---------- stage: items ---------- */
+  function renderItems(st) {
+    var wrap = el('div');
+    if (st.desc) wrap.appendChild(el('p', 'stage-desc', st.desc));
+    st.items.forEach(function (it) {
+      var card = el('div', 'item-card');
+      var head = el('div', 'item-head');
+      head.appendChild(el('b', null, it.label));
+      head.appendChild(lvBadge(it.level));
+      head.appendChild(el('code', null, it.source));
+      card.appendChild(head);
+      card.appendChild(el('p', 'item-cond', it.condition || ''));
+      if (it.id === 'agents_md' || it.id === 'skill_md') {
+        var info = SNAP && SNAP.static ? SNAP.static[it.id] : null;
+        if (info && info.exists) {
+          card.appendChild(el('p', 'item-cond', '当前文件：' + info.chars + ' 字符 / ' + info.lines + ' 行'));
+          if (it.budget) {
+            var ratio = Math.min(1, info.chars / it.budget.hard);
+            var bar = el('div', 'bar' + (info.chars > it.budget.hard ? ' over' : (info.chars > it.budget.soft ? ' warn' : '')));
+            var fill = el('i');
+            fill.style.width = Math.round(ratio * 100) + '%';
+            bar.appendChild(fill);
+            card.appendChild(bar);
+            var state = info.chars > it.budget.hard ? '超硬上限' : (info.chars > it.budget.soft ? '超软上限' : '在软上限内');
+            card.appendChild(el('p', 'item-cond', '预算：软 ' + it.budget.soft + ' / 硬 ' + it.budget.hard + ' 字符（' + state + '）'));
+          }
+        } else {
+          card.appendChild(el('p', 'item-cond', '未找到该文件（下游仓库可能只有 .agov/，没有 skill/SKILL.md）'));
+        }
+        if (it.edit) card.appendChild(el('p', 'edit-hint', '怎么改：' + it.edit));
+      } else {
+        if (it.text) card.appendChild(el('pre', 'item-text', it.text));
+        if (it.edit) card.appendChild(el('p', 'edit-hint', '怎么改：' + it.edit));
+      }
+      wrap.appendChild(card);
+    });
+    stageBody.appendChild(wrap);
+  }
+
+  /* ---------- stage: blocks (session_start) ---------- */
+  function renderBlockStage(st) {
+    var wrap = el('div');
+    if (st.desc) wrap.appendChild(el('p', 'stage-desc', st.desc));
+    wrap.appendChild(el('p', 'item-cond', '真实注入为一段 additionalContext（以下段按换行拼接）；动态段为空时不会出现。'));
+    var box = el('div', 'blocks');
+    st.blocks.forEach(function (b) {
+      var text = dynText(b);
+      box.appendChild(blockCard({
+        id: b.id, label: b.label, kind: b.kind, level: b.level, source: b.source,
+        condition: b.condition, dynamic: b.dynamic, text: text, off: !text,
+        why: '当前仓库该段为空：不注入'
+      }));
+    });
+    wrap.appendChild(box);
+    stageBody.appendChild(wrap);
+  }
+
+  /* ---------- stage: gate ---------- */
+  function renderGate(st) {
+    var wrap = el('div');
+    if (st.desc) wrap.appendChild(el('p', 'stage-desc', st.desc));
+    var bar = el('div', 'gate-bar');
+    var sel = document.createElement('select');
+    st.samples.forEach(function (s, i) {
+      var o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = s.label + ' · ' + s.command;
+      sel.appendChild(o);
+    });
+    bar.appendChild(sel);
+    var seg = el('span', 'pair-seg');
+    var gm = 'plan';
+    var bPlan = el('button', null, 'plan'); bPlan.type = 'button'; bPlan.setAttribute('aria-pressed', 'true');
+    var bBuild = el('button', null, 'build'); bBuild.type = 'button'; bBuild.setAttribute('aria-pressed', 'false');
+    seg.appendChild(bPlan); seg.appendChild(bBuild); bar.appendChild(seg);
+    wrap.appendChild(bar);
+    var note = el('p', 'gate-note', ''); wrap.appendChild(note);
+    var out = el('div', 'gate-card'); wrap.appendChild(out);
+    var rawWrap = el('div'); rawWrap.hidden = true;
+    var raw = el('pre', 'codebox'); rawWrap.appendChild(raw); wrap.appendChild(rawWrap);
+    wrap.appendChild(el('p', 'gate-note', '不同宿主读取方式略异：退出码 2 + stdout JSON（ok/rule/reason/hint）是通用形态；WorkBuddy 会把规则号与 hint 并入 reason；Claude 格式走 permissionDecisionReason。规则原因/hint 文案在 gate.py 与 cmd_policy.py（受保护，改需补丁）；通用尾注可改 prompts.json。'));
+    if (st.stopHint) {
+      var sc = el('div', 'item-card');
+      var sh = el('div', 'item-head');
+      sh.appendChild(el('b', null, '拦截尾注 gate.stop_hint'));
+      sh.appendChild(lvBadge('json'));
+      sh.appendChild(el('code', null, '.agov/hook/prompts.json#texts.gate.stop_hint'));
+      sc.appendChild(sh);
+      sc.appendChild(el('p', 'item-cond', st.stopHint.condition || ''));
+      sc.appendChild(el('pre', 'item-text', st.stopHint.template));
+      wrap.appendChild(sc);
+    }
+    function paint() {
+      var idx = parseInt(sel.value, 10) || 0;
+      var s = st.samples[idx];
+      var r = s.results[gm];
+      note.textContent = (s.note ? s.note + ' ' : '') + '当前按 ' + gm + ' 模式判定。';
+      clear(out);
+      var top = el('div', 'verdict-top');
+      top.appendChild(el('span', 'gate-badge ' + (r.decision === 'deny' ? 'deny' : 'allow'),
+        r.decision === 'deny' ? '拒绝 DENY' : '放行 ALLOW'));
+      if (r.rule) top.appendChild(el('span', 'rule-pill', r.rule));
+      out.appendChild(top);
+      if (r.decision === 'deny') {
+        out.appendChild(el('p', 'gate-reason', r.reason));
+        if (r.hint) {
+          var h = el('div', 'gate-hint');
+          h.appendChild(el('b', null, 'HINT'));
+          h.appendChild(document.createTextNode(r.hint));
+          out.appendChild(h);
+        }
+        var payload = { ok: false, rule: r.rule, reason: r.reason };
+        if (r.hint) payload.hint = r.hint;
+        raw.textContent = 'exit code: 2\n\n' + JSON.stringify(payload, null, 2) + '\n\n[agent-hook] ' +
+          (r.rule || 'DENY') + ': ' + (r.reason || 'blocked') + (r.hint ? '\n  hint: ' + r.hint : '');
+        rawWrap.hidden = false;
+      } else {
+        out.appendChild(el('p', 'gate-reason', '退出码 0，放行且不输出提示给模型；放行记录写入审计。'));
+        rawWrap.hidden = true;
+      }
+    }
+    sel.addEventListener('change', paint);
+    bPlan.addEventListener('click', function () {
+      gm = 'plan'; bPlan.setAttribute('aria-pressed', 'true'); bBuild.setAttribute('aria-pressed', 'false'); paint();
+    });
+    bBuild.addEventListener('click', function () {
+      gm = 'build'; bBuild.setAttribute('aria-pressed', 'true'); bPlan.setAttribute('aria-pressed', 'false'); paint();
+    });
+    paint();
+    stageBody.appendChild(wrap);
+  }
+
+  /* ---------- stage: simulator (user_prompt) ---------- */
+  var simRefs = null;
+  function renderSimulator() {
+    var wrap = el('div');
+    wrap.appendChild(el('p', 'stage-desc', '每条用户消息到达时 mode.py 判定并注入 additionalContext：左侧选消息与场景，右侧按注入顺序看全部段（未命中的段灰显并写明条件）；固定文案到「文案清单与调整」里改。'));
+    var sim = el('div', 'sim');
+    var left = el('div', 'panel sim-left');
+
+    var lab1 = el('label', 'field-label', '用户发来的消息');
+    lab1.setAttribute('for', 'simMsg');
+    lab1.appendChild(el('small', null, ' 可自由输入试试'));
+    left.appendChild(lab1);
+    var msg = document.createElement('textarea');
+    msg.id = 'simMsg'; msg.rows = 3; msg.spellcheck = false;
+    left.appendChild(msg);
+    var presets = el('div', 'presets');
+    left.appendChild(presets);
+    var firstPreset = null;
+    D.sim.samples.filter(function (s) { return s.preset; }).forEach(function (s) {
+      var b = el('button', 'preset-btn', s.label);
+      b.type = 'button'; b.title = s.msg + ' — ' + (s.note || '');
+      b.addEventListener('click', function () { msg.value = s.msg; refreshSim(); });
+      presets.appendChild(b);
+      if (!firstPreset) firstPreset = s;
+    });
+    msg.value = firstPreset ? firstPreset.msg : '帮我重构这个模块';
+
+    var lab2 = el('label', 'field-label', '运行场景');
+    lab2.setAttribute('for', 'simScenario');
+    left.appendChild(lab2);
+    var scenario = document.createElement('select');
+    scenario.id = 'simScenario';
+    D.sim.scenarios.forEach(function (s) {
+      var o = document.createElement('option');
+      o.value = s.id; o.textContent = s.label;
+      scenario.appendChild(o);
+    });
+    left.appendChild(scenario);
+
+    var prevLabel = el('div', 'field-label', '继承 / 沿用的模式');
+    prevLabel.style.display = 'flex'; prevLabel.style.alignItems = 'center';
+    prevLabel.style.justifyContent = 'space-between'; prevLabel.style.marginTop = '12px';
+    var prevMode = 'plan';
+    var pair = el('span', 'pair-seg');
+    var pPlan = el('button', null, 'plan'); pPlan.type = 'button'; pPlan.setAttribute('aria-pressed', 'true');
+    var pBuild = el('button', null, 'build'); pBuild.type = 'button'; pBuild.setAttribute('aria-pressed', 'false');
+    pair.appendChild(pPlan); pair.appendChild(pBuild); prevLabel.appendChild(pair);
+    left.appendChild(prevLabel);
+
+    left.appendChild(el('span', 'field-label', '摘要与记忆开关'));
+    var toggles = el('div', 'toggles');
+    function makeToggle(id, label, sub, checked) {
+      var l = document.createElement('label'); l.className = 'tgl';
+      var inp = document.createElement('input'); inp.type = 'checkbox'; inp.id = id; inp.checked = checked;
+      var span = document.createElement('span'); span.textContent = label;
+      span.appendChild(el('small', null, sub));
+      l.appendChild(inp); l.appendChild(span);
+      toggles.appendChild(l);
+      return { wrap: l, input: inp };
+    }
+    var tPref = makeToggle('simPref', '偏好摘要（preferences.txt）', '位置：授权来源之后、契约之前；无偏好则不注入', true);
+    var tPend = makeToggle('simPend', '挂起账本摘要', '位置：契约之后、brief 之前；当前仓库为空则不注入', true);
+    var tFirst = makeToggle('simFirst', '会话首轮（注入 brief 摘要）', '每个会话只注入一次文档摘要', true);
+    var trigRow = el('label', 'tgl');
+    var trigSpan = el('span', null, '触发提示 triggers');
+    trigSpan.style.flex = '1';
+    var trigSmall = el('small', null, '按真实规则判断');
+    trigSpan.appendChild(trigSmall);
+    var trigSel = document.createElement('select');
+    trigSel.style.width = '124px'; trigSel.style.flex = '0 0 auto';
+    trigSel.style.padding = '4px 7px'; trigSel.style.fontSize = '12px';
+    [['auto', '按真实规则'], ['always', '强制演示'], ['off', '不注入']].forEach(function (p) {
+      var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; trigSel.appendChild(o);
+    });
+    trigRow.appendChild(trigSpan); trigRow.appendChild(trigSel); toggles.appendChild(trigRow);
+    left.appendChild(toggles);
+
+    var verdict = el('div', 'verdict');
+    var vTop = el('div', 'verdict-top');
+    var vMode = el('span', 'mode-badge', 'PLAN');
+    var vRule = el('span', 'rule-pill', 'no-marker');
+    vTop.appendChild(vMode); vTop.appendChild(vRule); verdict.appendChild(vTop);
+    var vDesc = el('p', 'v-desc'); verdict.appendChild(vDesc);
+    var vProfile = el('div', 'profile'); verdict.appendChild(vProfile);
+    var vNote = el('p', 'v-note'); verdict.appendChild(vNote);
+    left.appendChild(verdict);
+    sim.appendChild(left);
+
+    var right = el('div', 'panel sim-right');
+    var tabs = el('div', 'tabs'); tabs.setAttribute('role', 'tablist');
+    var tabPrompt = el('button', 'tab', '① 注入提示分段');
+    tabPrompt.type = 'button'; tabPrompt.setAttribute('role', 'tab'); tabPrompt.setAttribute('aria-selected', 'true');
+    var tabJson = el('button', 'tab', '② 原始 JSON');
+    tabJson.type = 'button'; tabJson.setAttribute('role', 'tab'); tabJson.setAttribute('aria-selected', 'false');
+    tabs.appendChild(tabPrompt); tabs.appendChild(tabJson); right.appendChild(tabs);
+    var panePrompt = el('div', 'pane');
+    var pHead = el('div', 'pane-head');
+    var pCap = el('span', 'pane-title', '');
+    var copyCtx = el('button', 'btn sm', '复制提示文本'); copyCtx.type = 'button';
+    pHead.appendChild(pCap); pHead.appendChild(copyCtx); panePrompt.appendChild(pHead);
+    var blocksEl = el('div', 'blocks'); panePrompt.appendChild(blocksEl);
+    right.appendChild(panePrompt);
+    var paneJson = el('div', 'pane'); paneJson.hidden = true;
+    var jHead = el('div', 'pane-head');
+    var jCap = el('span', 'pane-title', '宿主拿到的 stdout JSON（UserPromptSubmit）');
+    var copyJson = el('button', 'btn sm', '复制 JSON'); copyJson.type = 'button';
+    jHead.appendChild(jCap); jHead.appendChild(copyJson); paneJson.appendChild(jHead);
+    var rawJson = el('pre', 'codebox'); paneJson.appendChild(rawJson);
+    right.appendChild(paneJson);
+    sim.appendChild(right);
+    wrap.appendChild(sim);
+    stageBody.appendChild(wrap);
+
+    function switchTab(onPrompt) {
+      tabPrompt.setAttribute('aria-selected', onPrompt ? 'true' : 'false');
+      tabJson.setAttribute('aria-selected', onPrompt ? 'false' : 'true');
+      panePrompt.hidden = !onPrompt;
+      paneJson.hidden = onPrompt;
+    }
+    tabPrompt.addEventListener('click', function () { switchTab(true); });
+    tabJson.addEventListener('click', function () { switchTab(false); });
+    pPlan.addEventListener('click', function () {
+      prevMode = 'plan'; pPlan.setAttribute('aria-pressed', 'true'); pBuild.setAttribute('aria-pressed', 'false'); refreshSim();
+    });
+    pBuild.addEventListener('click', function () {
+      prevMode = 'build'; pBuild.setAttribute('aria-pressed', 'true'); pPlan.setAttribute('aria-pressed', 'false'); refreshSim();
+    });
+    msg.addEventListener('input', refreshSim);
+    scenario.addEventListener('change', refreshSim);
+    [tPref.input, tPend.input, tFirst.input, trigSel].forEach(function (n) { n.addEventListener('change', refreshSim); });
+    copyCtx.addEventListener('click', function () { copyText(simRefs.current.ctx, copyCtx); });
+    copyJson.addEventListener('click', function () { copyText(simRefs.current.json, copyJson); });
+
+    simRefs = {
+      msg: msg, scenario: scenario, prevLabel: prevLabel, prevMode: function () { return prevMode; },
+      pref: tPref, pend: tPend, first: tFirst, trigSel: trigSel, trigSmall: trigSmall,
+      vMode: vMode, vRule: vRule, vDesc: vDesc, vProfile: vProfile, vNote: vNote,
+      blocksEl: blocksEl, rawJson: rawJson, pCap: pCap,
+      current: { ctx: '', json: '' }
+    };
+    refreshSim();
+  }
+
+  function computeSim() {
+    var R = simRefs;
+    var raw = R.msg.value;
+    var scenario = R.scenario.value;
+    var cls = classifyDetail(raw);
+    var prof = messageProfile(raw);
+    var st = {
+      scenario: scenario, cls: cls, prof: prof, mode: cls.mode, rule: cls.rule,
+      change: prof.change, web: prof.web,
+      firstTurn: R.first.input.checked, prefs: R.pref.input.checked,
+      pending: R.pend.input.checked, trig: R.trigSel.value,
+      blocks: [], omitted: [], note: '', desc: D.sim.ruleText[cls.rule] || cls.rule, key: ''
+    };
+    if (scenario === 'internal') {
+      st.mode = 'none'; st.rule = 'internal';
+      st.desc = 'WorkBuddy 内部续跑：不输出任何上下文';
+      st.note = '宿主 stdout 为空：不改写模式槽，也不向模型注入任何上下文。';
+      return st;
+    }
+    if (scenario === 'manual') {
+      st.mode = 'none'; st.rule = 'manual';
+      st.desc = '手工 mode.py set：只向 stdout 打印模式字符串';
+      st.note = '手工设置只产出模式字符串（' + cls.mode + '），不产出 additionalContext JSON。';
+      return st;
+    }
+    var prev = R.prevMode();
+    var key = '';
+    if (scenario === 'normal') key = 'normal:' + cls.mode + ':' + (prof.change ? 1 : 0) + ':' + (prof.web ? 1 : 0) + ':' + (st.firstTurn ? 1 : 0);
+    else if (scenario === 'sameTurn') key = 'sameTurn:' + prev + ':' + (prof.change ? 1 : 0) + ':' + (prof.web ? 1 : 0);
+    else if (scenario === 'noSession') key = 'noSession';
+    else if (scenario === 'delegated') key = 'delegated:' + prev + ':' + (prof.change ? 1 : 0) + ':' + (prof.web ? 1 : 0) + ':' + (st.firstTurn ? 1 : 0);
+    else if (scenario === 'autoContinue') key = 'autoContinue:' + prev + ':' + (st.firstTurn ? 1 : 0);
+    if (scenario === 'sameTurn') {
+      st.mode = prev; st.rule = 'same-turn-reply';
+      st.desc = '沿用上一轮 ' + prev + '（本条分类 ' + cls.mode + '，不新授写权）';
+      st.note = '同轮追加回复不改写授权槽：沿用上一轮 ' + prev + '，结尾追加判定原因。';
+    } else if (scenario === 'delegated') {
+      st.mode = prev;
+      if (cls.mode === 'build') {
+        st.rule = 'R-DELEGATE-NOAUTH';
+        st.desc = '子任务文本不授予写权限（继承父槽 ' + prev + '）';
+      } else {
+        st.desc = '继承父会话槽模式：' + prev;
+      }
+      st.note = '委托子代理继承父会话模式（当前 ' + prev + '）：子任务消息里写 do 也不授予写权限。';
+    } else if (scenario === 'noSession') {
+      st.mode = 'plan'; st.rule = cls.rule;
+      st.desc = '无会话身份：强制 plan，不写授权槽';
+      st.note = '宿主未给会话标识：强制 plan，但仍按改动/检索全量注入契约。';
+    } else if (scenario === 'autoContinue') {
+      st.mode = prev; st.rule = 'auto-continue';
+      st.desc = '宿主自动续跑：沿用上一轮 ' + prev;
+      st.note = '自动续跑消息（「请继续完成未完成的任务。」）沿用上一轮授权，结尾追加判定原因。';
+    } else {
+      st.note = st.mode === 'build'
+        ? '末词命中 do / /do：进入 build 授权轮，恒全量注入。'
+        : (prof.change || prof.web
+          ? 'plan 只读：按消息特征补齐结构判定契约 / 外搜提醒；需要写入请提示用户以「… do」回复。'
+          : 'plan 纯问答精简注入：只留最小约束（偏好等动态段仍按数据注入）。');
+    }
+    var keys = D.sim.variants[key] || [];
+    var byId = {};
+    keys.forEach(function (k) {
+      var b = D.sim.segments[k];
+      byId[b.id] = {
+        id: b.id, label: b.label, kind: b.kind, level: b.level, source: b.source,
+        condition: b.condition, dynamic: b.dynamic, keys: b.keys, text: dynText(b)
+      };
+    });
+    if (!st.prefs) delete byId['prefs'];
+    if (!st.pending) delete byId['pending'];
+    if (st.trig === 'off') delete byId['triggers'];
+    if (st.trig === 'always' && !byId['triggers']) {
+      var trigDef = null;
+      Object.keys(D.sim.segments).forEach(function (k) {
+        if (!trigDef && D.sim.segments[k].id === 'triggers') trigDef = D.sim.segments[k];
+      });
+      if (trigDef) {
+        byId['triggers'] = {
+          id: 'triggers', label: trigDef.label, kind: trigDef.kind, level: trigDef.level,
+          source: trigDef.source, condition: trigDef.condition, dynamic: true, keys: trigDef.keys,
+          text: dynText(trigDef) || (D.sim.fixtures && D.sim.fixtures.triggers) || ''
+        };
+      }
+    }
+    D.sim.segmentDefs.forEach(function (def) {
+      var b = byId[def.id];
+      if (!b) {
+        var why = '本场景条件未命中';
+        if (def.id === 'prefs') why = '已关闭或无偏好';
+        else if (def.id === 'pending') why = '已关闭或账本为空';
+        else if (def.id === 'triggers') why = '本场景不注入（触发条件未命中或已关闭）';
+        else if (def.id === 'brief') why = '非首轮或已关闭';
+        st.omitted.push({ id: def.id, label: def.label, level: def.level, source: def.source, condition: def.condition, why: why });
+        return;
+      }
+      if (b.dynamic && SNAP && SNAP.segments && !snapHas(b.id)) {
+        st.omitted.push({ id: def.id, label: def.label, level: def.level, source: def.source, condition: def.condition, why: '当前仓库该段为空：不注入' });
+        return;
+      }
+      if (!b.text) {
+        st.omitted.push({ id: def.id, label: def.label, level: def.level, source: def.source, condition: def.condition, why: '内容为空：不注入' });
+        return;
+      }
+      st.blocks.push(b);
+    });
+    st.key = key;
+    st.ctx = st.blocks.map(function (b) { return b.text; }).join('\n');
+    return st;
+  }
+
+  function refreshSim() {
+    var R = simRefs;
+    var st = computeSim();
+    var needsPrev = st.scenario === 'sameTurn' || st.scenario === 'delegated' || st.scenario === 'autoContinue';
+    R.prevLabel.style.display = needsPrev ? 'flex' : 'none';
+    var simActive = st.scenario !== 'manual' && st.scenario !== 'internal';
+    [R.pref, R.pend, R.first].forEach(function (t) {
+      t.wrap.classList.toggle('off', !simActive);
+      t.input.disabled = !simActive;
+    });
+    R.trigSel.disabled = !simActive;
+    if (!simActive) R.trigSmall.textContent = '该场景不输出 additionalContext';
+    else if (R.trigSel.value === 'off') R.trigSmall.textContent = '当前设为不注入';
+    else if (R.trigSel.value === 'always') R.trigSmall.textContent = '当前强制演示注入';
+    else R.trigSmall.textContent = D.sim.triggersRule[st.scenario === 'noSession' ? 'normal' : st.scenario] || '按真实规则判断';
+
+    R.vMode.textContent = st.mode === 'none' ? '无注入' : st.mode.toUpperCase();
+    R.vMode.className = 'mode-badge' + (st.mode === 'build' ? ' build' : (st.mode === 'none' ? ' none' : ''));
+    R.vRule.textContent = st.rule;
+    R.vDesc.textContent = st.desc;
+    clear(R.vProfile);
+    if (st.mode === 'none') {
+      R.vProfile.appendChild(el('span', null, '无 additionalContext'));
+    } else {
+      [['change=' + st.change, st.change], ['web=' + st.web, st.web],
+       ['prefs=' + (st.prefs ? '注入' : '关'), st.prefs], ['注入段数=' + st.blocks.length, true]].forEach(function (p) {
+        R.vProfile.appendChild(el('span', p[1] ? 'on' : '', p[0]));
+      });
+    }
+    R.vNote.textContent = st.note;
+
+    clear(R.blocksEl);
+    if (st.mode === 'none') {
+      R.blocksEl.appendChild(el('div', 'empty-note', st.note));
+      R.pCap.textContent = 'AI 收到的 additionalContext：无';
+      R.rawJson.textContent = st.scenario === 'manual' ? (st.cls.mode + '\n') : '（无 stdout 输出）';
+      R.current.ctx = '';
+      R.current.json = st.scenario === 'manual' ? (st.cls.mode + '\n') : '';
+      return;
+    }
+    st.blocks.forEach(function (b) { R.blocksEl.appendChild(blockCard(b)); });
+    st.omitted.forEach(function (o) {
+      R.blocksEl.appendChild(blockCard({
+        id: o.id, label: o.label, kind: 'off', level: o.level, source: o.source,
+        condition: o.condition, text: '', off: true, why: o.why
+      }));
+    });
+    R.pCap.textContent = 'AI 收到的 additionalContext（' + st.blocks.length + ' 段按顺序；真实上下文以换行拼接）';
+    R.current.ctx = st.ctx;
+    R.current.json = JSON.stringify({
+      hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: st.ctx }
+    }, null, 2);
+    R.rawJson.textContent = R.current.json;
+  }
+
+  /* ---------- stage: catalog (prompts.json editor draft) ---------- */
+  var draft = {};
+  function catalogByKey(key) {
+    for (var i = 0; i < D.catalog.length; i++) if (D.catalog[i].key === key) return D.catalog[i];
+    return null;
+  }
+  function renderCatalog() {
+    var wrap = el('div');
+    wrap.appendChild(el('p', 'stage-desc', '全部固定文案来自 .agov/hook/prompts.json。在下面直接改草稿，实时看字数和预览；改完导出 JSON 覆盖 texts 对应键（人工终端可改该文件，agent 只读），再跑 py -3 tools/release.py 或 py -3 tools/build_whatis.py 重建页面。动态段只改骨架，正文来自文档与账本。'));
+    var bar = el('div', 'draft-bar');
+    var sum = el('span', 'grow', '');
+    bar.appendChild(sum);
+    var btnCopy = el('button', 'btn sm', '复制草稿 JSON'); btnCopy.type = 'button';
+    var btnDown = el('button', 'btn sm', '下载 prompts.draft.json'); btnDown.type = 'button';
+    var btnReset = el('button', 'btn sm', '重置草稿'); btnReset.type = 'button';
+    bar.appendChild(btnCopy); bar.appendChild(btnDown); bar.appendChild(btnReset);
+    wrap.appendChild(bar);
+    var budgetLine = el('p', 'item-cond', '');
+    wrap.appendChild(budgetLine);
+
+    var dynDefs = D.sim.segmentDefs.filter(function (d) { return d.level === 'data'; });
+    if (dynDefs.length) {
+      var dcard = el('div', 'item-card');
+      var dh = el('div', 'item-head');
+      dh.appendChild(el('b', null, '动态数据段怎么改（不改代码）'));
+      dh.appendChild(lvBadge('data'));
+      dcard.appendChild(dh);
+      dynDefs.forEach(function (d) {
+        var line = el('p', 'item-cond');
+        line.appendChild(el('b', null, d.label + '：'));
+        line.appendChild(document.createTextNode((d.edit || d.source) + ' · 来源 ' + d.source));
+        dcard.appendChild(line);
+      });
+      wrap.appendChild(dcard);
+    }
+
+    var list = el('div');
+    wrap.appendChild(list);
+    stageBody.appendChild(wrap);
+
+    function summary() {
+      var keys = Object.keys(draft);
+      var delta = 0;
+      keys.forEach(function (k) { var c = catalogByKey(k); if (c) delta += draft[k].length - c.chars; });
+      sum.textContent = keys.length
+        ? ('草稿已改 ' + keys.length + ' 项，模板总字数变化 ' + (delta >= 0 ? '+' : '') + delta + ' 字')
+        : '未修改：草稿与 prompts.json 一致';
+      if (D.sim.defaultBudget) {
+        var b = D.sim.defaultBudget;
+        function groupNow(g) {
+          var d = 0;
+          g.keys.forEach(function (k) {
+            if (Object.prototype.hasOwnProperty.call(draft, k)) {
+              var c = catalogByKey(k);
+              if (c) d += draft[k].length - c.chars;
+            }
+          });
+          return g.chars + d;
+        }
+        var pn = groupNow(b.plan), bn = groupNow(b.build);
+        var over = pn > b.limit || bn > b.limit;
+        budgetLine.textContent = '默认固定注入总长：plan ' + pn + ' / build ' + bn + ' 字（上限 ' +
+          b.limit + ' 字，selftest 用例 103/106 守卫）' + (over ? ' ⚠ 已超限，改文案后请跑 selftest' : '');
+        budgetLine.style.color = over ? 'var(--red)' : '';
+      }
+    }
+    function fullDraftJson() {
+      var texts = {};
+      D.catalog.forEach(function (c) {
+        texts[c.key] = Object.prototype.hasOwnProperty.call(draft, c.key) ? draft[c.key] : c.template;
+      });
+      return JSON.stringify({ texts: texts }, null, 2);
+    }
+    var groups = [];
+    D.catalog.forEach(function (c) { if (groups.indexOf(c.group) < 0) groups.push(c.group); });
+    groups.forEach(function (g) {
+      list.appendChild(el('div', 'cat-group', g));
+      D.catalog.filter(function (c) { return c.group === g; }).forEach(function (c) {
+        var item = el('div', 'cat-item');
+        var meta = el('div', 'cat-meta');
+        meta.appendChild(el('b', null, c.label));
+        meta.appendChild(el('code', null, c.key));
+        meta.appendChild(lvBadge('json'));
+        meta.appendChild(el('span', null, '原 ' + c.chars + ' 字'));
+        var deltaEl = el('span', 'delta zero', '±0');
+        meta.appendChild(deltaEl);
+        item.appendChild(meta);
+        item.appendChild(el('p', 'cat-cond', c.condition + (c.budget ? '（上限 ' + c.budget + ' 字）' : '')));
+        var ta = document.createElement('textarea');
+        ta.value = Object.prototype.hasOwnProperty.call(draft, c.key) ? draft[c.key] : c.template;
+        ta.spellcheck = false; ta.setAttribute('aria-label', c.label);
+        item.appendChild(ta);
+        var prev = el('pre', 'cat-preview');
+        item.appendChild(prev);
+        function paint() {
+          var val = ta.value;
+          if (val !== c.template) draft[c.key] = val; else delete draft[c.key];
+          var d = val.length - c.chars;
+          deltaEl.textContent = d === 0 ? '±0' : ((d > 0 ? '+' : '') + d + ' 字');
+          deltaEl.className = 'delta ' + (d > 0 ? 'plus' : (d < 0 ? 'minus' : 'zero'));
+          prev.textContent = '预览：' + val.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (m, n) {
+            return Object.prototype.hasOwnProperty.call(c.sample || {}, n) ? c.sample[n] : m;
+          });
+          summary();
+        }
+        ta.addEventListener('input', paint);
+        paint();
+        item.appendChild(el('p', 'edit-hint', '来源：' + c.source +
+          (c.placeholders && c.placeholders.length ? ' · 占位符：' + c.placeholders.map(function (p) { return '{' + p + '}'; }).join(' ') : '')));
+        list.appendChild(item);
+      });
+    });
+    btnReset.addEventListener('click', function () { draft = {}; showStage('catalog'); });
+    btnCopy.addEventListener('click', function () {
+      var keys = Object.keys(draft);
+      if (!keys.length) { flash(btnCopy, '无改动'); return; }
+      copyText(JSON.stringify(draft, null, 2), btnCopy);
+    });
+    btnDown.addEventListener('click', function () {
+      try {
+        var blob = new Blob([fullDraftJson()], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'prompts.draft.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+      } catch (e) {
+        copyText(fullDraftJson(), btnDown);
+      }
+    });
+    summary();
+  }
+
+  /* ---------- stage navigation ---------- */
+  var stageNav = document.getElementById('stageNav');
+  var stageBody = document.getElementById('stageBody');
+  var currentStage = 'user_prompt';
+  var navButtons = {};
+  function buildNav() {
+    D.stages.forEach(function (st) {
+      var b = el('button', 'stage-btn');
+      b.type = 'button'; b.setAttribute('role', 'tab');
+      b.appendChild(el('span', null, st.name));
+      b.appendChild(el('small', null, st.event));
+      b.addEventListener('click', function () { showStage(st.id); });
+      navButtons[st.id] = b;
+      stageNav.appendChild(b);
+    });
+    var cb = el('button', 'stage-btn');
+    cb.type = 'button'; cb.setAttribute('role', 'tab');
+    cb.appendChild(el('span', null, '文案清单与调整'));
+    cb.appendChild(el('small', null, 'prompts.json · 页内草稿'));
+    cb.addEventListener('click', function () { showStage('catalog'); });
+    navButtons['catalog'] = cb;
+    stageNav.appendChild(cb);
+  }
+  function markNav() {
+    Object.keys(navButtons).forEach(function (id) {
+      navButtons[id].setAttribute('aria-selected', id === currentStage ? 'true' : 'false');
+    });
+  }
+  function renderStage(id) {
+    if (id === 'catalog') { renderCatalog(); return; }
+    var st = null;
+    D.stages.forEach(function (s) { if (s.id === id) st = s; });
+    if (!st) return;
+    if (st.kind === 'simulator') renderSimulator();
+    else if (st.kind === 'blocks') renderBlockStage(st);
+    else if (st.kind === 'gate') renderGate(st);
+    else renderItems(st);
+  }
+  function showStage(id) {
+    currentStage = id;
+    markNav();
+    clear(stageBody);
+    renderStage(id);
+  }
+
+  /* ---------- init ---------- */
+  buildNav();
+  var snapNoteEl = document.getElementById('snapNote');
+  if (snapNoteEl) snapNoteEl.textContent = snapNoteText();
+  renderHero();
+  runSelfcheck();
+  showStage('user_prompt');
 })();
 </script>
 </body>

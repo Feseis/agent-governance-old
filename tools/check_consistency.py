@@ -539,6 +539,9 @@ def check(root: Path) -> list:
                 "tools/whatis_template.html"):
         if not (root / rel).is_file():
             errors.append("缺少对外标识页资产：%s" % rel)
+    for rel in (".agov/hook/prompts.json", ".agov/hook/prompts.py"):
+        if not (root / rel).is_file():
+            errors.append("缺少提示词真源：%s" % rel)
 
     stale = []
     for path in doc_files(root):

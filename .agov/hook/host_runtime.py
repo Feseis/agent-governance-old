@@ -6,6 +6,7 @@ import json
 import sys
 
 import _common as C
+import prompts as P
 
 
 PROBES = ("PermissionRequest", "PostToolUse", "SubagentStart", "SessionStart")
@@ -97,7 +98,7 @@ def main() -> int:
         output = {"systemMessage": failure} if failure else {}
         if args.event in ("SubagentStart", "SessionStart"):
             import mode
-            summary = "工作区只读摘要。权限由当前轮的规则和宿主决定。"
+            summary = P.text("host.summary")
             brief = mode._brief_summary()
             triggers = mode._trigger_summary()
             if brief or triggers:

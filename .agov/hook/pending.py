@@ -29,6 +29,7 @@ import time
 from contextlib import contextmanager
 
 import _common as C
+import prompts as P
 
 PENDING_NAME = "pending.jsonl"
 KINDS = ("proposed", "deferred", "placeholder", "limit", "defect", "blocked-check")
@@ -129,8 +130,15 @@ def _writing():
         fh.close()
 
 
-def _load_events():
-    path = C.state_dir(create=False) / PENDING_NAME
+def _load_events(root=None):
+    if root is None:
+        path = C.state_dir(create=False) / PENDING_NAME
+    else:
+        try:
+            base, _source = C.state_location(root)
+        except OSError:
+            return None, []
+        path = base / PENDING_NAME
     try:
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -191,8 +199,8 @@ def _fold(events: list):
     return items, order
 
 
-def list_items(include_closed: bool = False) -> list:
-    _path, events = _load_events()
+def list_items(include_closed: bool = False, root=None) -> list:
+    _path, events = _load_events(root)
     items, order = _fold(events)
     out = []
     for pid in order:
@@ -202,8 +210,8 @@ def list_items(include_closed: bool = False) -> list:
     return out
 
 
-def open_items() -> list:
-    return list_items(False)
+def open_items(root=None) -> list:
+    return list_items(False, root)
 
 
 def _append(rec: dict) -> None:
@@ -310,17 +318,17 @@ def drop_item(pid: str, reason: str, session_id: str = None,
 PENDING_STALE_DAYS = 7
 
 
-def summary(limit: int = 3, max_chars: int = 220) -> str:
+def summary(limit: int = 3, max_chars: int = 220, root=None) -> str:
     """给 mode.py 注入用的紧凑摘要：预算内无损列项，放不下才截短并报总数。
 
     顺序：全部全文（放得下）→ 全部「P-xxx[kind]」短标签（不丢编号）→ 前缀 + 等共 N 项。
     """
-    items = open_items()
+    items = open_items(root)
     if not items:
         return ""
     total = len(items)
-    tail = "（完整：py -3 .agov/hook/pending.py list）"
-    prefix = "挂起账本 %d 项：" % total
+    tail = P.text("pending.tail")
+    prefix = P.text("pending.prefix", total=total)
 
     def full_label(item):
         label = "%s[%s] %s" % (item["id"], item["kind"], item["text"])

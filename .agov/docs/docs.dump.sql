@@ -214,7 +214,7 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-093','todo','AGENTS.md 托管：模板版本提示与减薄（P-056）','已完成',93,'2026-12-28','2026-12-28',NULL,NULL,'AGENTS.md.template;skill/scripts/verify.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-094','todo','发布流程固化：发布前派子 agent 模拟真实使用自检（F-003）','已完成',94,'2026-12-28','2026-12-28',NULL,NULL,'tools/release.py;skill/references/01-模型与边界.md;AGENTS.md',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-095','todo','落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）','已完成',95,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/mode.py;skill/scripts/install.py',NULL,NULL);
-INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-096','todo','提示词总览重构：环节段清单导出 + 文案单一真源 prompts.json + 页内调整（D-075）','待办',96,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/prompts.json;.agov/hook/prompts.py;tools/build_whatis.py;tools/whatis_template.html;tools/package.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-096','todo','提示词总览重构：环节段清单导出 + 文案单一真源 prompts.json + 页内调整（D-075）','已完成',96,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/prompts.json;.agov/hook/prompts.py;tools/build_whatis.py;tools/whatis_template.html;tools/package.py',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -1070,6 +1070,7 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-095',1,'目标','目
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-095',2,'验收','验收','`tools/ci.py` 全过（含新流程临时安装/升级冒烟与 TODO 门禁）；补丁 T-095 应用后 `selftest.py` 117/117；`ai_doc.py check`、`check_consistency.py`、`check_knowledge.py --strict` 通过；真实下游 fall 重跑新版安装器后生成 TODO 并可按固定指令完成升级。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-096',1,'目标','目标','落地 D-075：新增受保护 .agov/hook/prompts.json 与 prompts.py（段清单导出/仓库快照/CLI）；mode/pending/trigger_digest/host_runtime/gate 改从 prompts.json 取固定文案；build_whatis 与 whatis 模板第 04 节重做为按环节总览+文案草稿编辑+仓库快照；package 打包 prompts.json，selftest 117→118。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-096',2,'验收','验收','补丁 T-096 应用后 selftest 118/118、selftest_docs 60/60、tools/ci.py 全过、ai_doc check 0 项不通过、check_consistency PASS、check_knowledge --strict PASS；prompts.py dump --root 在 fall 只读探针；页面无头浏览器实测 7 个环节与草稿编辑。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-096',3,'进展','进展','2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-096-prompts-manifest.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=2120a2d8b3fd。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -2059,4 +2060,6 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-094',3,'2026-12-28T00:34:12'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-095',1,'2026-12-28T01:44:13','create','{"title": "落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）", "kind": "todo", "status": "已完成", "sections": ["目标", "验收"]}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-095',2,'2026-12-28T09:11:57','anchor','{"from": "tools/T-095-format-inject-todo.patch;skill/scripts/install.py", "to": ".agov/hook/mode.py;skill/scripts/install.py"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',1,'2026-12-28T09:41:18','create','{"title": "提示词总览重构：环节段清单导出 + 文案单一真源 prompts.json + 页内调整（D-075）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',2,'2026-12-28T09:52:53','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',3,'2026-12-28T09:52:53','update','{"section": "进展", "body": "2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-096-prompts-manifest.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=2120a2d8b3fd。"}');
 COMMIT;

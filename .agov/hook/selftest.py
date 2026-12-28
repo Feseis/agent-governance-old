@@ -4512,6 +4512,34 @@ def _():
     eq(code, C.ALLOW, "plan git apply --check 只读 -> %s" % rule)
 
 
+@case("117 提示词清单：prompts.json 单一真源、段清单与渲染一致")
+def _():
+    import prompts as PR
+    eq(PR.load_status(), "ok", "prompts.json 状态")
+    eq(PR.check(), [], "prompts.json 校验")
+    tpl = PR.texts()["mode.head"]
+    eq(PR.text("mode.head", mode="plan", state="X"), tpl.format(mode="plan", state="X"),
+       "判定头模板渲染")
+    eq("agov 判定：plan（X）" in PR.text("mode.head", mode="plan", state="X"), True,
+       "判定头渲染含模式与状态")
+    for m, change, web in (("plan", True, True), ("plan", False, False), ("build", True, True)):
+        segs = mode.render_segments(m, pending="P", brief="B", triggers="T",
+                                    change=change, web=web, auth_line="A", prefs="F",
+                                    todo="D", download="", reason="R")
+        eq(segs[0]["id"], "head", "首段为判定头")
+        eq("\n".join(s["text"] for s in segs),
+           mode.render_context(m, "P", "B", "T", change=change, web=web,
+                               auth_line="A", prefs="F", todo="D", download="", reason="R"),
+           "render_segments 与 render_context 一致")
+    man = PR.build_manifest()
+    eq([s["id"] for s in man["stages"]],
+       ["static", "session_start", "user_prompt", "pre_tool", "fallback", "manual"], "环节列表")
+    eq(len(man["catalog"]), len(PR.FALLBACK), "文案清单覆盖 prompts.json 全部键")
+    eq(bool(man["sim"]["variants"]), True, "含场景变体")
+    eq(bool(man["sim"]["samples"][0]["expected"]["blocks"]), True, "样例含段清单")
+    eq(PR.snapshot(TMP / "no-such-repo")["segments"].get("pending", ""), "", "缺失仓库挂起为空")
+
+
 def main() -> int:
     failed = 0
     def _cleanup(path):

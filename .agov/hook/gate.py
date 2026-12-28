@@ -23,6 +23,7 @@ try:
     import fs_guard
     import net_guard
     import proc_guard
+    import prompts
     import py_analysis as PA
 except BaseException as _exc:                # 依赖缺失也必须阻塞，不能非零放行
     print("[agent-hook] R-GATE-IMPORT: %s" % _exc, file=sys.stderr)
@@ -42,8 +43,7 @@ PLAN_DENY_CMDS = [
     r"\bdeploy\b",
 ]
 
-STOP_HINT = ("被拒即停，勿拆命令绕过。说明原因与方案；复杂脚本/动态路径可写入 "
-             "build/art-tools/<name>.py 后执行（已放行）；仅需写入或执行时请用户以 … do 授权")
+STOP_HINT = prompts.text("gate.stop_hint")
 
 GIT_REMOTE_MUTATIONS = {"add", "remove", "rm", "rename", "set-url",
                         "set-branches", "set-head", "prune"}

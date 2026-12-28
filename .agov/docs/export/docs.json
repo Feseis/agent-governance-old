@@ -118,9 +118,9 @@
     "total": 177,
     "active": 175,
     "effective": 80,
-    "pending": 3,
-    "todos": 3,
-    "completed": 82,
+    "pending": 2,
+    "todos": 2,
+    "completed": 83,
     "prefs": 3,
     "held": 10,
     "held_all": 10,
@@ -135,8 +135,8 @@
     },
     "by_status": {
       "生效": 80,
-      "待办": 3,
-      "已完成": 82,
+      "待办": 2,
+      "已完成": 83,
       "搁置": 10,
       "已废弃": 2
     },
@@ -155,16 +155,15 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 82,
+        "已完成": 83,
         "已废弃": 1,
-        "待办": 3,
+        "待办": 2,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1,
-      "未标注": 1
+      "阻塞": 1
     }
   },
   "docs": [
@@ -16825,7 +16824,7 @@
       "id": "T-096",
       "kind": "todo",
       "title": "提示词总览重构：环节段清单导出 + 文案单一真源 prompts.json + 页内调整（D-075）",
-      "status": "待办",
+      "status": "已完成",
       "seq": 96,
       "created": "2026-12-28",
       "updated": "2026-12-28",
@@ -16846,6 +16845,12 @@
           "kind": "验收",
           "heading": "验收",
           "body": "补丁 T-096 应用后 selftest 118/118、selftest_docs 60/60、tools/ci.py 全过、ai_doc check 0 项不通过、check_consistency PASS、check_knowledge --strict PASS；prompts.py dump --root 在 fall 只读探针；页面无头浏览器实测 7 个环节与草稿编辑。"
+        },
+        {
+          "seq": 3,
+          "kind": "进展",
+          "heading": "进展",
+          "body": "2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-096-prompts-manifest.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=2120a2d8b3fd。"
         }
       ],
       "outgoing": [],
@@ -16872,6 +16877,16 @@
           "rev": 1,
           "ts": "2026-12-28T09:41:18",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T09:52:53",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T09:52:53",
+          "op": "update"
         }
       ]
     }

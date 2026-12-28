@@ -12,14 +12,22 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+try:
+    import prompts as P
+except ImportError:                       # 以文件路径单独加载时（如 check_knowledge 探针）
+    import importlib.util as _ilu
+    _spec = _ilu.spec_from_file_location(
+        "_agov_prompts", Path(__file__).resolve().with_name("prompts.py"))
+    P = _ilu.module_from_spec(_spec)
+    _spec.loader.exec_module(P)
+
 BUDGET_DEFAULT = 300
 MIN_HINT_CHARS = 4
-PREFIX = "知识库全量目录（仅参考，非本轮命中）："
-TAIL = ("；命中与否按任务/路径自查；详见 triggers.json，先读说明/索引，列 3–8 候选；"
-        "无匹配写明依据；actions 需自查；仅提示非强制")
-HINT_LABEL = "约束:"
-ACTION_LABEL = "动作:"
-ENTRY_LABEL = "读:"
+PREFIX = P.text("trigger.prefix")
+TAIL = P.text("trigger.tail")
+HINT_LABEL = P.text("trigger.label.constraint")
+ACTION_LABEL = P.text("trigger.label.action")
+ENTRY_LABEL = P.text("trigger.label.entry")
 
 
 def _empty_result(budget: int, detail: str) -> dict:

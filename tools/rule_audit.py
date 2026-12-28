@@ -49,7 +49,6 @@ RULES = {
     "R-GIT-REMOTE": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
     "R-GIT-REWRITE": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
     "R-GIT-PROTECTED": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
-    "R-NET-NOAUTH": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
     "R-PENDING-PROPOSED": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
     "R-PROC-RECORD": {"lifecycle": "active", "replaced_by": "", "available_until": ""},
     "R-PATCH-INPUT": {"lifecycle": "active", "replaced_by": "", "available_until": ""},

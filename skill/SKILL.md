@@ -56,7 +56,7 @@ python scripts/install.py --target <目标仓库> --only hook --force
 5. **被拒了怎么办**：一句话——被 hook 拒绝就停，给出方案或提问，不得换写法绕过。
 6. **收尾判断**：模板固定写入——按内容性质做三问，先查目标库 `00-索引.md`；遗留项/后续动作（含框架缺陷、blocked-check）发现即记、不得只写进决策后果/回复：plan 用挂起账本 `pending.py add --kind proposed`，build 用 `ai_doc.py new --kind todo` 或 `promote-pending` 转正（`resolve --ref` 必填），pending 只留本轮未闭环项；T 条目自解释、不复述 P 原文；回执四行按需写（docs/knowledge/todo/审查/场景，有内容才写，全无则整块省略，不写空泛「无需沉淀」；plan 标待写入；指令块仅按需：有需人工终端执行的命令给「【需要你输入的指令】」代码块，没有就整块省略）；完整协议见 `references/03-文档资产.md`。
 7. **复述对齐**：模板固定写入——接到新需求先复述理解与边界一次（同轮后续步骤不重复复述），确认后再动手；`verify.py` 以建议项检查 AGENTS.md 是否包含该规则。
-8. **根因/重构原则**：模板固定写入——改动先写结构判定：轻量改动（单文件、不触字段/协议/权限/数据迁移）用一句（根因→落点）即可；触发新增或修改字段、增删分支/档位/兜底、误拒漏拒、跨文件协议时写完整「结构判定：根因/同类结构影响面/落点与不重构理由/边界矩阵」；能从结构或机制解决就整体重构并覆盖可预见边界，不做逐条补救式修改；问答工具确认不等于授权，可在复述/澄清末尾提示用户用「… do」回复一次完成确认与授权。语义无法由 hook 机械判定，由 `mode.py` 按消息分层注入：plan 纯问答只留最小约束，改动类（全文扫描改动词与路径/文件类型）加结构判定契约、检索类消息加外搜提醒、build 轮恒全量（默认参数全量兜底），判定头说明宿主默认模式不参与判定；触发摘要按首轮/改动类/检索类/build 注入；并纳入 selftest/一致性守卫。
+8. **根因/重构原则**：模板固定写入——改动先写结构判定：轻量改动（单文件、不触字段/协议/权限/数据迁移）用一句（根因→落点）即可；触发新增或修改字段、增删分支/档位/兜底、误拒漏拒、跨文件协议时写完整「结构判定：根因/同类结构影响面/落点与不重构理由/边界矩阵」；能从结构或机制解决就整体重构并覆盖可预见边界，不做逐条补救式修改；问答工具确认不等于授权，可在复述/澄清末尾提示用户用「… do」回复一次完成确认与授权。语义无法由 hook 机械判定，由 `mode.py` 按消息分层注入（固定文案真源 `.agov/hook/prompts.json`）：plan 纯问答只留最小约束，改动类（全文扫描改动词与路径/文件类型）加结构判定契约、检索类消息加外搜提醒、build 轮恒全量（默认参数全量兜底），判定头显示 `plan/规划模式` 或 `build/执行模式`（宿主默认模式不参与判定）；触发摘要按首轮/改动类/检索类/build 注入；并纳入 selftest/一致性守卫。
 
 **不要写**：阶段判定规则、`do` 机制、仓库结构概览、状态与进度、lint 已覆盖的风格、通用工程常识、linter/hook 已强制的规则、变更迁移记录。
 判定逻辑住在 `.agov/hook` 里；把它抄进 AGENTS.md 等于给自己制造第二份会过期的真源。
@@ -74,7 +74,7 @@ python scripts/install.py --target <目标仓库> --only hook --force
 ## 3 验收（缺一不可）
 
 ```bash
-python .agov/hook/selftest.py              # 118/118 通过
+python .agov/hook/selftest.py              # 116/116 通过
 python .agov/hook/doctor.py                # 判定通过，最近 10 分钟有宿主调用记录
 python .agov/hook/doctor.py --feedback     # 自反馈事件摘要与四类诊断（只读；未触发/未覆盖/记录丢失/宿主异常）
 python .agov/hook/feedback.py summary      # 直接读本地自反馈事件流（宿主/会话调用分布与诊断）
@@ -103,7 +103,7 @@ python .agov/scripts/check_all.py --target .     # 下游统一校验入口（�
 - 它不提升任务成功率。社区实测：上下文文件类手段不提升解决率、还会增加约 20% 成本；本模型只做反向的事——把约束从提示词搬进代码。
 - AI 检索用 `ai_doc.py --read-only search`（零命中时按 `triggers.json` 顶层 `aliases` 扩展、CJK 二元部分匹配并给建议词，`--json` stdout 纯净；`get --summary` 输出摘要，`get` 支持多个编号一次取；search 提示 `--kind`/`--status`），查知识库加 `--scope knowledge`，预览命令见 references/03。
 - 知识库是可选的通用原则层：`.agov/knowledge` 不在受保护路径，plan 下只读、build 授权轮内可迭代更新；它不替代 `.agov/docs` 的项目事实与决策。
-- 改动判定协议（轻量改动一句结构判定；触发条件写完整四格+边界矩阵）与挂起账本随模板与 `mode.py` 注入进入项目（分层：plan 纯问答最小约束、改动类/检索类按消息特征追加、build 恒全量；判定头说明宿主默认模式不参与判定并引导「… do」回复），并纳入 selftest/一致性守卫；问答工具确认≠授权；项目自定义检查脚本在 plan 被拒属设计拒绝（留授权轮/人工终端，未执行记 `blocked-check`）；`python -c` 仅放行严格只读白名单，SQLite 用 `sqlite_ro.py`；`mode.py explain` 给出判 plan 原因码；详见 `references/01`、`references/03`。
+- 改动判定协议（轻量改动一句结构判定；触发条件写完整四格+边界矩阵）与挂起账本随模板与 `mode.py` 注入进入项目（分层：plan 纯问答最小约束、改动类/检索类按消息特征追加、build 恒全量；判定头显示 `plan/规划模式` 或 `build/执行模式`，宿主默认模式不参与判定；固定文案真源 `.agov/hook/prompts.json`），并纳入 selftest/一致性守卫；问答工具确认≠授权；项目自定义检查脚本在 plan 被拒属设计拒绝（留授权轮/人工终端，未执行记 `blocked-check`）；`python -c` 仅放行严格只读白名单，SQLite 用 `sqlite_ro.py`；`mode.py explain` 给出判 plan 原因码；详见 `references/01`、`references/03`。
 - 验证按风险分层与验证档执行（单一真源见 `references/01-模型与边界.md`「验证分级与停止条件」）：动代码前先定验证档（D/T0–T3），同档通过即停；失败先分产品缺陷/测试脚本/环境；交付说明声明检查覆盖范围与未覆盖项，交付可见性按声明面核对（API 200≠界面可见）；项目自定义检查在 plan 被拒属设计拒绝，未执行记 `blocked-check`。
 - 版本控制：任务/决策完成自动本地提交（commit）作小步检查点，提交前跑最小确定性验证；自动 commit 后直接 push（同一 build 授权轮内，当前分支无上游时先 `git push -u origin HEAD`），推送失败不 force、不 rebase、不改 remote，报告未推送 commit 与原因；force、远端变更与整仓还原仍由规则层拦截（`R-GIT-PUSH`/`R-GIT-REMOTE`/`R-GIT-REWRITE`）；受保护路径（`.agov/hook`、`.agov/state`）与上游同步文件不纳入 agent 提交（门禁拦截显式 `git add` 与受保护 dirty 时的全量暂存 `R-GIT-PROTECTED`），`install.py` 结束时输出人工终端交接命令（重装 + `git add`/`commit`），回执 `todo` 行列一条人工待办命令；运行中的服务/编辑器会写本地库与 `-wal`/`-shm`，提交前停止或排除；指令块仅按需：有需要用户复制到人工终端执行的命令时末尾给「【需要你输入的指令】」代码块（可直接复制），没有就整块省略；详见 `references/06-版本控制与提交.md`。
 - 职责迁移/旧脚本废弃：入口写死当前保存/调用链路并禁用旧 API；`triggers.json` 的 `scope` 覆盖归属资产路径（不只代码路径）；旧脚本标 `legacy` 或删除（会批量删数据的优先移除）；清理旧名残留；迁移后冒烟写进可执行检查（清单见 `.agov/knowledge/README.md`「职责迁移与旧脚本废弃」）；文件迁移后用 `ai_doc.py remap-anchor --map 旧=新` 批量迁移锚点（`--dry-run` 预览），`check_knowledge` 对 scope 零匹配告警；`check_all` 的 `checks.json` 支持 `tier: manual` 标人工/专项检查。

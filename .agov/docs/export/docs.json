@@ -115,11 +115,11 @@
     "readiness_status": "待办"
   },
   "stats": {
-    "total": 177,
-    "active": 175,
-    "effective": 80,
-    "pending": 2,
-    "todos": 2,
+    "total": 179,
+    "active": 177,
+    "effective": 81,
+    "pending": 3,
+    "todos": 3,
     "completed": 83,
     "prefs": 3,
     "held": 10,
@@ -127,15 +127,15 @@
     "historical": 2,
     "archived": 2,
     "by_kind": {
-      "decision": 75,
+      "decision": 76,
       "manual": 2,
       "pref": 3,
       "spec": 1,
-      "todo": 96
+      "todo": 97
     },
     "by_status": {
-      "生效": 80,
-      "待办": 2,
+      "生效": 81,
+      "待办": 3,
       "已完成": 83,
       "搁置": 10,
       "已废弃": 2
@@ -143,7 +143,7 @@
     "by_kind_status": {
       "decision": {
         "已废弃": 1,
-        "生效": 74
+        "生效": 75
       },
       "manual": {
         "生效": 2
@@ -157,13 +157,14 @@
       "todo": {
         "已完成": 83,
         "已废弃": 1,
-        "待办": 2,
+        "待办": 3,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1
+      "阻塞": 1,
+      "未标注": 1
     }
   },
   "docs": [
@@ -5305,10 +5306,10 @@
       "status": "生效",
       "seq": 53,
       "created": "2026-12-25",
-      "updated": "2026-12-25",
+      "updated": "2026-12-28",
       "supersedes": null,
       "deleted_at": null,
-      "anchor": ".agov/hook/net_guard.py;.agov/hook/gate.py;.agov/hook/cmd_policy.py;.agov/hook/feedback.py;.agov/hook/mode.py",
+      "anchor": ".agov/hook/gate.py;.agov/hook/cmd_policy.py;.agov/hook/feedback.py;.agov/hook/mode.py",
       "verify": "",
       "readiness": "",
       "sections": [
@@ -5432,6 +5433,11 @@
         {
           "rev": 2,
           "ts": "2026-12-25T22:39:29",
+          "op": "status"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T10:31:26",
           "op": "status"
         }
       ]
@@ -7061,6 +7067,66 @@
         {
           "rev": 1,
           "ts": "2026-12-28T09:41:27",
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "id": "D-076",
+      "kind": "decision",
+      "title": "提示词文案第一轮精简与下载授权删除（build 直接允许依赖安装/拉取）",
+      "status": "生效",
+      "seq": 76,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/prompts.json;.agov/hook/prompts.py;.agov/hook/mode.py;.agov/hook/_common.py;.agov/hook/gate.py;tools/whatis_template.html",
+      "verify": "py -3 tools/build_whatis.py --check",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "背景",
+          "heading": "背景",
+          "body": "第一版固定文案偏公文（元话语、跨段重复、应答剧本），用户按自己的写法改了判定头/授权来源几行：只留状态、去套话、短句人话。同时 build 下依赖安装还要单独开 30 分钟下载授权（download.json + R-NET-NOAUTH + 注入行）属于多余限制，用户要求做减法：build 直接允许下载。"
+        },
+        {
+          "seq": 2,
+          "kind": "决策",
+          "heading": "决策",
+          "body": "1) prompts.json 全量按用户风格重写（28 键）：mode.head 只留 {state}（plan/规划模式、build/执行模式由 state 文案说明）；删去以 agov 为准/覆盖宿主提示/需写请用户回复 do 等元话语与应答剧本；授权来源只保留来源差异；判定原因承担不重新授权说明；契约 5 段并 4 段（principle/minimal/plan/build），scope 并入 build，去掉 minimal/plan 中与 head 重复的 pending 入口和与 principle 重复的验证档；外搜/TODO/触发尾注/拦截尾注同步改人话；trigger.tail 保留 triggers.json 指引。2) 删除下载授权：删 net_guard.py 与 gate 调用；删 _common 的 download_* 函数、download.json、download_ttl_min/allow_network 配置与 clear_download 调用；删 mode.py 的 --allow-download/--revoke-download、_download_line、download 注入段与 cmd_get 字段；删 prompts.json 的 mode.download.* 与 prompts.py 清单/样例；selftest 删用例 29/37、改写 10/40/47/79/80/81/82/106/114/117，118→116 组。3) 行为边界：依赖安装/拉取（pip/npm/uv 安装、git 拉取、docker/apt 等）build 直接放行、plan 仍拒（R-PLAN-CMD）；HTTP 资料访问两模式仍放行；旧 download.json 与旧配置键不再读取。4) 同步文档/页面/样例：whatis 模板流程文案、gate 样例（新增 build 下装依赖放行）、使用说明书、references/01/02/03/04、SKILL、prompts/06、example-AGENTS/AGENTS 模板、knowledge README、rule_audit 规则表。"
+        },
+        {
+          "seq": 3,
+          "kind": "验证",
+          "heading": "验证",
+          "body": "selftest.py（补丁后 116/116）、selftest_docs.py 60/60、tools/ci.py 全过、ai_doc check 0 项不通过、check_consistency PASS、check_knowledge --strict PASS；页面重建（文案 28 条、拦截样例 11 条）与无头浏览器交互自检（plan 310 / build 331 字，草稿编辑正常）。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [],
+      "mentioned_by": [
+        {
+          "id": "T-097",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T10:30:46",
           "op": "create"
         }
       ]
@@ -16887,6 +16953,60 @@
           "rev": 3,
           "ts": "2026-12-28T09:52:53",
           "op": "update"
+        }
+      ]
+    },
+    {
+      "id": "T-097",
+      "kind": "todo",
+      "title": "提示词文案第一轮精简 + 删除下载授权（build 直接允许依赖安装/拉取）",
+      "status": "待办",
+      "seq": 97,
+      "created": "2026-12-28",
+      "updated": "2026-12-28",
+      "supersedes": null,
+      "deleted_at": null,
+      "anchor": ".agov/hook/prompts.json;.agov/hook/mode.py;.agov/hook/_common.py;.agov/hook/gate.py;.agov/hook/selftest.py;tools/build_whatis.py",
+      "verify": "",
+      "readiness": "",
+      "sections": [
+        {
+          "seq": 1,
+          "kind": "目标",
+          "heading": "目标",
+          "body": "落地 D-076：prompts.json 固定文案按用户风格精简（判定头只留状态、去元话语与应答剧本、契约 5 段并 4 段、去重复词句，28 键）；删除下载授权整套（net_guard.py、download.json、--allow-download/--revoke-download、download_ttl_min/allow_network、注入段与页面/文档/自测同步）；build 直接允许依赖安装/拉取，plan 仍拒。"
+        },
+        {
+          "seq": 2,
+          "kind": "验收",
+          "heading": "验收",
+          "body": "补丁 T-097 应用后 selftest 116/116、selftest_docs 60/60、tools/ci.py 全过、ai_doc check 0 项不通过、check_consistency PASS、check_knowledge --strict PASS；页面默认注入 plan 310 / build 331 字；无头浏览器实测环节切换与草稿编辑。"
+        }
+      ],
+      "outgoing": [],
+      "incoming": [],
+      "mentions": [
+        {
+          "id": "D-076",
+          "origin": "mention",
+          "evidence": [
+            {
+              "section": "目标",
+              "seq": 1,
+              "line": 1
+            }
+          ]
+        }
+      ],
+      "mentioned_by": [],
+      "superseded_by": [],
+      "replacement_heads": [],
+      "supersedes_chain": [],
+      "revs": [
+        {
+          "rev": 1,
+          "ts": "2026-12-28T10:30:39",
+          "op": "create"
         }
       ]
     }

@@ -34,7 +34,7 @@
 
 - 回调验签必须走 `crypto.verify(body, sig)`，不允许各 handler 各写一遍。
 - 金额一律 `Decimal`，禁止 float。
-- 联网默认允许资料访问（HTTP 查询/API，plan/build 均可用），依赖安装/拉取仍需下载授权；`Agent` 等子代理默认放行并继承当前会话 plan/build 模式；受保护路径（`.agov/hook`、`.agov/state`）仍只读；上游升级由人工终端在目标仓库根执行 `agov.pyz` 一条命令完成（安装器只写 `.agov/`，其余由本仓库 AI 按 `.agov/README.md` 完成）。
+- 联网默认允许资料访问（HTTP 查询/API，plan/build 均可用）；依赖安装/拉取在 build 放行、plan 仍拒；`Agent` 等子代理默认放行并继承当前会话 plan/build 模式；受保护路径（`.agov/hook`、`.agov/state`）仍只读；上游升级由人工终端在目标仓库根执行 `agov.pyz` 一条命令完成（安装器只写 `.agov/`，其余由本仓库 AI 按 `.agov/README.md` 完成）。
 - 对外返回体统一走 `app.resp.ok/err`，禁止手拼 dict。
 - 不改 agent-governance 框架本身（`.agov/hook/*`、`ai_doc.py`、`schema.sql` 等），只用上游同步版本；框架缺陷记 `.agov/docs` 待办，只读轮不能落盘时记挂起账本 `pending.py add`。
 

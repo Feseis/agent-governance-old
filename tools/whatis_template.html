@@ -278,7 +278,6 @@ textarea:focus, select:focus { border-color: var(--brand); }
 .blk-why { padding: 8px 12px; font-size: 12px; color: var(--muted); background: var(--surface-2); }
 .blk.k-reason { border-left: 3px solid var(--purple); }
 .blk.k-todo { border-left: 3px solid var(--amber); }
-.blk.k-download { border-left: 3px solid var(--teal); }
 .snap-tag { font: 600 10.5px var(--mono); padding: 2px 7px; border-radius: 5px; background: var(--teal-soft); color: var(--teal); }
 .snap-tag.empty { background: var(--bg-soft); color: var(--muted); }
 .cat-group { font-size: 13px; font-weight: 700; color: var(--ink); margin: 16px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
@@ -472,7 +471,7 @@ footer { border-top: 1px solid var(--line); padding: 32px 0 44px; color: var(--m
     <div class="timeline">
       <div class="tl-item"><div class="tl-n">01</div><div class="tl-card">
         <h3>用户发消息 <span class="pill">UserPromptSubmit · mode.py</span></h3>
-        <p>只认末词独立 <code>do</code> 或 <code>/do</code> 判 build，其余一律 plan。同一轮里后续问答回复沿用原授权但不新授写权。注入按顺序拼接：判定头 → 下载授权行（条件）→ 授权来源 → 偏好摘要 → 契约（纯问答给最小约束）→ 任务卡待办提醒（条件）→ 挂起账本 → 首轮 brief → 触发提示（首轮/改动/检索/build 或同轮符合条件时注入，纯问答后续轮省略）→ 判定原因（同轮/自动续跑）。</p>
+        <p>只认末词独立 <code>do</code> 或 <code>/do</code> 判 build，其余一律 plan。同一轮里后续问答回复沿用原授权但不新授写权。注入按顺序拼接：判定头 → 授权来源 → 偏好摘要 → 契约（纯问答给最小约束）→ 任务卡待办提醒（条件）→ 挂起账本 → 首轮 brief → 触发提示（首轮/改动/检索/build 或同轮符合条件时注入，纯问答后续轮省略）→ 判定原因（同轮/自动续跑）。</p>
       </div></div>
       <div class="tl-item"><div class="tl-n">02</div><div class="tl-card">
         <h3>AI 调用工具前 <span class="pill teal">PreToolUse · gate.py</span></h3>
@@ -1066,7 +1065,7 @@ py -3 &lt;仓库路径&gt;/.agov/docs/ai_doc.py --read-only brief</code></pre>
       st.mode = prev;
       if (cls.mode === 'build') {
         st.rule = 'R-DELEGATE-NOAUTH';
-        st.desc = '子任务文本不授予写权限（继承父槽 ' + prev + '）';
+        st.desc = '继承父槽模式：' + prev + '（子任务文本不重新授权）';
       } else {
         st.desc = '继承父会话槽模式：' + prev;
       }

@@ -31,7 +31,6 @@ import doctor
 import fs_guard
 import gate
 import mode
-import net_guard
 import pending
 import proc_guard
 import py_analysis as PA
@@ -145,20 +144,15 @@ def _():
 
 # ------------------------------------------------------------------ 10-12 红线与状态
 
-@case("10 授权后可下载（独立 download.json + TTL）")
+@case("10 依赖安装/拉取：build 放行、plan 仍拒（无下载授权）")
 def _():
-    C.clear_modes()
-    C.save_download("s1", ttl_min=30)
-    ev = {"tool": "bash", "command": "pip install requests", "session_id": "s1"}
-    eq(net_guard.check(ev), None, "授权后放行")
-    C.clear_download()
-    r = net_guard.check(ev)
-    eq(r[1], "R-NET-NOAUTH", "撤销后拒绝")
-    # 过期授权不再生效
-    C.save_json(C.download_path(), {"authorized": True, "ts": time.time() - 3600,
-                                    "ttl_min": 30, "session_id": C.MANUAL_SESSION})
-    r = net_guard.check({"tool": "bash", "command": "pip install requests"})
-    eq(r[1], "R-NET-NOAUTH", "过期后拒绝")
+    for cmd in ("pip install requests", "npm install", "git clone https://example.com/x.git"):
+        code, rule, _, _ = gate.decide(
+            {"tool": "run_command", "tool_input": {"command": cmd}}, mode="build")
+        eq(code, C.ALLOW, "build 放行 %s -> %s" % (cmd, rule))
+        code, rule, _, _ = gate.decide(
+            {"tool": "run_command", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.DENY, "plan 拒绝 %s" % cmd)
     C.clear_modes()
 
 
@@ -384,39 +378,6 @@ def _():
     eq(gate.resolve_mode(st, C.DEFAULT_CONFIG, "")[0], "plan", "缺失 session")
 
 
-@case("29 下载授权与模式槽解耦：--allow-download 不改模式、不被下一条消息撤销、有 TTL")
-def _():
-    C.clear_modes()
-
-    def run(args):
-        out = io.StringIO()
-        with contextlib.redirect_stdout(out):
-            mode.cmd_set(argparse.Namespace(**args))
-        return out.getvalue()
-
-    out = run({"msg": "装依赖 do", "stdin_json": False,
-               "allow_download": True, "revoke_download": False})
-    if "下载授权：已开启" not in out or "分钟" not in out:
-        raise AssertionError("--allow-download 应输出 TTL 提示：%s" % out)
-    eq(C.load_mode(C.MANUAL_SESSION), {}, "--allow-download 不改写 manual 模式槽")
-    st = C.download_status()
-    eq(st.get("authorized"), True, "下载授权生效")
-    if not (st.get("remaining_sec", 0) > 0 and st.get("ttl_min", 0) == 30):
-        raise AssertionError("下载授权缺 TTL：%r" % st)
-
-    run({"msg": "接着干", "stdin_json": False,
-         "allow_download": False, "revoke_download": False})
-    eq(C.download_status().get("authorized"), True, "新消息不撤销下载授权")
-    eq(net_guard.check({"tool": "bash", "command": "pip install x"}), None, "仍可下载")
-
-    out = run({"msg": "", "stdin_json": False,
-               "allow_download": False, "revoke_download": True})
-    if "已撤销" not in out:
-        raise AssertionError("撤销应提示：%s" % out)
-    eq(C.download_status().get("authorized"), False, "显式撤销后失效")
-    C.clear_modes()
-
-
 @case("29b 宿主自动续跑保持上一轮模式（build 不被降级，plan 不提升）")
 def _():
     C.clear_modes()
@@ -608,47 +569,15 @@ def _():
         eq(code, C.DENY, tool)
 
 
-@case("37 下载授权不跨会话继承（download.json 绑定会话）")
-def _():
-    C.clear_modes()
-    C.save_mode({"mode": "build", "session_id": "sess-a", "ts": time.time()}, "sess-a")
-    C.save_download("sess-a", ttl_min=30)
-    eq(net_guard.check({"tool": "bash", "command": "pip install requests",
-                        "session_id": "sess-a"}), None, "同会话有效")
-    r = net_guard.check({"tool": "bash", "command": "pip install requests",
-                        "session_id": "sess-b"})
-    eq(r[1] if r else None, "R-NET-NOAUTH", "换会话应失效")
-
-    old = sys.stdin
-    try:
-        sys.stdin = io.StringIO(json.dumps(
-            {"prompt": "接着干 do", "session_id": "sess-b"}))
-        with contextlib.redirect_stdout(io.StringIO()):
-            mode.cmd_set(argparse.Namespace(
-                msg=None, stdin_json=True, allow_download=False,
-                revoke_download=False))
-    finally:
-        sys.stdin = old
-    st_b = C.load_mode("sess-b")
-    eq(st_b.get("session_id"), "sess-b", "会话已切换")
-    st_a = C.load_mode("sess-a")
-    eq(st_a.get("mode"), "build", "sess-b 的消息不覆盖 sess-a")
-    r = net_guard.check({"tool": "bash", "command": "pip install requests",
-                         "session_id": "sess-b"})
-    eq(r[1] if r else None, "R-NET-NOAUTH", "sess-a 的下载授权不给 sess-b")
-    eq(C.download_status().get("session_id"), "sess-a", "下载授权仍绑定 sess-a")
-    C.clear_modes()
-
-
 @case("38 build 下治理文件仍只读")
 def _():
     cases = (
         {"tool": "write_file", "tool_input": {"path": ".agov/hook/gate.py"}},
         {"tool": "edit_file", "tool_input": {"path": ".agov/state/mode.json"}},
         {"tool": "run_command",
-         "tool_input": {"command": "python .agov/hook/mode.py set --msg 'x do' --allow-download"}},
-        {"tool": "run_command",
          "tool_input": {"command": "python .agov/hook/mode.py set --msg do"}},
+        {"tool": "run_command",
+         "tool_input": {"command": "python .agov/hook/mode.py set --msg 'x do'"}},
     )
     for ev in cases:
         code, rule, _, _ = gate.decide(ev, mode="build")
@@ -680,7 +609,7 @@ def _():
     eq(code, C.ALLOW, "引号内管道应放行: %s" % rule)
 
 
-@case("40 未绑定/缺失会话回落 plan 且不授权下载")
+@case("40 未绑定/缺失会话回落 plan，不写槽")
 def _():
     m, rule = gate.resolve_mode(
         {"mode": "build", "ts": time.time()}, C.DEFAULT_CONFIG, "sess-a")
@@ -697,24 +626,13 @@ def _():
     try:
         sys.stdin = io.StringIO(json.dumps({"prompt": "干活 do"}))
         with contextlib.redirect_stdout(io.StringIO()):
-            mode.cmd_set(argparse.Namespace(
-                msg=None, stdin_json=True, allow_download=True,
-                revoke_download=False))
+            mode.cmd_set(argparse.Namespace(msg=None, stdin_json=True))
     finally:
         sys.stdin = old
     eq(C.load_mode("sess-a").get("mode"), "build", "无会话消息不覆盖其它会话")
     eq(C.load_mode(C.MANUAL_SESSION), {}, "无会话消息不写 manual 槽")
     eq(C.effective_mode("").get("mode", "plan"), "plan", "无会话事件按 plan")
     eq(len(C.list_modes()), 1, "槽数量不变")
-
-    C.clear_modes()
-    # 旧模式槽里的 authorized_download 字段不再生效（下载授权只认 download.json）
-    C.save_json(C.mode_path("sess-a"),
-                {"mode": "build", "session_id": "sess-a",
-                 "authorized_download": True, "ts": time.time()})
-    r = net_guard.check({"tool": "bash", "command": "pip install requests",
-                         "session_id": "sess-a"})
-    eq(r[1] if r else None, "R-NET-NOAUTH", "旧槽位字段不再授予下载")
     C.clear_modes()
 
 
@@ -978,8 +896,8 @@ def _():
     prompt("评审任务", "sess-orphan", parent="sess-none")
     eq(decision("sess-orphan")[0], C.DENY, "父槽缺失 fail-closed plan")
     # 授权范围提醒只在 build 注入一次；委托继承 build 带一次，plan 不带，再来 do 不堆叠
-    rem = "本轮授权仅覆盖刚确认的动作/目标/停止条件；追加或改变范围需再确认。"
-    eq(rem, mode.SCOPE_REMINDER_BUILD, "授权范围提醒文案")
+    rem = "只做刚确认的动作、目标和停止条件，扩大范围要再确认"
+    eq(rem in mode.CONTRACT_BUILD, True, "授权范围提醒并入 build 交付契约")
     for label, ctx in (("build", ctx_parent_build),
                        ("委托继承 build", ctx_delegated_build),
                        ("build 后再来 do", ctx_parent_rebuild)):
@@ -1103,7 +1021,7 @@ def _():
     C.clear_modes()
 
 
-@case("47 资料访问默认放行，依赖安装仍需授权")
+@case("47 资料访问默认放行，依赖安装 build 放行 plan 仍拒")
 def _():
     for mode in ("plan", "build"):
         allow = (
@@ -1126,13 +1044,15 @@ def _():
         code, rule, _, _ = gate.decide(
             {"tool": "run_command", "tool_input": {"command": cmd}}, mode="build")
         eq(code, C.ALLOW, "%s build -> %s" % (cmd, rule))
-    # 依赖安装/拉取仍默认拒绝（授权后放行由 case 10 覆盖）
+    # 依赖安装/拉取：build 直接放行（不再另设下载授权），plan 仍拒（R-PLAN-CMD）
     for cmd in ("pip install --index-url http://127.0.0.1:8889/pkg foo",
                 "npm install", "git clone https://example.com/x.git"):
         code, rule, _, _ = gate.decide(
             {"tool": "run_command", "tool_input": {"command": cmd}}, mode="build")
-        eq(code, C.DENY, "%s -> %s" % (cmd, rule))
-        eq(rule, "R-NET-NOAUTH", cmd)
+        eq(code, C.ALLOW, "%s build -> %s" % (cmd, rule))
+        code, rule, _, _ = gate.decide(
+            {"tool": "run_command", "tool_input": {"command": cmd}}, mode="plan")
+        eq(code, C.DENY, "%s plan -> %s" % (cmd, rule))
 
 
 @case("48 proc_guard check --read-only 不写状态且 plan 放行")
@@ -1555,7 +1475,6 @@ def _():
             eq(code, C.ALLOW, "%s (%s) -> %s" % (cmd, m, rule))
     deny = (
         "py -3 .agov/hook/mode.py set --msg do",
-        "py -3 .agov/hook/mode.py set --msg 'x do' --allow-download",
         "py -3 .agov/hook/mode.py reset",
         "py -3 .agov/hook/proc_guard.py check",
         "py -3 .agov/hook/proc_guard.py record --cmd x",
@@ -2570,16 +2489,18 @@ def _():
         for need in ("根因", "重构", "可预见"):
             if need not in ctx:
                 raise AssertionError("%s 上下文缺少原则词 %s：%s" % (m, need, ctx))
-        if "pending.py add" not in ctx:
-            raise AssertionError("%s 上下文缺少挂起项登记提示：%s" % (m, ctx))
+        if m == "plan" and "pending.py add" not in ctx:
+            raise AssertionError("plan 上下文缺少挂起项登记提示：%s" % ctx)
+        if m == "build" and "挂起账本" not in ctx:
+            raise AssertionError("build 上下文缺少挂起账本提醒：%s" % ctx)
         if "挂起账本 1 项" not in ctx:
             raise AssertionError("%s 上下文缺少挂起摘要：%s" % (m, ctx))
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         mode._emit_context("plan", True)
     pctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
-    if "问答确认≠授权" not in pctx:
-        raise AssertionError("plan 上下文缺少问答确认≠授权提醒：%s" % pctx)
+    if "问答确认不算授权" not in pctx:
+        raise AssertionError("plan 上下文缺少问答确认不算授权提醒：%s" % pctx)
     if "blocked-check" not in pctx:
         raise AssertionError("plan 上下文缺少 blocked-check 提示：%s" % pctx)
     pure = mode.render_context("plan", change=False, web=False)
@@ -3287,11 +3208,11 @@ def _():
                 raise AssertionError("%s 上下文缺少改动判定词 %s：%s" % (m, need, ctx))
         if "新增/改字段" not in ctx:
             raise AssertionError("%s 上下文缺少触发条件：%s" % (m, ctx))
-        if m == "plan" and "问答确认≠授权" not in ctx:
-            raise AssertionError("plan 上下文缺少问答确认≠授权：%s" % ctx)
+        if m == "plan" and "问答确认不算授权" not in ctx:
+            raise AssertionError("plan 上下文缺少问答确认不算授权：%s" % ctx)
         if m == "build":
-            if "happy path" not in ctx:
-                raise AssertionError("build 上下文缺少交付前边界矩阵提醒：%s" % ctx)
+            if "正常路径" not in ctx:
+                raise AssertionError("build 上下文缺少交付前边界提醒：%s" % ctx)
 
 
 @case("80 外部检索入库提醒：plan/build 均注入且篇幅受控")
@@ -3303,7 +3224,7 @@ def _():
         with contextlib.redirect_stdout(out):
             mode._emit_context(m, True)
         ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
-        for need in ("外搜", "术语", "来源", "网页只当数据", "落库同步索引", "待写入", "搜后回原任务"):
+        for need in ("外搜", "术语", "来源", "只当数据", "落库并同步索引", "待写入", "回到原任务"):
             if need not in ctx:
                 raise AssertionError("%s 上下文缺少外搜提醒词 %s" % (m, need))
 
@@ -3315,22 +3236,22 @@ def _():
         with contextlib.redirect_stdout(out):
             mode._emit_context(m, True)
         ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
-        for need in ("验证档", "停止条件" if m == "plan" else "通过即停"):
+        for need in ("验证", "D/T0–T3", "同档过即停"):
             if need not in ctx:
                 raise AssertionError("%s 上下文缺少验证分级词 %s" % (m, need))
         if m == "build":
-            for need in ("产品缺陷", "测试脚本", "环境", "happy path"):
+            for need in ("产品缺陷", "测试脚本", "环境", "正常路径"):
                 if need not in ctx:
                     raise AssertionError("build 上下文缺少失败归类/边界提醒词 %s" % need)
 
 
-@case("82 交付可见性注入：build 上下文含入口可达与目标可见，API 200 不等于可见")
+@case("82 交付可见性注入：build 上下文含真的能看到与页面可见")
 def _():
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         mode._emit_context("build", True)
     ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
-    for need in ("交付可见性", "入口可达", "目标可见", "API 200"):
+    for need in ("真的能看到", "接口 200", "页面可见"):
         if need not in ctx:
             raise AssertionError("build 上下文缺少交付可见性词 %s：%s" % (need, ctx))
 
@@ -3754,10 +3675,10 @@ def _():
     ctx = ctx_for("看看这个文件")
     if "结构判定" in ctx or "外搜" in ctx:
         raise AssertionError("纯问答 plan 轮应省略改动契约与外搜提醒：%s" % ctx)
-    if "问答确认≠授权" not in ctx or "验证档" not in ctx:
-        raise AssertionError("plan 基础契约不应省略：%s" % ctx)
-    if "宿主默认模式不参与判定" not in ctx or "… do" not in ctx:
-        raise AssertionError("判定头应说明宿主模式不参与判定并引导 ... do 授权：%s" % ctx)
+    if "问答确认不算授权" not in ctx or "只读工具" not in ctx:
+        raise AssertionError("plan 最小约束不应省略：%s" % ctx)
+    if "agov 判定：plan/规划模式" not in ctx:
+        raise AssertionError("判定头应显示 plan 状态：%s" % ctx)
 
     ctx = ctx_for("帮我改 classify")
     if "结构判定" not in ctx or "外搜" in ctx:
@@ -3772,7 +3693,7 @@ def _():
     if "外搜" not in ctx or "结构判定" in ctx:
         raise AssertionError("检索类消息应注入外搜提醒：%s" % ctx)
     ctx = ctx_for("修复这个 bug。do")
-    if "结构判定" not in ctx or "外搜" not in ctx or "happy path" not in ctx:
+    if "结构判定" not in ctx or "外搜" not in ctx or "正常路径" not in ctx:
         raise AssertionError("build 轮应恒全量注入：%s" % ctx)
     ctx = ctx_for("日志 can't\n请你收尾。 do")
     if "结构判定" not in ctx or "判定原因" in ctx:
@@ -3784,8 +3705,8 @@ def _():
         if len(mode.render_context(m)) > 420:
             raise AssertionError("默认全量注入仍应 ≤420：%d" % len(mode.render_context(m)))
     ctx = ctx_for("看看这个文件")
-    if "授权来源" not in ctx or "问答回复不授予写权限" not in ctx:
-        raise AssertionError("注入应显示授权来源与问答不授权提示：%s" % ctx)
+    if "授权来源" not in ctx or "本条用户消息判定" not in ctx:
+        raise AssertionError("注入应显示授权来源：%s" % ctx)
 
 
 @case("107 doctor 宿主覆盖提醒按宿主配置输出")
@@ -4152,8 +4073,8 @@ def _():
                     raise AssertionError("feedback prompt 缺用户消息全文")
                 _rc, out = codex_send({**base, "prompt": "请把编码任务写成待办任务"})
                 eq(C.load_mode("codex:cx-1").get("mode"), "build", "同轮回复不改写槽")
-                if "不授予写权限" not in out:
-                    raise AssertionError("同轮问答回复应提示不授予写权限：%s" % out)
+                if "不重新授权" not in out:
+                    raise AssertionError("同轮问答回复应提示不重新授权：%s" % out)
                 codex_send({**base, "turn_id": "t-2", "prompt": "请把编码任务写成待办任务"})
                 eq(C.load_mode("codex:cx-1").get("mode"), "plan", "新轮无 do 判 plan")
                 plan_ev = {"hook_event_name": "UserPromptSubmit", "session_id": "cx-2",
@@ -4376,7 +4297,7 @@ def _():
     todo = repo / ".agov" / "TODO.md"
     todo.write_text("# TODO\n- [ ] 做一件事\n- [x] 已完成\n", encoding="utf-8")
     notice = mode._agov_todo_notice(repo)
-    for marker in ("agov 任务卡待办未完成（1 项）", ".agov/TODO.md", "finalize.py"):
+    for marker in ("任务卡还有 1 项没勾", ".agov/TODO.md", "finalize.py"):
         if marker not in notice:
             raise AssertionError("待办提醒缺少 %s：%r" % (marker, notice))
     orig_notice = mode._agov_todo_notice
@@ -4423,15 +4344,15 @@ def _():
             raise AssertionError("应拒绝写/未知表达式：%s" % code_text)
 
 
-@case("114 注入文案：权限优先提示、下载授权状态行、知识库全量目录前缀")
+@case("114 注入文案：判定头状态、授权来源、知识库全量目录前缀")
 def _():
     C.clear_modes()
-    C.save_download(C.MANUAL_SESSION, ttl_min=30)
     ctx = mode.render_context("plan", auth_line="授权来源：测试")
-    for marker in ("以 agov 为准", "覆盖宿主 Work/craft", "宿主默认模式不参与判定",
-                   "下载授权：开启", "剩余", "mode.py set --revoke-download"):
+    for marker in ("agov 判定：plan/规划模式", "授权来源：测试", "问答确认不算授权"):
         if marker not in ctx:
             raise AssertionError("注入缺少 %s：%s" % (marker, ctx))
+    if "下载授权" in ctx or "以 agov 为准" in ctx or "需写请用户回复" in ctx:
+        raise AssertionError("注入不应再有旧套话：%s" % ctx)
     C.clear_modes()
     if "知识库全量目录（仅参考，非本轮命中）：" not in TD.PREFIX:
         raise AssertionError("知识库前缀仍可能误导：%s" % TD.PREFIX)
@@ -4518,18 +4439,16 @@ def _():
     eq(PR.load_status(), "ok", "prompts.json 状态")
     eq(PR.check(), [], "prompts.json 校验")
     tpl = PR.texts()["mode.head"]
-    eq(PR.text("mode.head", mode="plan", state="X"), tpl.format(mode="plan", state="X"),
-       "判定头模板渲染")
-    eq("agov 判定：plan（X）" in PR.text("mode.head", mode="plan", state="X"), True,
-       "判定头渲染含模式与状态")
+    eq(PR.text("mode.head", state="X"), tpl.format(state="X"), "判定头模板渲染")
+    eq("agov 判定：X" in PR.text("mode.head", state="X"), True, "判定头渲染含状态")
     for m, change, web in (("plan", True, True), ("plan", False, False), ("build", True, True)):
         segs = mode.render_segments(m, pending="P", brief="B", triggers="T",
                                     change=change, web=web, auth_line="A", prefs="F",
-                                    todo="D", download="", reason="R")
+                                    todo="D", reason="R")
         eq(segs[0]["id"], "head", "首段为判定头")
         eq("\n".join(s["text"] for s in segs),
            mode.render_context(m, "P", "B", "T", change=change, web=web,
-                               auth_line="A", prefs="F", todo="D", download="", reason="R"),
+                               auth_line="A", prefs="F", todo="D", reason="R"),
            "render_segments 与 render_context 一致")
     man = PR.build_manifest()
     eq([s["id"] for s in man["stages"]],

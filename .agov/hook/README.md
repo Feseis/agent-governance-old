@@ -19,7 +19,7 @@
 | `_common.py` | 事件解析（`script` 仅 shell 类工具读取）、受保护路径判定、状态读写、限制单一真源 `LIMITS`、审计（脱敏 + `cmd_len`/`reason_len` + `rules` 规则层指纹 + 按天/规则指纹滚动摘要 + 归档保留窗口对齐 `feedback_retention_days`）、hook 开始/完成/耗时记录（`hook_*` 字段，暴露 30s 超时；缺失兼容）、宿主事件元数据（Trae 等按 `session_id`+`tool_use_id` 关联 `call`，记录 `agent_id`/`agent_type`/`hook_event` 等字段，字段缺失不误报） | 被其他脚本 import |
 | `shell_lex.py` | 引号/转义感知的词法层：分段、`Word` 模板与动态标记（活跃变量/命令替换/通配）、重定向目标；引号内字面量、bare 通配与活跃语法单一真源 | 被 cmd_policy/script_effects/fs_guard import |
 | `mode.py` | 末词判定（去尾空白后末词独立 `do` 或 `/do` → build，其余 plan；`todo`/`undo`/`do。` 不算标记；不做否定/问句/引号/围栏/长文本判断）、写会话槽、首轮 brief 摘要与按需的 `triggers.json` 触发摘要注入（`UserPromptSubmit`：首轮/改动类/检索类/build 注入，纯问答后续轮省略）；全文扫描改动词与路径/文件类型；WorkBuddy 适配：`UserPromptSubmit` 用 `workbuddy:<sid>` 会话槽（无 `turn_id`，不绑轮次），`is_internal_continuation=true` 的内部续跑消息不改写槽、不输出上下文；`classify`/`explain` 只读诊断；触发摘要委托 `trigger_digest.py`；`hint` 为可注入短约束，`note` 仅人读不注入；上下文按消息分层：plan 纯问答只留最小约束（问答确认≠授权+验证档），改动类加结构判定契约，检索类加外搜提醒，build 恒全量；判定头说明宿主默认模式不参与判定并引导用户用「… do」回复；交付可见性提醒（声称界面/编辑器可见须核对入口可达与目标可见）；上下文附偏好摘要单行数据（`export/preferences.txt`，≤200 字/≤3 条，无偏好不注入）；注入只写可用口径/工具，不写按用户话语触发的应答剧本 | 用户消息到达时 |
-| `prompts.json` | 固定提示词文案单一真源（受保护路径，人工终端可改、agent 只读）：判定头/授权来源/下载授权/契约/外搜/判定原因/摘要骨架/会话启动摘要/拦截尾注，占位符写 `{name}`；动态数据段正文仍来自文档与账本 | 被 `prompts.py` 加载 |
+| `prompts.json` | 固定提示词文案单一真源（受保护路径，人工终端可改、agent 只读）：判定头/授权来源/契约/外搜/判定原因/摘要骨架/会话启动摘要/拦截尾注，占位符写 `{name}`；动态数据段正文仍来自文档与账本 | 被 `prompts.py` 加载 |
 | `prompts.py` | 提示词清单加载与只读导出：`text(key, **kw)` 统一取文案（缺失回退 FALLBACK）；`build_manifest()` 按环节产出段元数据/变体/样例；`snapshot(root)` 当前仓库动态段快照；CLI `list`/`check`/`dump --json [--root <仓库>]` | 被 mode/pending/trigger_digest/host_runtime/gate import；页面与探针读取 |
 | `trigger_digest.py` | 触发摘要单一预算渲染器（mode/doctor/check_knowledge 共用）：固定骨架（全部库 id + 精简尾注）后按优先级分配预算，hint 均衡水位分配（完整/截断 `…`/极少预算时显式省略并记录），再填 scope/actions/entry；返回 `text` 与 hint 覆盖元数据 | 被 mode/doctor/check_knowledge import |
 | `pending.py` | 会话挂起账本（状态目录 `pending.jsonl`）：`proposed`（plan 阶段待转正暂存，build 用 `ai_doc.py promote-pending` 转 T-xxx；旧 `todo` 兼容映射）/延后取舍/占位/限制/上游框架缺陷/被阻塞验证；plan 可用 `add`/`list`，`resolve`（须非空 `--ref`）/`drop` 仅 build，build 不新增 `proposed`/`todo`（`R-PENDING-PROPOSED`）；记录带 `session_id`/`owner`/`batch`（`--session`/`--owner`/`--batch`，缺省读 `AGENT_GOVERNANCE_SESSION_ID`/`AGENT_GOVERNANCE_OWNER`/`AGENT_GOVERNANCE_BATCH`，旧记录缺字段按空值兼容）；同会话或旧记录可关闭，跨会话/无会话关闭默认拒绝并提示 `--takeover`；`add --text-file` 从 UTF-8 文件读正文；锁诊断区分打开失败（权限/占用，不可重试）与锁竞争超时（可重试）并保留 errno/winerror；摘要预算内优先全文，放不下改全部 `P-xxx[kind]` 短标签不丢编号，压缩 target 长度取 `pending_max_target`（可配，不固定 23 字） | 发现遗留/阻塞项或收尾时 |
@@ -27,10 +27,9 @@
 | `py_analysis.py` | Python 内联脚本静态分析：`readonly_expr`（AST 严格只读白名单：json/re/math/datetime/pathlib/collections/itertools/string 只读属性与只读方法，open 仅只读模式；`sys` 仅放行 `stdin`/`argv`/`version`/`platform`/`version_info`/`maxsize`/`getdefaultencoding` 只读属性，拒绝 `sys.exit`/`sys.modules`/`sys.path`/`sys.stdout` 与属性赋值；拒绝 os/sqlite3/json.dump/写方法/dunder/getattr/动态调用）与 `analyze_script`（提取写/执行目标，解析 `Path.cwd()`/`Path(".")`/`os.getcwd()` 等动态根；unknown 只返回写/执行 sink 及其传递赋值里的 `risk_literals`，供 gate 按实际写目标判定，不再扫全文）；代码上限引用 `LIMITS.max_code`、SQL 上限引用 `LIMITS.sql_max`（均可用 `config.json` limits 覆盖），超限报错带实际值与上限 | 被 cmd_policy / gate import |
 | `gate.py` | 总闸：mode + 工具 + 命令能力；build 下 Python 内联脚本先按 AST 实际写目标判受保护路径（仅字符串/注释含受保护字样不算写入，unknown 回退行内扫描） | 每次工具调用前 |
 | `fs_guard.py` | 删除红线：只允许显式点名具体文件（可一次多个，禁目录/通配/递归/受保护）；递归删除拒绝提示指向受控清理脚本 `tools/temp_guard.py --clean` | 被 gate 调用 |
-| `net_guard.py` | 下载与依赖拉取红线 | 被 gate 调用 |
 | `script_effects.py` | 治理脚本效果单一真源（子命令/写面/选项解析/脚本身份） | 被 cmd_policy 调用 |
 | `proc_guard.py` | 长时进程登记与残留检查（running/exited/stale 状态机） | 被 gate 调用 / 收尾时手动 |
-| `selftest.py` | 118 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
+| `selftest.py` | 116 组边界用例回归（含 Codex / pi 宿主适配组） | 安装前、改动后 |
 | `doctor.py` | 安装自检：hook 是否真被调用、规则指纹、实际触发摘要（档位/长度/hint 完整/截断/省略/文本）、挂起项（含陈旧）、宿主覆盖提醒（Trae DeleteFile / Codex apply_patch / WorkBuddy 用户级 `settings.json` / pi `.pi/extensions` 的兜底提示，并标出 Trae 模板缺 `SubagentStart`/`PostToolUse`）、宿主事件覆盖矩阵、项目信任与扩展加载状态（只读证据；无法探测写未知，不编造）、状态目录说明（默认 `.git/agent-governance`，纠正 `.agov/state` 误判）、审计 `--stats`/`--denies`/`--since`/`--rules`/`--feedback`/`--group`/`--json`（只读，不写状态；读全部轮转归档 `audit-*.jsonl`+`audit.1.jsonl`+`audit.jsonl` 与滚动摘要） | 装完、怀疑没生效、复盘反馈时 |
 | `feedback.py` | 自反馈事件流只读聚合 `summary`（按宿主/会话工具调用次数/四类诊断/按天与规则指纹摘要/prompt triggers 注入与长度/hook 耗时与超时/过期按天与规则指纹）、`report`（合并 audit+feedback 底稿 Markdown，缺失源明确标注）、`denies --group`（从反馈事件聚合规则/规则指纹/工具/原因/命令全文与命令形态，并注明字段缺口）、`status` 与 `export --out` 导出（默认不含命令摘要） | 复盘反馈、收尾统计 |
 | `host_runtime.py` | 宿主观察事件适配与诊断归并（Codex：PermissionRequest/PostToolUse/SubagentStart/SessionStart，只读摘要注入；记录 `approval_len` 全量长度与 hook 耗时） | Codex 宿主调用时 |
@@ -69,7 +68,7 @@ pending 归属与关闭保护：`add` 在记录中写入 `session_id`/`owner`/`b
    - shell 命令：任一分段不是 `read` 即拒（`R-PLAN-SHELL`），并按能力给定向提示（`ai_doc.py` 提示改用 `--read-only` 或 `--read-only check`；`python -c` 含 sqlite3 提示 `sqlite_ro.py` 用法；`check_all` 提示只读替代；控制流拒绝后先说明方案，任意脚本提示属设计限制、需 `do` 进入 build）；控制流先于受保护路径归因，循环内只读动词（`cmp`/`diff`）也按控制流拒绝；PowerShell 管道别名 `select`（`select Name` / `select -Last 22` / `select -First 10`）仅当参数为只读属性名或 Select-Object 参数时归一为 `select-object` 只读，POSIX `select x in ...; do ... done` 仍按控制流拒绝；PowerShell 括号子表达式 `(...)`/`@(...)` 与属性/索引链（`(Get-ChildItem x).Count`）按内层全只读判 read，方法调用/静态调用/赋值仍拒；拒绝原因附命中分段（控制流段或首个非只读段，截断 120 字符）；
    - `Agent`/`subagent`/`DeferExecuteTool`/`SendMessage`/`TeamCreate` 等委托类默认放行（plan/build 都可用），子代理内部工具沿用同一会话模式；`mcp__*` 等未知工具仍拒绝（`R-PLAN-UNKNOWN`）。只读工具白名单在 `_common.READ_TOOLS`（含 `tool_search`/`toolsearch` 工具发现与展示类；宿主工具名只加白名单，不按宿主分叉）。
    - **委托槽（子代理）授权继承**（D-065）：`mode.py set --stdin-json` 收到 `parent_session_id`（或环境变量 `AGENT_GOVERNANCE_PARENT_SESSION`）且不等于自身会话时，槽记 `origin=delegated` + `parent_session_id`，**不按任务文本末词判授权**（子任务文本里的 do 无效，记审计 `R-DELEGATE-NOAUTH`），模式实时跟随父槽：父 build 才 build，父 plan/父槽缺失/循环一律 plan；`effective_slot` 每次实时读父槽，所以父降级子随降、父恢复子随恢复。
-8. 删除红线；联网只限制依赖安装/拉取（`pip/npm/apt/git clone|fetch|pull` 等未授权仍拒 `R-NET-NOAUTH`）；HTTP 访问资料（curl/iwr/irm/WebFetch 等）默认放行，写盘/上传按普通写操作处理。
+8. 删除红线；联网只限制 plan 下的依赖安装/拉取（`pip/npm/apt/git clone|fetch|pull` 等 plan 拒 `R-PLAN-CMD`）；HTTP 访问资料（curl/iwr/irm/WebFetch 等）默认放行，写盘/上传按普通写操作处理。
 9. 登记长时进程，放行。
 
 所有拒绝的 hint 末尾附统一动作：被拒即停，不拆命令、不换工具/语言重试，说明原因与方案，仅需写入或执行时申请 `do`。
@@ -92,7 +91,7 @@ pending 归属与关闭保护：`add` 在记录中写入 `session_id`/`owner`/`b
 静态命令解析的已知边界：heredoc/here-string 正文按数据区屏蔽（不作为写目标/重定向；plan 仍 fail-closed）；Python 内联脚本（`python -c` / `python - <<EOF`）在 build 下先按 AST 实际写目标判受保护路径（解析 cwd 动态根；unknown 只查写/执行 sink 及其传递赋值里的受保护字面量；注释/无关替换数据不算写入；仅无法解析脚本时回退行内扫描 fail-closed），其他解释器执行时保留受保护路径行内扫描；PowerShell `ForEach-Object` 脚本块仅在块内命令全部只读时放行（跨管道断开的 `{... | ...}` 先合并再判定），其他 PowerShell 脚本块、变量间接拼接等无法完全静态判定，按 fail-closed 处理或受限于字符串扫描；`xargs` 仅后接只读白名单命令时放行；对抗式绕过请用 OS/容器沙箱。
 `ai_doc.py` 在 plan 下只放行 `--read-only` 形式（如 `--read-only check`、`--read-only search`）；非 `--read-only` 的只读子命令在 build 放行。
 `.agov/scripts/verify.py`、`.agov/scripts/check_knowledge.py`（安装包 `scripts/verify.py`、`scripts/check_knowledge.py` 同口径）属诊断脚本，plan/build 放行；`.agov/scripts/check_all.py` 普通执行归 `exec`（plan 拒），`--verify` 归 `state`；`python -c` 仅命中 `py_analysis.readonly_expr` 严格白名单（只读模块/只读方法/只读 open/只读 `sys.stdin` 与 `sys.argv`）才在 plan 放行；`node -e`、未知 `python -m`、任意自定义脚本、`sh -c` 不静态判定为只读（设计拒绝，需进入 build）。
-网络策略：资料访问（curl/wget/Invoke-WebRequest/iwr/irm 等只读请求，含外网）默认放行，plan/build 都可用（写盘 `-o`/`-OutFile`、上传/POST 按写操作判定）；依赖安装与拉取仍需 `--allow-download` 或 `allow_network`。`gh` 仅只读子命令（auth status、repo/pr/issue/release/run view|list）、`node --version`、`du`、`tasklist` 等纳入只读白名单。
+网络策略：资料访问（curl/wget/Invoke-WebRequest/iwr/irm 等只读请求，含外网）默认放行，plan/build 都可用（写盘 `-o`/`-OutFile`、上传/POST 按写操作判定）；依赖安装与拉取在 build 直接放行，plan 仍拒（只读）。`gh` 仅只读子命令（auth status、repo/pr/issue/release/run view|list）、`node --version`、`du`、`tasklist` 等纳入只读白名单。
 删除红线按分段解析：一次可点名多个具体文件；禁止目录、通配符、递归、受保护路径；重定向（如 `2>/dev/null`）与后续 `; ls dir` 不再影响删除目标判定。写/删目标含循环变量、未赋值环境变量、通配或命令替换仍按 `R-UNRESOLVED-TARGET`/`R-FS-NOTARGET` fail-closed（提示改用固定字面量路径）；登记前缀的临时测试目录用 `python tools/temp_guard.py --clean` 清理（仅系统 Temp 直接子项、名字命中 `PREFIXES`、拒绝符号链接/junction、绝不清 Temp 根），shell 递归删除（`rm -rf`/`Remove-Item -Recurse`）仍按 `R-FS-RECURSIVE` 拒绝。
 
 **plan 是单向门**：`mode.py` 本身在受保护路径里，agent 在 plan 与 build 下都无法改动治理文件。出口只有两个——用户下一条以 `do`（或 `/do`）结尾的消息（`UserPromptSubmit` 重设），或人工在终端执行 `mode.py set`（会写成通配会话 `*`）。该只读约束同样适用于源仓库自举与升级：改 `.agov/hook` 由人工终端 `git apply <补丁>` 后运行 `tools/release.py`，或人工编辑；`install.py --only hook|knowledge` 与全量安装也由人工终端执行；agent 在 build 下只做 `--only docs` 与文档数据。
@@ -226,9 +225,9 @@ pi 2026-12 探针清单（待实测回填）：`read`/`grep`/`find`/`ls`/`tool_s
 
 | 路径 | 内容 |
 |---|---|
-| `modes/s-<hash>.json` | 每个会话一个槽：`{mode, msg_sha, session_id, ts, host_prompt, authorized_download}` |
+| `modes/s-<hash>.json` | 每个会话一个槽：`{mode, msg_sha, session_id, ts, host_prompt}`（旧槽里的 `authorized_download` 等废弃字段忽略） |
 | `modes/manual.json` | 人工终端通配槽（`session_id="*"`） |
-| `config.json` | `{mode_ttl_min, allow_network, protected_paths, proc_nopid_stale_hours, proc_retention_days, feedback_enabled, feedback_retention_days, feedback_max_mb, feedback_capture_cmd, feedback_capture_prompt, readonly_tools, limits}`；`mode_ttl_min: 0` = 不按时间过期；无 pid 登记超 `proc_nopid_stale_hours`（默认 2）标 stale 默认忽略，`exited/stale` 超 `proc_retention_days`（默认 30）保存时清理；`limits.<key>` 覆盖 `_common.LIMITS`（含 `cmd_digest_max`/`error_detail_max`/`agents_max_chars`/`hook_timeout_ms`/`knowledge_max_range_span` 等，非法值回退默认） |
+| `config.json` | `{mode_ttl_min, protected_paths, proc_nopid_stale_hours, proc_retention_days, feedback_enabled, feedback_retention_days, feedback_max_mb, feedback_capture_cmd, feedback_capture_prompt, readonly_tools, limits}`；`mode_ttl_min: 0` = 不按时间过期；无 pid 登记超 `proc_nopid_stale_hours`（默认 2）标 stale 默认忽略，`exited/stale` 超 `proc_retention_days`（默认 30）保存时清理；`limits.<key>` 覆盖 `_common.LIMITS`（含 `cmd_digest_max`/`error_detail_max`/`agents_max_chars`/`hook_timeout_ms`/`knowledge_max_range_span` 等，非法值回退默认） |
 | `audit.jsonl` | 每次判定的追加日志（含放行，带 mode / rule / host / session 会话指纹 / cmd 命令摘要 / `cmd_len` / `reason_len` / `hook_started_at` / `hook_elapsed_ms`，超过 2MB 轮转） |
 | `audit.1.jsonl` | 最近一次轮转的上一代审计（兼容旧读取器）；更早代归档为 `audit-<时间>.jsonl` |
 | `audit-<时间>.jsonl` | 审计归档代；按 `feedback_retention_days` 保留，与反馈事件窗口对齐 |
@@ -262,7 +261,7 @@ pi 2026-12 探针清单（待实测回填）：`read`/`grep`/`find`/`ls`/`tool_s
 - 看放行/拒绝统计：`python .agov/hook/doctor.py --stats`。
 - 看拒绝聚合与误拒候选：`python .agov/hook/doctor.py --denies --group --since <时间窗>`（`--json` 取结构化结果，读两代审计）。
 - 判定过严：先跑 `selftest.py`，确认是用例没覆盖还是规则写错。
-- 依赖安装授权：`mode.py set --msg "... do" --allow-download`，或改 `config.json` 的 `allow_network`；资料访问默认已放行，无需授权。
+- 依赖安装/拉取被拒：plan 是只读模式，改到 build 授权轮（消息末尾加 do）即可；build 不再另设下载授权。
 
 ## 自检
 
@@ -272,4 +271,4 @@ python .agov/hook/selftest.py
 
 Windows 上若 `python` 是应用商店占位符，用 `py -3 .agov\hook\selftest.py`。
 
-118 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。
+116 组全过才允许装进宿主。用例名称和验收条件见 `selftest.py`，包括并发取号、损坏账本、补丁目标、中文执行行、进程探测失败、消息证据和提示预算。

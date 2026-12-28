@@ -216,7 +216,7 @@ INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,a
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-094','todo','发布流程固化：发布前派子 agent 模拟真实使用自检（F-003）','已完成',94,'2026-12-28','2026-12-28',NULL,NULL,'tools/release.py;skill/references/01-模型与边界.md;AGENTS.md',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-095','todo','落地下游更新流程重做（发布卡/TODO/固定授权/agov-guide/注入提醒 T-095）','已完成',95,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/mode.py;skill/scripts/install.py',NULL,NULL);
 INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-096','todo','提示词总览重构：环节段清单导出 + 文案单一真源 prompts.json + 页内调整（D-075）','已完成',96,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/prompts.json;.agov/hook/prompts.py;tools/build_whatis.py;tools/whatis_template.html;tools/package.py',NULL,NULL);
-INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-097','todo','提示词文案第一轮精简 + 删除下载授权（build 直接允许依赖安装/拉取）','待办',97,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/prompts.json;.agov/hook/mode.py;.agov/hook/_common.py;.agov/hook/gate.py;.agov/hook/selftest.py;tools/build_whatis.py',NULL,NULL);
+INSERT INTO doc(id,kind,title,status,seq,created,updated,supersedes,deleted_at,anchor,verify,readiness) VALUES('T-097','todo','提示词文案第一轮精简 + 删除下载授权（build 直接允许依赖安装/拉取）','已完成',97,'2026-12-28','2026-12-28',NULL,NULL,'.agov/hook/prompts.json;.agov/hook/mode.py;.agov/hook/_common.py;.agov/hook/gate.py;.agov/hook/selftest.py;tools/build_whatis.py',NULL,NULL);
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',1,'背景','背景','旧模板把「硬约束表」「工作流」和重复的「失败不得声称完成」放进索引层，出现自相矛盾、跳到无标题编号才能找到文档、缺少边界分层等问题；fall 接入后集中暴露。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-001',2,'决策','决策','模板重构为命令前置、模块、场景入口、代码风格、边界三层、提交、验证与未覆盖情形；不复述 hook 已强制的规则，面向填表人的提示移回文档，行数目标 ≤90；场景入口写真实路径或带标题条目。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('D-002',1,'背景','背景','R10 多行正文误报、场景入口引用不存在的知识库等问题在源仓库自测中未暴露，由 fall 实战接入才发现。');
@@ -1078,6 +1078,7 @@ INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-096',2,'验收','验
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-096',3,'进展','进展','2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-096-prompts-manifest.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=2120a2d8b3fd。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-097',1,'目标','目标','落地 D-076：prompts.json 固定文案按用户风格精简（判定头只留状态、去元话语与应答剧本、契约 5 段并 4 段、去重复词句，28 键）；删除下载授权整套（net_guard.py、download.json、--allow-download/--revoke-download、download_ttl_min/allow_network、注入段与页面/文档/自测同步）；build 直接允许依赖安装/拉取，plan 仍拒。');
 INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-097',2,'验收','验收','补丁 T-097 应用后 selftest 116/116、selftest_docs 60/60、tools/ci.py 全过、ai_doc check 0 项不通过、check_consistency PASS、check_knowledge --strict PASS；页面默认注入 plan 310 / build 331 字；无头浏览器实测环节切换与草稿编辑。');
+INSERT INTO section(doc_id,seq,kind,heading,body) VALUES('T-097',3,'进展','进展','2026-12-28 release.py 发布收尾自动关闭（--close 指定）；产物指纹 assets/SNAPSHOT.txt sha256=7fe8d65884b9。');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-009','D-034','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-012','T-008','cites','mention');
 INSERT INTO link(from_id,to_id,rel,origin) VALUES('D-013','D-012','cites','mention');
@@ -2073,4 +2074,6 @@ INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',1,'2026-12-28T09:41:18'
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',2,'2026-12-28T09:52:53','status','{"status": "已完成"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-096',3,'2026-12-28T09:52:53','update','{"section": "进展", "body": "2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-096-prompts-manifest.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=2120a2d8b3fd。"}');
 INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-097',1,'2026-12-28T10:30:39','create','{"title": "提示词文案第一轮精简 + 删除下载授权（build 直接允许依赖安装/拉取）", "kind": "todo", "status": "待办", "sections": ["目标", "验收"]}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-097',2,'2026-12-28T10:43:06','status','{"status": "已完成"}');
+INSERT INTO rev(doc_id,rev,ts,op,payload) VALUES('T-097',3,'2026-12-28T10:43:07','update','{"section": "进展", "body": "2026-12-28 release.py 发布收尾自动关闭（--close 指定）；产物指纹 assets/SNAPSHOT.txt sha256=7fe8d65884b9。"}');
 COMMIT;

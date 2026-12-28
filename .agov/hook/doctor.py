@@ -737,7 +737,7 @@ def main() -> int:
 
     cfg = C.load_config()
     _line("config", json.dumps({k: cfg.get(k) for k in
-                                ("mode_ttl_min", "allow_network", "protected_paths",
+                                ("mode_ttl_min", "protected_paths",
                                  "proc_nopid_stale_hours", "proc_retention_days")},
                                ensure_ascii=False))
     _line("限制", limits_line(cfg))

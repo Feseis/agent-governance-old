@@ -21,7 +21,6 @@ try:
     import _common as C
     import cmd_policy as P
     import fs_guard
-    import net_guard
     import proc_guard
     import prompts
     import py_analysis as PA
@@ -714,9 +713,6 @@ def decide(event: dict, mode: str = None, config: dict = None) -> tuple:
                                "只读工具名需加进 _common.READ_TOOLS"))
 
     result = fs_guard.check(event, mode=mode)
-    if result:
-        return _with_stop(result)
-    result = net_guard.check(event)             # 红线与模式无关
     if result:
         return _with_stop(result)
 

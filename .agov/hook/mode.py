@@ -21,7 +21,6 @@ from pathlib import Path
 import _common as C
 import pending as pending_store
 import prompts as P
-import script_effects as E
 import trigger_digest as TD
 
 TRAILING = "\u3000\t\r\n"
@@ -183,10 +182,9 @@ AUTO_CONTINUE_MSG = "请继续完成未完成的任务。"
 # 注入只描述“可用口径/工具/入口”，不写“当用户……你要怎么做”的应答剧本。
 # 固定文案单一真源：.agov/hook/prompts.json（受保护路径，人工终端可改，agent 只读）。
 CONTRACT_PRINCIPLE = P.text("mode.contract.principle")
-PLAN_MINIMAL = P.text("mode.contract.minimal", exceptions=E.plan_exception_brief())
+PLAN_MINIMAL = P.text("mode.contract.minimal")
 CONTRACT_PLAN = P.text("mode.contract.plan")
 CONTRACT_BUILD = P.text("mode.contract.build")
-SCOPE_REMINDER_BUILD = P.text("mode.contract.scope")
 WEBSEARCH_HINT = P.text("mode.websearch.hint")
 
 
@@ -245,40 +243,25 @@ def _agov_todo_notice(root=None):
     return P.text("mode.todo.notice", count=len(items))
 
 
-def _download_line() -> str:
-    """下载授权行（授权开启时注入；与 plan/build 模式解耦）。"""
-    dl = C.download_status()
-    if not dl.get("authorized"):
-        return ""
-    rem = dl.get("remaining_sec")
-    left = (P.text("mode.download.left", minutes=max(1, (int(rem) + 59) // 60))
-            if rem is not None else "")
-    return P.text("mode.download.line", left=left, session=dl.get("session_id"))
-
-
 def render_segments(mode: str, pending="", brief="", triggers="",
                     change: bool = True, web: bool = True,
                     auth_line: str = "", prefs: str = "", todo: str = "",
-                    download=None, reason: str = "") -> list:
+                    reason: str = "") -> list:
     """按注入顺序返回段清单（id + kind + text）；render_context 与页面清单共用。"""
     build = mode == "build"
-    if download is None:
-        download = _download_line()
-    state = (P.text("mode.state.build") if build
-             else P.text("mode.state.plan", exceptions=E.plan_exception_brief()))
+    state = P.text("mode.state.build") if build else P.text("mode.state.plan")
     segs = []
 
     def add(sid, kind, text):
         if text:
             segs.append({"id": sid, "kind": kind, "text": text})
 
-    add("head", "head", P.text("mode.head", mode=mode, state=state))
-    add("download", "auth", download)
+    add("head", "head", P.text("mode.head", state=state))
     add("auth", "auth", auth_line)
     add("prefs", "prefs", prefs)
     if build:
         add("principle", "contract", CONTRACT_PRINCIPLE)
-        add("contract_build", "contract", CONTRACT_BUILD + SCOPE_REMINDER_BUILD)
+        add("contract_build", "contract", CONTRACT_BUILD)
         add("web", "hint", WEBSEARCH_HINT)
     elif change:
         add("principle", "contract", CONTRACT_PRINCIPLE)
@@ -300,17 +283,16 @@ def render_segments(mode: str, pending="", brief="", triggers="",
 def render_context(mode: str, pending="", brief="", triggers="",
                    change: bool = True, web: bool = True,
                    auth_line: str = "", prefs: str = "", todo: str = "",
-                   reason: str = "", download=None) -> str:
+                   reason: str = "") -> str:
     """注入和 doctor 共用，按需附上动态摘要。
 
     - plan 纯问答只保留最小约束（PLAN_MINIMAL + 可选外搜提醒），不注入结构判定契约；
     - plan 改动类补结构判定契约与 plan 契约；build 恒全量；
-    - 判定头说明宿主默认模式不参与判定，并引导“... do”一次完成确认与授权；
     默认全量（兜底），不改授权判定语义。
     """
     segs = render_segments(mode, pending, brief, triggers, change=change, web=web,
                            auth_line=auth_line, prefs=prefs, todo=todo,
-                           download=download, reason=reason)
+                           reason=reason)
     return "\n".join(s["text"] for s in segs)
 
 
@@ -369,21 +351,6 @@ def _cmd_set(args) -> int:
         msg = ""
     if not parent:
         parent = str(os.environ.get("AGENT_GOVERNANCE_PARENT_SESSION") or "").strip()
-    allow_dl = bool(getattr(args, "allow_download", False))
-    revoke_dl = bool(getattr(args, "revoke_download", False))
-    if allow_dl and revoke_dl:
-        print("--allow-download 与 --revoke-download 不能同用", file=sys.stderr)
-        return 2
-    if not via_stdin and (allow_dl or revoke_dl):
-        # 下载授权与 plan/build 模式槽解耦：只改 download.json，不写模式槽、不改 manual.mode
-        if allow_dl:
-            data = C.save_download(C.MANUAL_SESSION, cfg=cfg)
-            print("下载授权：已开启（%g 分钟内有效，对所有会话；不改模式；撤销：mode.py set --revoke-download）"
-                  % data["ttl_min"])
-        else:
-            C.clear_download()
-            print("下载授权：已撤销")
-        return C.ALLOW
     mode, rule = classify_detail(msg)
     change, web = message_profile(msg)
 
@@ -498,7 +465,6 @@ def cmd_get(args) -> int:
             ttl_min = 0
         state["age_sec"] = int(age)
         state["expired"] = bool(ttl_min > 0 and age > ttl_min * 60)
-        state["download"] = C.download_status()
         print(json.dumps(state, ensure_ascii=False))
         return C.ALLOW
 
@@ -511,7 +477,6 @@ def cmd_get(args) -> int:
         "manual": manual or None,
         "sessions": slots,
         "slot_limit": C.limit("mode_max_slots"),
-        "download": C.download_status(),
     }, ensure_ascii=False, indent=2))
     return C.ALLOW
 
@@ -536,9 +501,6 @@ def main() -> int:
     s.add_argument("--msg", default=None)
     s.add_argument("--stdin-json", dest="stdin_json", action="store_true",
                    help="从 stdin 的事件 JSON 里读 prompt（宿主 UserPromptSubmit）")
-    s.add_argument("--allow-download", action="store_true")
-    s.add_argument("--revoke-download", dest="revoke_download", action="store_true",
-                   help="显式撤销之前的下载授权")
     s.set_defaults(func=cmd_set)
 
     g = sub.add_parser("get", help="读取状态；--session 显示该会话，否则显示全部槽摘要")

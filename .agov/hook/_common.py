@@ -54,8 +54,6 @@ LIMITS = {
 
 DEFAULT_CONFIG = {
     "mode_ttl_min": 0,        # 0 = 不做时间过期；>0 才启用绝对上限（可选兜底）
-    "download_ttl_min": 30,   # 下载授权有效期（分钟）；<=0 按 30 处理，避免永久常开
-    "allow_network": False,
     "protected_paths": [".git", ".agov/hook", ".agov/state"],
     "proc_nopid_stale_hours": 2,   # 无 pid 进程登记超过该时长视为 stale（默认忽略）
     "proc_retention_days": 30,     # exited/stale 记录保留天数，超过后保存时清理
@@ -344,74 +342,6 @@ def effective_mode(session_id: str = "") -> dict:
     return effective_slot(session_id)[0]
 
 
-DOWNLOAD_NAME = "download.json"
-
-
-def download_path() -> Path:
-    return state_dir(create=False) / DOWNLOAD_NAME
-
-
-def _download_ttl(cfg: dict = None) -> float:
-    cfg = cfg if isinstance(cfg, dict) else load_config()
-    try:
-        ttl = float(cfg.get("download_ttl_min", 30))
-    except (TypeError, ValueError):
-        ttl = 30.0
-    return ttl if ttl > 0 else 30.0
-
-
-def save_download(session_id: str = None, ttl_min: float = None, cfg: dict = None) -> dict:
-    """写独立下载授权（不碰 plan/build 模式槽）：默认 30 分钟、按会话或通配。"""
-    ttl = float(ttl_min) if ttl_min is not None else _download_ttl(cfg)
-    if ttl <= 0:
-        ttl = 30.0
-    data = {"authorized": True, "ts": time.time(), "ttl_min": ttl,
-            "session_id": str(session_id or MANUAL_SESSION)}
-    save_json(download_path(), data)
-    return data
-
-
-def clear_download() -> bool:
-    """撤销下载授权；返回是否存在并已删除。"""
-    try:
-        download_path().unlink()
-        return True
-    except FileNotFoundError:
-        return False
-    except OSError:
-        return False
-
-
-def download_status(now: float = None) -> dict:
-    """下载授权状态：{authorized, expired, remaining_sec, session_id, ttl_min}。"""
-    data = load_json(download_path(), {})
-    if not isinstance(data, dict) or not data.get("authorized"):
-        return {"authorized": False}
-    now = time.time() if now is None else now
-    try:
-        ts = float(data.get("ts") or 0)
-        ttl = float(data.get("ttl_min") or 0)
-    except (TypeError, ValueError):
-        ts, ttl = 0.0, 0.0
-    remaining = (ts + ttl * 60 - now) if ttl > 0 else 0
-    expired = remaining <= 0
-    return {"authorized": not expired, "expired": expired,
-            "remaining_sec": int(max(0, remaining)),
-            "session_id": str(data.get("session_id") or MANUAL_SESSION),
-            "ttl_min": ttl}
-
-
-def download_allowed(session_id: str = "") -> bool:
-    """下载授权独立于模式槽：只认 download.json（带 TTL），旧模式槽里的字段不再生效。"""
-    st = download_status()
-    if not st.get("authorized"):
-        return False
-    bound = str(st.get("session_id") or MANUAL_SESSION)
-    if bound == MANUAL_SESSION:
-        return True
-    return bool(session_id and bound == session_id)
-
-
 def list_modes() -> list:
     """列出全部会话槽（不含 manual），按 ts 倒序。"""
     d = state_dir(create=False) / MODES_DIR
@@ -476,8 +406,7 @@ def prune_modes(keep: Path = None) -> None:
 
 
 def clear_modes() -> None:
-    """清空全部模式状态（人工 reset 用），含旧格式 mode.json 与下载授权。"""
-    clear_download()
+    """清空全部模式状态（人工 reset 用），含旧格式 mode.json。"""
     d = state_dir(create=False) / MODES_DIR
     if d.is_dir():
         for f in d.iterdir():

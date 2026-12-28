@@ -50,6 +50,7 @@ GIT_REMOTE_MUTATIONS = {"add", "remove", "rm", "rename", "set-url",
 GIT_REWRITE_SUBS = {"reset", "apply", "merge", "rebase", "cherry-pick",
                     "revert", "clean", "am"}
 GIT_PATH_REWRITE_SUBS = {"checkout", "restore", "switch"}
+GIT_APPLY_READONLY_FLAGS = {"--check", "--stat", "--numstat", "--summary"}
 GIT_PUSH_RAW_RE = re.compile(
     r"(?i)\bgit\b(?:\s+-[Cc]\s+\S+|\s+--(?:git-dir|work-tree)(?:=\S+)?)*\s+push\b")
 GIT_PUSH_FORCE_FLAGS = {"--force", "-f", "--force-with-lease", "--force-if-includes"}
@@ -102,6 +103,10 @@ def _git_policy_deny(seg: dict, mode: str = "plan"):
                     break
             if action in ("list", "show"):
                 return None
+        if sub == "apply":
+            opts = tokens[:tokens.index("--")] if "--" in tokens else tokens
+            if any(t in GIT_APPLY_READONLY_FLAGS for t in opts):
+                return None                # git apply 只读检查/统计不落盘（-- 之后是文件名）
         if sub in GIT_REWRITE_SUBS or sub in GIT_PATH_REWRITE_SUBS or sub == "stash":
             return (C.DENY, "R-GIT-REWRITE",
                     "整仓还原/历史改写类 git 命令归用户：%s" % raw,
@@ -125,6 +130,13 @@ def _git_policy_deny(seg: dict, mode: str = "plan"):
                     "禁止修改 git 远端配置：%s" % raw,
                     "远端由用户在人工终端配置；只读查看用 git remote -v")
         if GIT_REWRITE_RAW_RE.search(raw_text):
+            if (re.search(r"(?i)\\bgit\\b[^\\n;|&]*\\bapply\\b[^\\n;|&]*"
+                          r"\\b(?:--check|--stat|--numstat|--summary)\\b", raw_text)
+                    and not re.search(r"(?:^|\\s)--(?:\\s|$)", raw_text)
+                    and not re.search(r"(?i)\\bgit\\b[^\\n;|&]*\\b"
+                                      r"(?:reset|merge|rebase|cherry-pick|revert|clean|am|stash)\\b",
+                                      raw_text)):
+                return None
             return (C.DENY, "R-GIT-REWRITE",
                     "整仓还原/历史改写类 git 命令归用户：%s" % raw,
                     "回退、合并、补丁与清理请用户在人工终端执行")
@@ -398,7 +410,11 @@ def _protected_cover(root: str, guards: list, base: str = None) -> str:
 
 
 def _risk_literal_hit(literals: list, guards: list, base: str = None) -> str:
-    """写/执行 sink 传递出的字符串里是否含受保护路径（与行内扫描同口径）。"""
+    """写/执行 sink 传递出的字符串里是否含受保护路径（按真实路径判定，不做字样匹配）。
+
+    只在字符串（含引号内子串、拼接还原、命令串中的路径词）解析为真实受保护路径时命中；
+    临时目录副本里的同名路径不命中（隔离验证场景）。
+    """
     for item in literals or []:
         text = str(item or "")
         if not text:
@@ -406,13 +422,20 @@ def _risk_literal_hit(literals: list, guards: list, base: str = None) -> str:
         hit = C.path_hit_protected(text, guards, base=base)
         if hit:
             return hit
-        low = text.replace("\\", "/").lower()
-        for g in guards:
-            gs = str(g).replace("\\", "/").lower().strip("/")
-            if not gs:
-                continue
-            if re.search(re.escape(gs) + r"(?=$|[/'\s\"])", low):
-                return str(g)
+        low = re.sub(r"['\"]\s*\+\s*['\"]", "", text.replace("\\", "/"))
+        for sub in re.findall(r"['\"]([^'\"]+)['\"]", low):
+            hit = C.path_hit_protected(sub.strip(), guards, base=base)
+            if hit:
+                return hit
+        hit = C.path_hit_protected(low, guards, base=base)
+        if hit:
+            return hit
+        for tok in re.split(r"[\s;|&]+", low):
+            tok = tok.strip("'\"()[]{},:;")
+            if tok and ("/" in tok or "\\" in tok or tok.startswith(".")):
+                hit = C.path_hit_protected(tok, guards, base=base)
+                if hit:
+                    return hit
     return ""
 
 
@@ -449,8 +472,8 @@ def _protected_from_analysis(analysis: dict, guards: list, inline: bool) -> str:
 
     - read 段放行（读源码、诊断命令不算）；
     - write/delete 段只看声明或解析出的真实写/删/移目标（白名单治理脚本只报声明写面）；
-    - exec/eval 段看全部 token；Python 内联脚本先按 AST 实际写目标判定（safe/可解析目标/sink 传递
-      字符串不命中即跳过行内字样扫描，仅语法错误等无法解析时兜底）；build 下非 Python 行内代码做路径字样兜底；
+    - exec/eval 段：Python 内联脚本按 AST 实际写目标判定（safe/可解析目标/sink 传递字符串按
+      真实路径判定）；脚本文件执行不扫路径参数；其余 exec 段看 token；不做路径字样兜底；
     - unknown 段看全部 token 与写目标。
     """
     for seg in analysis.get("segments") or []:
@@ -471,13 +494,15 @@ def _protected_from_analysis(analysis: dict, guards: list, inline: bool) -> str:
                 return hit
             if verdict is not None:
                 continue
+            if cap == "exec" and seg.get("script"):
+                continue                     # 脚本文件执行：只按真实写目标判，不扫路径参数
         scan = list(seg.get("all_tokens") or seg.get("tokens") or [])
         scan += list(seg.get("writes") or [])
         for item in scan:
             hit = C.path_hit_protected(item, guards, base=base)
             if hit:
                 return hit
-        if inline and cap in ("exec", "eval"):
+        if inline and cap in ("exec", "eval") and not seg.get("script"):
             low = seg.get("raw", "").replace("\\", "/").lower()
             low = re.sub(r"['\"]\s*\+\s*['\"]", "", low)   # 拼接字面量还原
             for g in guards:

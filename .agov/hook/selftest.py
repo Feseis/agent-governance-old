@@ -776,6 +776,21 @@ def _():
     for tool in ("Agent", "subagent", "DeferExecuteTool", "SendMessage"):
         code, rule, _, _ = gate.decide({"tool": tool, "tool_input": {}}, mode="plan")
         eq(code, C.ALLOW, "%s -> %s" % (tool, rule))
+    with patch.dict(os.environ, {"AGENT_GOVERNANCE_HOST": "1", "AGENT_GOVERNANCE_ADAPTER": "codex"}):
+        for name in ("collaboration.spawn_agent", "collaborationspawn_agent"):
+            event = {"tool_name": name, "tool_input": {}}
+            tool = C.tool_name(event)
+            eq(tool, "collaboration.spawn_agent", "Codex 委托工具名")
+            eq(C.classify_tool(tool, event), "delegate", "Codex 委托分类")
+            for m in ("plan", "build"):
+                eq(gate.decide(event, mode=m)[0], C.ALLOW, name + " " + m)
+        for name in ("collaboration.spawn_agent_extra", "mcp__collaboration__spawn_agent"):
+            eq(gate.decide({"tool_name": name}, mode="plan")[1], "R-PLAN-UNKNOWN", name)
+        eq(gate.decide({"tool_name": "apply_patch"}, mode="plan")[0],
+           C.DENY, "委托放行不授权写入")
+    with patch.dict(os.environ, {"AGENT_GOVERNANCE_HOST": "1", "AGENT_GOVERNANCE_ADAPTER": "trae"}):
+        for name in ("collaboration.spawn_agent", "collaborationspawn_agent"):
+            eq(gate.decide({"tool_name": name}, mode="plan")[1], "R-PLAN-UNKNOWN", name)
     # subagent（pi 宿主工具名）归委托类：默认放行并继承会话模式（D-053）
     eq(C.classify_tool("subagent", {}), "delegate", "subagent delegate")
     code, rule, _, _ = gate.decide({"tool": "subagent", "tool_input": {}}, mode="plan")
@@ -4354,6 +4369,40 @@ def _():
         raise AssertionError("npm install 应被 plan 拒绝：%s" % rule)
 
 
+@case("116 TODO 任务卡提醒：有未勾选项时注入，已勾完/缺失静默")
+def _():
+    repo = WORK / "todo-notice"
+    (repo / ".agov").mkdir(parents=True, exist_ok=True)
+    todo = repo / ".agov" / "TODO.md"
+    todo.write_text("# TODO\n- [ ] 做一件事\n- [x] 已完成\n", encoding="utf-8")
+    notice = mode._agov_todo_notice(repo)
+    for marker in ("agov 任务卡待办未完成（1 项）", ".agov/TODO.md", "finalize.py"):
+        if marker not in notice:
+            raise AssertionError("待办提醒缺少 %s：%r" % (marker, notice))
+    orig_notice = mode._agov_todo_notice
+    mode._agov_todo_notice = lambda root=None: notice
+    try:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            mode._emit_context("plan", True)
+        ctx = json.loads(out.getvalue().strip())["hookSpecificOutput"]["additionalContext"]
+        if notice not in ctx:
+            raise AssertionError("注入未包含任务卡提醒：%s" % ctx)
+    finally:
+        mode._agov_todo_notice = orig_notice
+    spec = E.dispatch("scripts/install.py", ["--target", ".", "--only", "docs"], {}) or {}
+    targets = spec.get("targets", [])
+    for suffix in ("/.agov/TODO.md", "/.agov/changelog", "/.agov/knowledge/agov-guide"):
+        if not any(str(t).endswith(suffix) for t in targets):
+            raise AssertionError("install 写面缺少 %s：%r" % (suffix, targets))
+    todo.write_text("# TODO\n- [x] 全部完成\n", encoding="utf-8")
+    if mode._agov_todo_notice(repo):
+        raise AssertionError("全部勾选后仍提醒")
+    todo.unlink()
+    if mode._agov_todo_notice(repo):
+        raise AssertionError("没有 TODO.md 仍提醒")
+
+
 @case("113 python -c 只读白名单补 glob/zipfile（写模式仍拒）")
 def _():
     ok_codes = (
@@ -4386,6 +4435,81 @@ def _():
     C.clear_modes()
     if "知识库全量目录（仅参考，非本轮命中）：" not in TD.PREFIX:
         raise AssertionError("知识库前缀仍可能误导：%s" % TD.PREFIX)
+
+
+@case("115 规则层减法：临时副本/只读参数不误伤，真实写保护不变")
+def _():
+    # 仓库外带产品签名的临时副本按规范后缀认只读（隔离验证场景）
+    copy_dir = WORK / "tmpcopy" / ".agov" / "hook"
+    copy_dir.mkdir(parents=True, exist_ok=True)
+    fb = copy_dir / "feedback.py"
+    shutil.copyfile(HERE / "feedback.py", fb)
+    eq(E.resolve_script(str(fb)), ".agov/hook/feedback.py", "带签名的外部副本应认只读")
+    cmd = 'py -3 -X utf8 "%s" summary' % fb.as_posix()
+    for m in ("plan", "build"):
+        code, rule, _, _ = gate.decide(
+            {"tool": "Bash", "tool_input": {"command": cmd}}, mode=m)
+        eq(code, C.ALLOW, "临时副本只读脚本 @%s -> %s" % (m, rule))
+    # python -c 读取临时目录里的受保护路径副本：按真实路径判定，不按字样
+    full = (WORK / "tmpcopy" / ".git" / "agent-governance" / "audit.jsonl").as_posix()
+    cmd = ('py -3 -c "import pathlib; p=pathlib.Path(r\'%s\'); print(p.exists())"' % full)
+    code, rule, _, _ = gate.decide({"tool": "Bash", "tool_input": {"command": cmd}}, mode="build")
+    eq(code, C.ALLOW, "临时目录副本读取不误伤 -> %s" % rule)
+    # 只读脚本路径参数（受保护目录）不误伤
+    cmd = "py -3 evaluation/friction_metrics.py --events-dir .git/agent-governance/feedback"
+    code, rule, _, _ = gate.decide({"tool": "Bash", "tool_input": {"command": cmd}}, mode="build")
+    eq(code, C.ALLOW, "只读脚本路径参数不误伤 -> %s" % rule)
+    # 受保护脚本执行（pending.py promote-pending）不误伤
+    cmd = "py -3 .agov/hook/pending.py promote-pending P-051 --todo T-089"
+    code, rule, _, _ = gate.decide({"tool": "Bash", "tool_input": {"command": cmd}}, mode="build")
+    eq(code, C.ALLOW, "受保护脚本执行不误伤 -> %s" % rule)
+    # git apply --check 只读豁免，真 apply 仍拒
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "git apply --check tools/x.patch"}}, mode="build")
+    eq(code, C.ALLOW, "git apply --check 只读 -> %s" % rule)
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "git apply tools/x.patch"}}, mode="build")
+    eq(rule, "R-GIT-REWRITE", "真 apply 仍拒")
+    # plan 下纯字面量 $env: 赋值前缀放行；动态值仍拒
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash",
+         "tool_input": {"command": "$env:PYTHONIOENCODING='utf-8'; py -3 .agov/docs/ai_doc.py --read-only search Codex"}},
+        mode="plan")
+    eq(code, C.ALLOW, "plan $env 字面量前缀 -> %s" % rule)
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "$env:FOO=$X; py -3 x.py"}}, mode="plan")
+    eq(code, C.DENY, "plan $env 动态值仍拒")
+    # 真实写受保护路径仍拒
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "py -3 -c \"open('.agov/hook/x','w').write('y')\""}},
+        mode="build")
+    eq(code, C.DENY, "真实写受保护路径仍拒")
+    eq(rule, "R-PROTECTED", "真实写规则")
+    # 伪造副本（内容与仓库规范脚本不一致）不认只读；脚本内写受保护仍拒
+    fake = copy_dir / "fake_feedback.py"
+    fake.write_text("# agent-governance 伪造\nprint('x')\n", encoding="utf-8")
+    eq(E.resolve_script(str(fake)), "", "内容不一致的外部副本不认只读")
+    cmd = 'py -3 -X utf8 "%s" summary' % fake.as_posix()
+    code, rule, _, _ = gate.decide({"tool": "Bash", "tool_input": {"command": cmd}}, mode="plan")
+    eq(code, C.DENY, "内容不一致的外部副本 plan 仍拒")
+    # node -e / exec 内联写受保护仍拒
+    q = chr(39)
+    esc_q = chr(92) + chr(39)
+    bad_node = ('node -e "require(' + q + 'fs' + q + ').writeFileSync(' + q
+                + '.agov/hook/x' + q + ',' + q + 'y' + q + ')"')
+    bad_exec = ('py -3 -c "exec(' + q + 'open(' + esc_q + '.agov/hook/x' + esc_q + ','
+                + esc_q + 'w' + esc_q + ').write(' + esc_q + 'y' + esc_q + ')' + q + ')"')
+    for bad_cmd in (bad_node, bad_exec):
+        code, rule, _, _ = gate.decide(
+            {"tool": "Bash", "tool_input": {"command": bad_cmd}}, mode="build")
+        eq(code, C.DENY, "内联写受保护仍拒：%s" % bad_cmd)
+    # git apply -- --check 是文件名不是只读 flag；真应用仍拒；plan 只读检查放行
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "git apply -- --check"}}, mode="build")
+    eq(rule, "R-GIT-REWRITE", "git apply -- --check 仍拒")
+    code, rule, _, _ = gate.decide(
+        {"tool": "Bash", "tool_input": {"command": "git apply --check tools/x.patch"}}, mode="plan")
+    eq(code, C.ALLOW, "plan git apply --check 只读 -> %s" % rule)
 
 
 def main() -> int:

@@ -3,7 +3,7 @@
 
 > 托管模板版本：v2（2026-12-28）
 
-> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 115/115；文档回归 60/60）。
+> 薄索引：项目卡 + 工具/入口地图；共享规则在 `skill/references/01-模型与边界.md`、`03-文档资产.md`。字符预算：软 6000 / 硬 8000（当前 117/117；文档回归 60/60）。
 
 ## 项目
 
@@ -18,7 +18,7 @@ agent-governance：为 LLM（通用大模型）量身定制的文档工具与文
 | 用途 | 命令 |
 |---|---|
 | 编译 | `py -3 -m compileall -q .agov/docs tools skill/scripts` |
-| 规则层自测 | `py -3 .agov/hook/selftest.py`（115/115） |
+| 规则层自测 | `py -3 .agov/hook/selftest.py`（117/117） |
 | 文档回归 | `py -3 .agov/docs/selftest_docs.py`（60/60） |
 | 全量校验 | `py -3 tools/ci.py`（`--timings` 打耗时） |
 | 人工发布 | `py -3 tools/release.py`（发布前 agent 派子 agent 自检 F-003；补丁→校验→打包→全宿主→关单→提交推送→tag） |

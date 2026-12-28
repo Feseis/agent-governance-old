@@ -13,7 +13,7 @@ PROBES = ("PermissionRequest", "PostToolUse", "SubagentStart", "SessionStart")
 
 def observation(event, phase):
     metadata = C.event_metadata(event, phase)
-    row = {"tool": event.get("tool_name") or "", "rules": C.rules_rev(), "host": True,
+    row = {"tool": C.tool_name({"tool_name": event.get("tool_name")}), "rules": C.rules_rev(), "host": True,
            "session": C.sha12(event["session_id"]) if C.event_id(event, "session_id") else "",
            "runtime": metadata}
     if phase == "PermissionRequest":

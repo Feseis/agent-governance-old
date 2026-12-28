@@ -247,6 +247,19 @@ def resolve_script(script_path: str, cwd: str = None) -> str:
                 if (os.path.isfile(os.path.join(product, "assets", ".agov", "hook", "gate.py"))
                         or os.path.isfile(os.path.join(product, "SKILL.md"))):
                     return rel
+        # 仓库外临时副本（隔离验证）：按规范后缀认只读，且内容必须与仓库内同名规范脚本一致
+        for rel in CANONICAL:
+            if real_low.endswith("/" + rel):
+                try:
+                    with open(real, "rb") as fh:
+                        copy_bytes = fh.read()
+                    with open(os.path.join(str(C.repo_root()), *rel.split("/")), "rb") as fh:
+                        canon_bytes = fh.read()
+                except OSError:
+                    break
+                if copy_bytes == canon_bytes:
+                    return rel
+                break
         return ""
     for rel in CANONICAL:
         if low == rel or low.endswith("/" + rel):
@@ -502,7 +515,7 @@ def _install_spec(args: list, env: dict) -> dict:
         "README.md", ".gitignore", "UPSTREAM.md", "CHANGELOG.md", "INSTALLATION.json",
         ".install-journal.json", ".install-lock.db", "scripts", "host",
         "AGENTS.md.template", "INSTALL.md", "UPGRADE.md", "AGENTS-MIGRATION.md",
-        "UPGRADE-TODO.md", "workflows"))]
+        "UPGRADE-TODO.md", "TODO.md", "changelog", "knowledge/agov-guide", "workflows"))]
     if only is None:
         targets += [base + "/.agov/hook", base + "/.agov/docs", base + "/.agov/knowledge"]
     else:

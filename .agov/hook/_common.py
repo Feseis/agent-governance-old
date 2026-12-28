@@ -547,7 +547,11 @@ def pick(event: dict, keys) -> str:
 
 
 def tool_name(event: dict) -> str:
-    return pick(event, TOOL_KEYS).strip()
+    name = pick(event, TOOL_KEYS).strip()
+    # Codex 的钩子事件可能省略命名空间分隔符。只映射已观测的精确名称。
+    if name == "collaborationspawn_agent" and codex_active():
+        return "collaboration.spawn_agent"
+    return name
 
 
 def tool_input(event: dict) -> dict:
@@ -764,7 +768,7 @@ def classify_tool(name: str, event: dict = None, config: dict = None) -> str:
         return "write"
     if is_shell_tool(n):
         return "shell"
-    if n in DELEGATE_TOOLS:
+    if n in DELEGATE_TOOLS or (n == "collaboration.spawn_agent" and codex_active()):
         return "delegate"
     readonly = {str(t).strip().lower() for t in ((config or {}).get("readonly_tools") or [])}
     if n in readonly:

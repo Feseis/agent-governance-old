@@ -118,9 +118,9 @@
     "total": 175,
     "active": 173,
     "effective": 79,
-    "pending": 3,
-    "todos": 3,
-    "completed": 81,
+    "pending": 2,
+    "todos": 2,
+    "completed": 82,
     "prefs": 3,
     "held": 10,
     "held_all": 10,
@@ -135,8 +135,8 @@
     },
     "by_status": {
       "生效": 79,
-      "待办": 3,
-      "已完成": 81,
+      "待办": 2,
+      "已完成": 82,
       "搁置": 10,
       "已废弃": 2
     },
@@ -155,16 +155,15 @@
         "生效": 1
       },
       "todo": {
-        "已完成": 81,
+        "已完成": 82,
         "已废弃": 1,
-        "待办": 3,
+        "待办": 2,
         "搁置": 10
       }
     },
     "readiness_counts": {
       "待排期": 1,
-      "阻塞": 1,
-      "未标注": 1
+      "阻塞": 1
     }
   },
   "docs": [
@@ -16300,7 +16299,7 @@
       "id": "T-089",
       "kind": "todo",
       "title": "规则层减法与只读放宽（P-051/P-052）",
-      "status": "待办",
+      "status": "已完成",
       "seq": 89,
       "created": "2026-12-28",
       "updated": "2026-12-28",
@@ -16326,7 +16325,7 @@
           "seq": 3,
           "kind": "进展",
           "heading": "进展",
-          "body": "2026-12-28 补丁 tools/T-089-rules-subtraction.patch 完成；临时副本应用（含遗留补丁 codex-spawn-agent.patch）selftest 116/116。子 agent 自检发现 4 处边界问题已修：外部副本认只读收紧为内容与仓库规范脚本字节一致；node -e/exec 内联写仍拒；git apply -- 之后参数不豁免；plan 下 git apply --check 放行。另修遗留补丁两处断言（apply_patch 期望、mode 变量遮蔽）。"
+          "body": "2026-12-28 补丁 tools/T-089-rules-subtraction.patch 完成；临时副本应用（含遗留补丁 codex-spawn-agent.patch）selftest 116/116。子 agent 自检发现 4 处边界问题已修：外部副本认只读收紧为内容与仓库规范脚本字节一致；node -e/exec 内联写仍拒；git apply -- 之后参数不豁免；plan 下 git apply --check 放行。另修遗留补丁两处断言（apply_patch 期望、mode 变量遮蔽）。\n2026-12-28 release.py 发布收尾自动关闭（补丁 tools/T-089-rules-subtraction.patch 已应用）；产物指纹 assets/SNAPSHOT.txt sha256=a82c341d0719。"
         }
       ],
       "outgoing": [],
@@ -16357,6 +16356,16 @@
         {
           "rev": 2,
           "ts": "2026-12-28T00:42:50",
+          "op": "update"
+        },
+        {
+          "rev": 3,
+          "ts": "2026-12-28T09:14:36",
+          "op": "status"
+        },
+        {
+          "rev": 4,
+          "ts": "2026-12-28T09:14:36",
           "op": "update"
         }
       ]
@@ -16690,7 +16699,7 @@
       "updated": "2026-12-28",
       "supersedes": null,
       "deleted_at": null,
-      "anchor": "tools/T-095-format-inject-todo.patch;skill/scripts/install.py",
+      "anchor": ".agov/hook/mode.py;skill/scripts/install.py",
       "verify": "",
       "readiness": "",
       "sections": [
@@ -16743,6 +16752,11 @@
           "rev": 1,
           "ts": "2026-12-28T01:44:13",
           "op": "create"
+        },
+        {
+          "rev": 2,
+          "ts": "2026-12-28T09:11:57",
+          "op": "anchor"
         }
       ]
     }

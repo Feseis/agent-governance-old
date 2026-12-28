@@ -233,9 +233,26 @@ def _preferences_line(root=None) -> str:
     return line[:PREF_MAX]
 
 
+def _agov_todo_notice(root=None):
+    """任务卡 TODO.md 有未勾选项时返回一行提醒；否则返回空串。"""
+    try:
+        base = Path(root) if root else C.repo_root()
+        path = base / ".agov" / "TODO.md"
+        if not path.is_file():
+            return ""
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    items = re.findall(r"(?m)^\s*-\s*\[\s\]\s+(.+)$", text)
+    if not items:
+        return ""
+    return ("agov 任务卡待办未完成（%d 项）：先读 .agov/README.md 与 .agov/TODO.md，"
+            "逐项完成后勾选并运行 finalize.py" % len(items))
+
+
 def render_context(mode: str, pending="", brief="", triggers="",
                    change: bool = True, web: bool = True,
-                   auth_line: str = "", prefs: str = "") -> str:
+                   auth_line: str = "", prefs: str = "", todo: str = "") -> str:
     """注入和 doctor 共用，按需附上动态摘要。
 
     - plan 纯问答只保留最小约束（PLAN_MINIMAL + 可选外搜提醒），不注入结构判定契约；
@@ -269,7 +286,7 @@ def render_context(mode: str, pending="", brief="", triggers="",
         parts.append(PLAN_MINIMAL)
         if web:
             parts.append(WEBSEARCH_HINT)
-    parts.extend((pending, brief, triggers))
+    parts.extend((todo, pending, brief, triggers))
     return "\n".join(p for p in parts if p)
 
 
@@ -279,7 +296,7 @@ def _emit_context(mode: str, via_stdin: bool, brief: str = "", triggers: str = "
     if via_stdin:
         ctx = render_context(mode, _pending_summary(), brief, triggers,
                              change=change, web=web, auth_line=auth_line,
-                             prefs=_preferences_line())
+                             prefs=_preferences_line(), todo=_agov_todo_notice())
         if reason:
             ctx = ctx + "\n" + reason
         print(json.dumps({"hookSpecificOutput": {

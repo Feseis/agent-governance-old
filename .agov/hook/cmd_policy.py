@@ -261,6 +261,14 @@ def _extract_assignments(tokens: list) -> tuple:
                     dyn_assigns[name] = value
                 toks.pop(0)
                 continue
+            m = re.match(r"^\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", str(t), re.I)
+            if m:
+                if literal_value(m.group(2)):
+                    assigns[m.group(1)] = m.group(2)
+                else:
+                    dyn_assigns[m.group(1)] = m.group(2)
+                toks.pop(0)
+                continue
             break
         if ASSIGN_RE.match(t) and "=" in t:
             name, value = t.split("=", 1)
@@ -270,7 +278,7 @@ def _extract_assignments(tokens: list) -> tuple:
                 dyn_assigns[name] = value
             toks.pop(0)
             continue
-        m = re.match(r"^\$([A-Za-z_][A-Za-z0-9_]*)=(.*)$", t)
+        m = re.match(r"^\$(?:env:)?([A-Za-z_][A-Za-z0-9_]*)=(.*)$", t, re.I)
         if m:
             if literal_value(m.group(2)):
                 assigns[m.group(1).lower()] = m.group(2)
@@ -280,9 +288,10 @@ def _extract_assignments(tokens: list) -> tuple:
             continue
         break
     if (len(toks) >= 3
-            and re.match(r"^\$[A-Za-z_][A-Za-z0-9_]*$", str(toks[0]))
+            and re.match(r"^\$(?:env:)?[A-Za-z_][A-Za-z0-9_]*$", str(toks[0]), re.I)
             and toks[1] == "="):
-        name, value = str(toks[0])[1:], toks[2]
+        raw_name = str(toks[0])
+        name, value = (raw_name.split(":", 1)[1] if ":" in raw_name else raw_name[1:]), toks[2]
         if literal_value(value):
             assigns[name.lower()] = str(value)
         else:
@@ -369,11 +378,14 @@ def _python_exec_spec(args: list, cwd: str = None, env: dict = None,
     rest = [strip_quotes(x) for x in args[i + 1:]]
     rel = E.resolve_script(script, cwd)
     if not rel:
-        return {"cap": "exec"}
+        return {"cap": "exec", "script": strip_quotes(script)}
     env2 = dict(env or {})
     if cwd and not env2.get("_cwd"):
         env2["_cwd"] = cwd
-    return E.dispatch(rel, rest, env2) or {"cap": "exec"}
+    spec = E.dispatch(rel, rest, env2) or {"cap": "exec"}
+    if "script" not in spec:
+        spec["script"] = rel
+    return spec
 
 
 AWK_VALUE_FLAGS = {"-v", "--assign", "-F", "--field-separator"}
@@ -581,6 +593,11 @@ def _git_cap(args: list, env: dict) -> dict:
         return {"cap": "unknown", "subcmd": ""}
     sub, tail = rest[0], rest[1:]
     low = sub.lower()
+    if sub == "apply":
+        opts = tail[:tail.index("--")] if "--" in tail else tail
+        if any(t in ("--check", "--stat", "--numstat", "--summary") for t in opts):
+            return {"cap": "read", "subcmd": low}
+        return {"cap": "unknown", "subcmd": low}
     if sub in GIT_READ_SUBCMDS:
         return {"cap": "read", "subcmd": low}
     if sub == "stash":

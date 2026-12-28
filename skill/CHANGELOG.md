@@ -6,7 +6,7 @@
 ## 如何确认当前版本
 
 1. 看 `.agov/INSTALLATION.json` → `package_version`（发布 id，形式 `YYYY-MM-DD.N`，也是 `.agov/changelog/` 的文件名）；
-2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 115/115）；
+2. 跑 `python .agov/hook/selftest.py`，看用例数（当前 117/117）；
 3. 目标仓库用 `.agov/scripts/verify.py --target .` 核对组件摘要与发布 id。
 
 ## 如何读更新
